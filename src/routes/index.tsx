@@ -1,23 +1,114 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from '@tanstack/react-router';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ArrowRight, ArrowUpRight, Bookmark, CalendarDays, Check, ChevronRight, CircleHelp, Clock3, Flag, Info, MapPin, Radio, Route as RouteIcon, Search, ShieldCheck, TrainFront } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { delayedTime, findTrain, trains, type Train } from '@/lib/train-data';
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute('/')({
+  head: () => ({ meta: [
+    { title: 'RailTrack — Live train status for Indian Railways' },
+    { name: 'description', content: 'Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with RailTrack. Sample journeys available while live data is being connected.' },
+    { property: 'og:title', content: 'RailTrack — Live train status for Indian Railways' },
+    { property: 'og:description', content: 'Your train journey, at a glance. Search Indian Railways trains and view station timelines with RailTrack.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary_large_image' },
+  ] }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const [query, setQuery] = useState('12951');
+  const [selected, setSelected] = useState<Train | undefined>(trains[0]);
+  const [date, setDate] = useState('');
+  const [tab, setTab] = useState<'status' | 'schedule'>('status');
+  const [saved, setSaved] = useState<string[]>([]);
+  const [dialog, setDialog] = useState<'saved' | 'help' | null>(null);
+  const [searched, setSearched] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    setDate(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
+  }, []);
+  function choose(train: Train) { setSelected(train); setQuery(train.number); setSearched(true); setError(''); setTab('status'); setDialog(null); }
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!query.trim()) { setError('Enter a train number or name.'); return; }
+    setSelected(findTrain(query)); setSearched(true); setError(''); setTab('status');
+  }
+  function toggleSaved() {
+    if (!selected) return;
+    setSaved(previous => previous.includes(selected.number) ? previous.filter(number => number !== selected.number) : [...previous, selected.number]);
+  }
+  const current = selected?.stations[selected.current];
+  const destination = selected?.stations.at(-1);
+  const selectedDate = date ? new Date(`${date}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Selected journey';
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <>
+      <header className="site-header">
+        <div className="page-width flex h-full items-center justify-between gap-4">
+          <a href="/" className="flex items-center gap-2.5" aria-label="RailTrack home"><span className="brand-icon"><TrainFront size={23} strokeWidth={1.8} /></span><span className="text-[23px] font-extrabold">Rail<span className="text-primary">Track</span><span className="text-primary">.</span></span></a>
+          <nav className="desktop-nav flex h-full items-center gap-9 text-xs" aria-label="Main navigation">
+            <a href="#train-search" className="flex h-full items-center gap-2 border-b-2 border-primary font-bold text-primary"><Radio size={15} />Running status</a>
+            <Button variant="ghost" className="text-xs text-muted-foreground" onClick={() => setDialog('saved')}><Bookmark />Saved trains{saved.length > 0 && ` (${saved.length})`}</Button>
+          </nav>
+          <Button variant="ghost" className="text-xs text-muted-foreground" onClick={() => setDialog('help')}><CircleHelp /><span className="hidden sm:inline">Help & info</span></Button>
+        </div>
+      </header>
+      <main>
+        <section className="hero">
+          <img src="/images/rail-journey.jpg" alt="An Indian passenger train travelling through green countryside" className="hero-image" />
+          <div className="page-width hero-content">
+            <div className="eyebrow flex items-center gap-2 text-primary"><span className="status-dot" />A little clarity. Every journey.</div>
+            <h1>Live train status<span className="text-primary">.</span></h1>
+            <p>Your train. Its journey. All in one place.<br />Stay a step ahead, from departure to arrival.</p>
+            <div className="mt-5 flex items-center gap-2 text-[10px] font-semibold"><ShieldCheck size={14} className="text-primary" />Made for Indian Railways journeys</div>
+          </div>
+        </section>
+        <section className="search-section" id="train-search" aria-label="Find your train">
+          <div className="page-width">
+            <form onSubmit={submit} className="search-form">
+              <div className="train-input"><label htmlFor="train" className="field-label">Train number or name</label><div className="search-field"><TrainFront size={18} className="shrink-0 text-muted-foreground" /><input id="train" value={query} onChange={e => setQuery(e.target.value)} placeholder="e.g. 12951 or Mumbai Rajdhani" list="train-options" autoComplete="off" aria-invalid={Boolean(error)} aria-describedby={error ? 'search-error' : undefined} /><datalist id="train-options">{trains.map(train => <option key={train.number} value={train.number}>{train.name}</option>)}</datalist></div></div>
+              <div><label htmlFor="journey-date" className="field-label">Journey start date</label><div className="search-field"><CalendarDays size={17} className="shrink-0 text-muted-foreground" /><input type="date" id="journey-date" required value={date} onChange={e => setDate(e.target.value)} /></div></div>
+              <Button type="submit" className="h-12 text-xs"><Search size={17} />Check status<ArrowRight size={16} /></Button>
+            </form>
+            {error && <p id="search-error" className="mt-2 text-xs text-destructive" role="alert">{error}</p>}
+            <div className="mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground"><span>Popular searches:</span>{trains.slice(0, 3).map((train, i) => <span key={train.number} className="flex items-center gap-2"><Button variant="link" size="sm" className="h-auto p-0 text-[10px] text-muted-foreground" onClick={() => choose(train)}>{train.number} {train.category}</Button>{i < 2 && <span>·</span>}</span>)}</div>
+          </div>
+        </section>
+        <div className="page-width py-7">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2 text-[10px] text-muted-foreground"><span>Running status</span><ChevronRight size={12} /><span className="font-semibold text-foreground">{selected ? `${selected.number} · ${selected.name}` : 'Search results'}</span></div><span className="sample-pill"><Info size={11} />Sample data · Live connection pending</span></div>
+          <div className="content-grid">
+            <div>
+              {selected ? <section className="status-panel fade-in" key={selected.number} aria-label="Train journey">
+                <div className="p-6">
+                  <div className="flex items-start justify-between gap-3"><div><div className="mb-2 flex items-center gap-2"><span className="rounded bg-secondary px-2 py-1 font-mono text-[11px] font-semibold">{selected.number}</span><span className="text-[10px] text-muted-foreground">{selected.category} Express</span></div><h2 className="text-lg font-extrabold sm:text-xl">{selected.name}</h2></div><Button variant="outline" size="icon" title={saved.includes(selected.number) ? 'Remove saved train' : 'Save train for this session'} aria-label={saved.includes(selected.number) ? 'Remove saved train' : 'Save train'} aria-pressed={saved.includes(selected.number)} onClick={toggleSaved}><Bookmark className={saved.includes(selected.number) ? 'fill-primary text-primary' : 'text-muted-foreground'} /></Button></div>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground"><span className="font-medium text-foreground">{selected.from}</span><ArrowRight size={13} /><span className="font-medium text-foreground">{selected.to}</span><span className="mx-1">·</span><CalendarDays size={12} /><span>{selectedDate}</span></div>
+                </div>
+                <div className="status-strip"><div className="flex items-start gap-2.5"><span className="status-dot mt-1" /><div><span className="font-bold">{current ? `Departed ${current.name}` : 'Journey in progress'}</span><p className="mt-1 text-[10px] font-medium text-muted-foreground">Illustrative position · Not a live update</p></div></div><span className={selected.delay ? 'rounded bg-warning-soft px-2 py-1 text-[10px] font-semibold text-warning' : 'text-[10px] font-semibold'}>{selected.delay ? `${selected.delay} min late` : 'On time'}</span></div>
+                <div className="panel-tabs" role="tablist" aria-label="Journey view"><Button role="tab" aria-selected={tab === 'status'} variant="ghost" className="tab gap-2 text-xs" data-active={tab === 'status'} onClick={() => setTab('status')}><RouteIcon size={14} />Running status</Button><Button role="tab" aria-selected={tab === 'schedule'} variant="ghost" className="tab gap-2 text-xs" data-active={tab === 'schedule'} onClick={() => setTab('schedule')}><Clock3 size={14} />Train schedule</Button></div>
+                <div role="tabpanel" aria-label={tab === 'status' ? 'Running status' : 'Train schedule'}><div className="timeline-heading"><span>Station / distance</span><span>Arrival</span><span>Departure</span></div><div>{selected.stations.map((station, index) => {
+                  const passed = tab === 'status' && index < selected.current;
+                  const isCurrent = tab === 'status' && index === selected.current;
+                  const delay = tab === 'status' && index >= selected.current ? selected.delay : 0;
+                  return <div key={station.code} className={`station-row ${passed ? 'passed' : ''} ${isCurrent ? 'current' : ''}`}><div className="station-marker">{passed ? <Check size={10} /> : isCurrent ? <TrainFront size={13} /> : null}</div><div><div className="station-name">{station.name} <span className="ml-1 text-[9px] font-normal text-muted-foreground">{station.code}</span></div><div className="station-meta">{station.distance} km <span className="mx-1.5">·</span>{tab === 'status' ? `Platform ${station.platform} (sample)` : index === 0 ? 'Origin' : index === selected.stations.length - 1 ? 'Destination' : 'Scheduled stop'}</div>{isCurrent && <span className="mt-1.5 inline-block text-[9px] font-bold text-primary">LAST REPORTED STATION</span>}</div><div className="station-time">{delayedTime(station.arrival, delay)}{delay > 0 && station.arrival !== '—' ? <small className="line-through">{station.arrival}</small> : <small>{index === 0 ? 'Origin' : passed ? 'Departed' : 'Scheduled'}</small>}</div><div className="station-time">{delayedTime(station.departure, delay)}{delay > 0 && station.departure !== '—' ? <small className="line-through">{station.departure}</small> : <small>{station.departure === '—' ? 'Destination' : 'Scheduled'}</small>}</div></div>;
+                })}</div></div>
+                <div className="flex items-start gap-2 border-t bg-muted px-6 py-3.5 text-[10px] leading-relaxed text-muted-foreground"><Info size={13} className="mt-0.5 shrink-0" /><p>Times are in IST (24-hour format). This sample journey is not suitable for travel decisions. Confirm timings and platforms with Indian Railways.</p></div>
+              </section> : <section className="status-panel p-10 text-center" role="status"><Search className="mx-auto mb-4 text-muted-foreground" size={28} /><h2 className="text-lg font-bold">No sample train found</h2><p className="mt-2 text-sm text-muted-foreground">“{query}” isn’t in the sample collection. Try 12951, 12002, 22436 or 12259.</p><Button variant="outline" className="mt-5" onClick={() => { const train = trains[0]; if (train) choose(train); }}>View Mumbai Rajdhani</Button></section>}
+              <div className="mt-4 flex items-center justify-between gap-3 text-[10px] text-muted-foreground"><span className="flex items-center gap-1.5"><ShieldCheck size={13} />{searched ? 'Sample journey loaded' : 'Sample journey preview'}</span><span>All times in IST</span></div>
+            </div>
+            <aside className="pt-1" aria-label="Journey details and popular trains">
+              {selected && <section className="side-section"><h3 className="mb-5 flex items-center gap-2 text-xs font-bold"><RouteIcon size={15} className="text-primary" />Journey at a glance</h3><div className="flex justify-between gap-3"><div><span className="text-[10px] text-muted-foreground">From</span><p className="mt-1 font-bold">{selected.stations[0]?.code}</p><p className="mt-1 text-[10px] text-muted-foreground">{selected.from}</p></div><ArrowRight size={18} className="mt-6 text-muted-foreground" /><div className="text-right"><span className="text-[10px] text-muted-foreground">To</span><p className="mt-1 font-bold">{destination?.code}</p><p className="mt-1 text-[10px] text-muted-foreground">{selected.to}</p></div></div><div className="progress-track">{selected.stations.map((station, index) => <span key={station.code} className="contents">{index > 0 && <span className={`progress-segment ${index <= selected.current ? 'complete' : ''}`} />}<span className={`progress-stop ${index <= selected.current ? 'complete' : ''}`} /></span>)}</div><div className="flex justify-between text-[9px] text-muted-foreground"><span>{current?.distance} km covered (sample)</span><span>{selected.distance} km total</span></div><div className="mt-6 grid grid-cols-2 gap-y-5"><SummaryItem icon={<Clock3 size={14} />} label="Journey time" value={selected.duration} /><SummaryItem icon={<MapPin size={14} />} label="Total stops" value={`${selected.stations.length} stations`} /><SummaryItem icon={<Flag size={14} />} label="Scheduled arrival" value={destination?.arrival ?? '—'} /><SummaryItem icon={<CalendarDays size={14} />} label="Journey date" value={selectedDate} /></div></section>}
+              <section className="side-section"><div className="mb-1 flex items-center justify-between"><h3 className="text-xs font-bold">Popular trains</h3><span className="text-[9px] text-muted-foreground">Sample journeys</span></div>{trains.filter(train => train.number !== selected?.number).map(train => <Button variant="ghost" key={train.number} className="train-choice h-auto rounded-none px-0 hover:bg-transparent" onClick={() => choose(train)}><span className="flex min-w-0 items-center gap-3"><span className="grid size-8 shrink-0 place-items-center rounded bg-secondary text-muted-foreground"><TrainFront size={16} /></span><span className="min-w-0"><span className="block text-[10px] font-semibold">{train.number} <span className="ml-1 font-normal text-muted-foreground">{train.category}</span></span><span className="mt-1 block whitespace-normal text-[11px] font-semibold">{train.name}</span></span></span><ArrowUpRight size={13} className="shrink-0 text-muted-foreground" /></Button>)}</section>
+              <section><span className="mb-3 grid size-9 place-items-center rounded bg-accent text-primary"><Info size={18} /></span><h3 className="text-xs font-bold">A note before you travel</h3><p className="mt-2 text-[11px] leading-[1.8] text-muted-foreground">Running times and platforms can change. Always check station announcements for the latest information.</p><Button variant="link" className="mt-2 h-auto p-0 text-[10px]" onClick={() => setDialog('help')}>About these updates<ArrowRight size={12} /></Button></section>
+            </aside>
+          </div>
+        </div>
+      </main>
+      <footer className="mt-7 border-t bg-card"><div className="page-width flex flex-wrap items-center justify-between gap-4 py-6 text-[10px] text-muted-foreground"><span className="flex items-center gap-2"><TrainFront size={15} className="text-primary" /><span className="font-bold text-foreground">RailTrack.</span><span className="ml-2">A clearer journey.</span></span><span>Independent service · Not affiliated with Indian Railways</span><Button variant="ghost" className="h-auto p-0 text-[10px]" onClick={() => setDialog('help')}>Help & information<ArrowUpRight size={12} /></Button></div></footer>
+      <Dialog open={dialog !== null} onOpenChange={open => { if (!open) setDialog(null); }}><DialogContent><DialogHeader><DialogTitle>{dialog === 'saved' ? 'Saved trains' : 'About RailTrack'}</DialogTitle><DialogDescription>{dialog === 'saved' ? 'Your saved trains for this browsing session.' : 'Indian Railways journey information, in one place.'}</DialogDescription></DialogHeader>{dialog === 'saved' ? <div className="dialog-list">{saved.length ? trains.filter(train => saved.includes(train.number)).map(train => <Button key={train.number} variant="outline" className="h-auto justify-between whitespace-normal py-4 text-left" onClick={() => choose(train)}><span>{train.number} · {train.name}</span><ArrowRight /></Button>) : <p className="py-5 text-sm text-muted-foreground">No saved trains yet.</p>}</div> : <div className="space-y-4 text-sm leading-relaxed text-muted-foreground"><p><strong className="text-foreground">Live data is not connected yet.</strong> Train positions, delays, schedules and platforms currently shown are illustrative sample data, not real-time railway information.</p><p>All times are shown in Indian Standard Time. Consult official railway information and station announcements before travelling.</p><a href="https://enquiry.indianrail.gov.in/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-semibold text-primary">Official Indian Railways enquiry<ArrowUpRight size={14} /></a></div>}</DialogContent></Dialog>
+    </>
   );
+}
+function SummaryItem({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return <div><div className="flex items-center gap-1.5 text-[9px] text-muted-foreground">{icon}{label}</div><p className="mt-1.5 text-[11px] font-bold">{value}</p></div>;
 }

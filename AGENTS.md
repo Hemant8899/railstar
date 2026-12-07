@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application rules
+- Keep train records and time calculations in a browser-safe data module so search and journey views share one model.
+- Until a provider is connected, label all train results as sample data and never present a simulated refresh as a live update.
