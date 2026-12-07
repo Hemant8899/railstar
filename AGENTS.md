@@ -32,3 +32,5 @@ use the editor.
 ## Application rules
 - Keep train records and time calculations in a browser-safe data module so search and journey views share one model.
 - Until a provider is connected, label all train results as sample data and never present a simulated refresh as a live update.
+- Call RailRadar through a validated public server function and the linked connector gateway; keep all credentials server-only because train status is public but API quota is private.
+- Preserve RailRadar's observed/predicted provenance and isLive flag in journey views so schedule-only data and estimated times cannot masquerade as live observations.
