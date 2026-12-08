@@ -33,5 +33,6 @@ use the editor.
 - Keep train records and time calculations in a browser-safe data module so search and journey views share one model.
 - Until a provider is connected, label all train results as sample data and never present a simulated refresh as a live update.
 - Call RailRadar through a validated, authenticated server function and the linked connector gateway; verify the session before spending private provider quota.
+- Revalidate a session-bearing token through Auth's user endpoint before RailRadar calls; signature-only claims checks do not detect signed-out sessions.
 - Share sign-in state through TrainAuthProvider while keeping the home page public; every live search path uses the same server-protected lookup.
 - Preserve RailRadar's observed/predicted provenance and isLive flag in journey views so schedule-only data and estimated times cannot masquerade as live observations.
