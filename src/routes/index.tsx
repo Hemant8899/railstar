@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { getLiveTrain } from "@/lib/railradar.functions";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { TrainSignIn, useTrainAuth } from "@/components/train-auth";
+import { supabase } from "@/integrations/supabase/client";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -20,6 +22,8 @@ import {
   ShieldCheck,
   TrainFront,
   RefreshCw,
+  LogIn,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,6 +58,10 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { user, ready } = useTrainAuth();
+  const [signInOpen, setSignInOpen] = useState(false);
+  const changeSignInOpen = useCallback((open: boolean) => setSignInOpen(open), []);
+  const requestVersion = useRef(0);
   const [query, setQuery] = useState("12951");
   const [selected, setSelected] = useState<Train | undefined>(trains[0]);
   const [date, setDate] = useState("");
@@ -64,6 +72,23 @@ function Index() {
   const [dialog, setDialog] = useState<"saved" | "help" | null>(null);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => {
+    requestVersion.current += 1;
+    setLoading(false);
+    if (!user) {
+      setSelected(trains[0]);
+      setSaved([]);
+      setSearched(false);
+    }
+  }, [user?.id]);
+  async function signOut() {
+    requestVersion.current += 1;
+    setLoading(false);
+    setSelected(trains[0]);
+    setSaved([]);
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) setError("Unable to sign out. Please try again.");
+  }
   useEffect(() => {
     setDate(
       new Intl.DateTimeFormat("en-CA", {
@@ -76,20 +101,28 @@ function Index() {
   }, []);
   async function loadTrain(number: string) {
     if (loading) return;
+    if (!ready || !user) {
+      setDialog(null);
+      setSignInOpen(true);
+      return;
+    }
+    const version = ++requestVersion.current;
     setLoading(true);
     setError("");
     setDialog(null);
     try {
       const result = await fetchLive({ data: { number, date } });
+      if (version !== requestVersion.current) return;
       setSelected(result.train ?? undefined);
       setSearched(true);
       setTab("status");
       if (result.error) setError(`${result.error} (${result.code ?? result.status})`);
     } catch {
+      if (version !== requestVersion.current) return;
       setSelected(undefined);
       setError("Unable to load train status. Please try again.");
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
   }
   function choose(train: Train) {
@@ -156,6 +189,11 @@ function Index() {
               Saved trains{saved.length > 0 && ` (${saved.length})`}
             </Button>
           </nav>
+          <div className="flex items-center gap-1">
+          <Button variant="outline" size="sm" disabled={!ready || loading} onClick={() => user ? void signOut() : setSignInOpen(true)}>
+            {user ? <LogOut /> : <LogIn />}
+            {user ? "Sign out" : "Sign in"}
+          </Button>
           <Button
             variant="ghost"
             className="text-xs text-muted-foreground"
@@ -164,6 +202,7 @@ function Index() {
             <CircleHelp />
             <span className="hidden sm:inline">Help & info</span>
           </Button>
+          </div>
         </div>
       </header>
       <main>
@@ -234,9 +273,9 @@ function Index() {
                   />
                 </div>
               </div>
-              <Button type="submit" className="h-12 text-xs" disabled={loading}>
+              <Button type="submit" className="h-12 text-xs" disabled={loading || !ready}>
                 {loading ? <RefreshCw className="animate-spin" /> : <Search size={17} />}
-                {loading ? "Checking…" : "Check status"}
+                {loading ? "Checking…" : user ? "Check status" : "Sign in to check status"}
                 <ArrowRight size={16} />
               </Button>
             </form>
@@ -682,6 +721,7 @@ function Index() {
           </Button>
         </div>
       </footer>
+      <TrainSignIn open={signInOpen} onOpenChange={changeSignInOpen} />
       <Dialog
         open={dialog !== null}
         onOpenChange={(open) => {

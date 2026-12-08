@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { mapRailRadar, railRadarSchema } from "./railradar-data";
 import type { Train } from "./train-data";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/udc_railradar";
 const inputSchema = z.object({
   number: z
@@ -17,6 +18,7 @@ export type LiveResult = {
   code: string | null;
 };
 export const getLiveTrain = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => inputSchema.parse(input))
   .handler(async ({ data }): Promise<LiveResult> => {
     const gatewayKey = process.env["LOVABLE_API_KEY"];
