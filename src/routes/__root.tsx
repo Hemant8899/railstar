@@ -82,6 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "google-site-verification", content: "bQZScOTC0SGQleypXT13TadlZVl4Yo8aX9XwN3lLIYk" },
       { title: "RailTrack — Indian Railways train status" },
       { name: "description", content: "Follow your Indian Railways journey with RailTrack." },
       { property: "og:title", content: "RailTrack — Indian Railways train status" },
