@@ -439,7 +439,7 @@
     );
   }
   .search-form {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .train-input {
     grid-column: 1 / -1;
