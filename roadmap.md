@@ -1,4 +1,7 @@
 # RailTrack roadmap
+- [ ] Replace sample results with provider-only journey data.
+- [ ] Add recent searches, persistent favourites, full journey details, and station arrivals/departures using real data.
+- [ ] Verify the real-data-only search and saved-journey flows.
 - [x] Create and verify the public-domain sitemap and robots.txt discovery link.
 - [x] Build Indian Railways search and journey timeline.
 - [x] Verify search, schedule, and mobile layout.
