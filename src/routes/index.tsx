@@ -36,6 +36,7 @@ import {
 import { delayedTime, findTrain, trains, type Train, type Station } from "@/lib/train-data";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "RailTrack — Live train status for Indian Railways" },

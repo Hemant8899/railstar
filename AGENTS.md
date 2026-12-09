@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application rules
+- Derive sitemap URLs from required route-level staticData.sitemap decisions and omit lastmod without page-specific content timestamps, so public route changes stay discoverable without misleading freshness.
 - Keep train records and time calculations in a browser-safe data module so search and journey views share one model.
 - Until a provider is connected, label all train results as sample data and never present a simulated refresh as a live update.
 - Call RailRadar through a validated, authenticated server function and the linked connector gateway; verify the session before spending private provider quota.

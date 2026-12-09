@@ -1,4 +1,5 @@
 # RailTrack roadmap
+- [x] Create and verify the public-domain sitemap and robots.txt discovery link.
 - [x] Build Indian Railways search and journey timeline.
 - [x] Verify search, schedule, and mobile layout.
 - [x] Connect RailRadar live train data and verify a real journey through the website.
