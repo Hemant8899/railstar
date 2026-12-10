@@ -1,4 +1,7 @@
 # RailTrack roadmap
+
+- [ ] Add Inside the train GPS speed, top speed, direction, and signal states.
+- [ ] Verify onboard GPS permission, live readings, stop/privacy behavior, and mobile layout.
 - [ ] Replace sample results with provider-only journey data.
 - [ ] Add recent searches, persistent favourites, full journey details, and station arrivals/departures using real data.
 - [ ] Verify the real-data-only search and saved-journey flows.

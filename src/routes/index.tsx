@@ -38,6 +38,7 @@ import { journeyReference, type JourneyReference } from "@/lib/journey-library";
 import { useJourneyLibrary } from "@/components/journey-library";
 import { StationTime } from "@/components/station-time";
 import { JourneyDetails, StationArrivals } from "@/components/journey-details";
+import { OnboardSpeedometer } from "@/components/onboard-speedometer";
 import { Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -477,6 +478,9 @@ function Index() {
                       Station times
                     </Button>
                   </div>
+                  <div className={tab === "status" ? "" : "hidden"}>
+                    <OnboardSpeedometer trainNumber={selected.number} />
+                  </div>
                   <div
                     role="tabpanel"
                     aria-label={
@@ -840,6 +844,14 @@ function Index() {
                 RailRadar may return timetable-only information when live tracking is unavailable;
                 estimated arrivals are clearly marked. All journey results come from RailRadar; no
                 sample journeys are displayed.
+              </p>
+              <p>
+                <strong className="text-foreground">
+                  Inside the train uses your device’s GPS.
+                </strong>{" "}
+                Its speed, direction and accuracy readings are approximate and separate from
+                RailRadar. Location readings stay in your browser and are removed when you stop GPS
+                or leave the journey.
               </p>
               <p>
                 All times are shown in Indian Standard Time. Consult official railway information
