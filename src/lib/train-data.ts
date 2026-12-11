@@ -1,4 +1,5 @@
 export type Station = {
+  isHalt?: boolean;
   name: string;
   code: string;
   arrival: string;
@@ -24,6 +25,7 @@ export type Train = {
   current: number;
   delay: number;
   live?: {
+    locationStatus?: string;
     isLive: boolean;
     updatedAt: string;
     startDate: string;

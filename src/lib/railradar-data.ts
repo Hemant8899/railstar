@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Train } from "./train-data";
 const stopSchema = z.object({
+  isHalt: z.boolean().optional(),
   stationCode: z.string(),
   stationName: z.string(),
   sequence: z.number(),
@@ -63,7 +64,10 @@ export function mapRailRadar(input: z.infer<typeof railRadarSchema>): Train {
   const currentIndex =
     location?.sequence === undefined
       ? -1
-      : input.route.reduce((latest, stop, index) => stop.sequence <= (location.sequence ?? 0) ? index : latest, -1);
+      : input.route.reduce(
+          (latest, stop, index) => (stop.sequence <= (location.sequence ?? 0) ? index : latest),
+          -1,
+        );
   const state = input.status.replace(/[-_]/g, " ");
   const statusText =
     input.status !== "running"
@@ -82,6 +86,7 @@ export function mapRailRadar(input: z.infer<typeof railRadarSchema>): Train {
     current: input.status === "completed" ? input.route.length - 1 : currentIndex,
     delay: input.delayMinutes,
     live: {
+      locationStatus: location?.status ?? "unknown",
       isLive: input.isLive,
       updatedAt: input.lastUpdatedAt ?? "",
       startDate: input.startDate,
@@ -94,6 +99,7 @@ export function mapRailRadar(input: z.infer<typeof railRadarSchema>): Train {
       ),
     },
     stations: input.route.map((stop) => ({
+      ...(stop.isHalt === undefined ? {} : { isHalt: stop.isHalt }),
       name: stop.stationName,
       code: stop.stationCode,
       arrival: istTime(stop.scheduledArrival),

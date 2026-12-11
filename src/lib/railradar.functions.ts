@@ -1,16 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { mapRailRadar, railRadarSchema } from "./railradar-data";
 import type { Train } from "./train-data";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { trainNumberSchema } from "./train-search";
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/udc_railradar";
 const inputSchema = z.object({
-  number: z
-    .string()
-    .trim()
-    .regex(/^\d{5}$/, "Enter a five-digit train number."),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  number: trainNumberSchema,
+  date: z.iso.date(),
 });
 export type LiveResult = {
   train: Train | null;
@@ -19,20 +15,8 @@ export type LiveResult = {
   code: string | null;
 };
 export const getLiveTrain = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => inputSchema.parse(input))
-  .handler(async ({ data, context }): Promise<LiveResult> => {
-    // Claims verification alone accepts an unexpired token after logout.
-    // Auth's user endpoint also loads the session and rejects removed sessions.
-    if (!z.uuid().safeParse(context.claims['session_id']).success) {
-      throw new Error("Unauthorized: Sign in again to search live train status.");
-    }
-    const token = getRequest().headers.get("authorization")?.slice("Bearer ".length);
-    if (!token) throw new Error("Unauthorized: Sign in again to search live train status.");
-    const { data: verified, error: authError } = await context.supabase.auth.getUser(token);
-    if (authError || !verified.user || verified.user.id !== context.userId) {
-      throw new Error("Unauthorized: Sign in again to search live train status.");
-    }
+  .handler(async ({ data }): Promise<LiveResult> => {
     const gatewayKey = process.env["LOVABLE_API_KEY"];
     const connectionKey = process.env["UDC_RAILRADAR_API_KEY"];
     if (!gatewayKey || !connectionKey)
@@ -43,7 +27,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         code: "CONNECTION_UNAVAILABLE",
       };
     try {
-      const url = `${GATEWAY_URL}/v1/trains/${encodeURIComponent(data.number)}/live?date=${encodeURIComponent(data.date)}&haltsOnly=true`;
+      const url = `${GATEWAY_URL}/v1/trains/${encodeURIComponent(data.number)}/live?date=${encodeURIComponent(data.date)}&haltsOnly=false`;
       const response = await fetch(url, {
         headers: { Authorization: `Bearer ${gatewayKey}`, "X-Connection-Api-Key": connectionKey },
         signal: AbortSignal.timeout(20000),

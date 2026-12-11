@@ -1,9 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { getLiveTrain } from "@/lib/railradar.functions";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { TrainSignIn, useTrainAuth } from "@/components/train-auth";
-import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -22,8 +20,6 @@ import {
   ShieldCheck,
   TrainFront,
   RefreshCw,
-  LogIn,
-  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +36,9 @@ import { StationTime } from "@/components/station-time";
 import { JourneyDetails, StationArrivals } from "@/components/journey-details";
 import { OnboardSpeedometer } from "@/components/onboard-speedometer";
 import { Trash2 } from "lucide-react";
+import { TrainBrowser } from "@/components/train-browser";
+import { StationTracking } from "@/components/station-tracking";
+import { trainNumberSchema } from "@/lib/train-search";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -65,37 +64,18 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const { user, ready } = useTrainAuth();
-  const [signInOpen, setSignInOpen] = useState(false);
-  const changeSignInOpen = useCallback((open: boolean) => setSignInOpen(open), []);
   const requestVersion = useRef(0);
   const [query, setQuery] = useState("12951");
   const [selected, setSelected] = useState<Train | undefined>();
   const [date, setDate] = useState("");
   const [tab, setTab] = useState<"status" | "schedule" | "details" | "stations">("status");
-  const { saved, recent, remember, toggle, remove, clearRecent, storageError } = useJourneyLibrary(
-    user?.id,
-  );
+  const { saved, recent, remember, toggle, remove, clearRecent, storageError } =
+    useJourneyLibrary("browser");
   const [loading, setLoading] = useState(false);
   const fetchLive = useServerFn(getLiveTrain);
   const [dialog, setDialog] = useState<"saved" | "help" | null>(null);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    requestVersion.current += 1;
-    setLoading(false);
-    setSelected(undefined);
-    if (!user) {
-      setSearched(false);
-    }
-  }, [user?.id]);
-  async function signOut() {
-    requestVersion.current += 1;
-    setLoading(false);
-    setSelected(undefined);
-    const { error: signOutError } = await supabase.auth.signOut();
-    if (signOutError) setError("Unable to sign out. Please try again.");
-  }
   useEffect(() => {
     setDate(
       new Intl.DateTimeFormat("en-CA", {
@@ -106,16 +86,11 @@ function Index() {
       }).format(new Date()),
     );
   }, []);
-  async function loadTrain(number: string, journeyDate = date) {
+  async function loadTrain(number: string, journeyDate = date, refresh = false) {
     if (loading) return;
-    if (!ready || !user) {
-      setDialog(null);
-      setSignInOpen(true);
-      return;
-    }
     const version = ++requestVersion.current;
     setLoading(true);
-    setSelected(undefined);
+    if (!refresh) setSelected(undefined);
     setSearched(true);
     setError("");
     setDialog(null);
@@ -123,22 +98,30 @@ function Index() {
       const result = await fetchLive({ data: { number, date: journeyDate } });
       if (version !== requestVersion.current) return;
       const providerTrain = result.train?.live ? result.train : undefined;
-      setSelected(providerTrain);
+      if (providerTrain || !refresh) setSelected(providerTrain);
       if (providerTrain) {
         const reference = journeyReference(providerTrain);
         if (reference) remember(reference);
       }
       setSearched(true);
-      setTab("status");
+      if (!refresh) setTab("status");
       if (result.error) setError(`${result.error} (${result.code ?? result.status})`);
     } catch {
       if (version !== requestVersion.current) return;
-      setSelected(undefined);
+      if (!refresh) setSelected(undefined);
       setError("Unable to load train status. Please try again.");
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
   }
+  useEffect(() => {
+    if (!selected?.live || selected.live.status !== "running") return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible" && !loading)
+        void loadTrain(selected.number, selected.live?.startDate ?? date, true);
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, [selected?.number, selected?.live?.startDate, selected?.live?.status, date, loading]);
   function choose(train: JourneyReference, exactJourney = false) {
     setQuery(train.number);
     const journeyDate = exactJourney ? train.date : date;
@@ -148,14 +131,14 @@ function Index() {
   function submit(event: FormEvent) {
     event.preventDefault();
     const number = query.trim();
-    if (!/^\d{5}$/.test(number)) {
+    if (!trainNumberSchema.safeParse(number).success) {
       setError("Enter a five-digit train number.");
       return;
     }
     void loadTrain(number);
   }
   function toggleSaved() {
-    if (!selected || !user) return;
+    if (!selected) return;
     const reference = journeyReference(selected);
     if (reference) toggle(reference);
   }
@@ -202,15 +185,6 @@ function Index() {
             </Button>
           </nav>
           <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!ready || loading}
-              onClick={() => (user ? void signOut() : setSignInOpen(true))}
-            >
-              {user ? <LogOut /> : <LogIn />}
-              {user ? "Sign out" : "Sign in"}
-            </Button>
             <Button
               variant="ghost"
               className="text-xs text-muted-foreground"
@@ -290,12 +264,20 @@ function Index() {
                   />
                 </div>
               </div>
-              <Button type="submit" className="h-12 text-xs" disabled={loading || !ready}>
+              <Button type="submit" className="h-12 text-xs" disabled={loading || !date}>
                 {loading ? <RefreshCw className="animate-spin" /> : <Search size={17} />}
-                {loading ? "Checking…" : user ? "Check status" : "Sign in to check status"}
+                {loading ? "Checking…" : "Check status"}
                 <ArrowRight size={16} />
               </Button>
             </form>
+            <TrainBrowser
+              date={date}
+              onChoose={(number, journeyDate) => {
+                setQuery(number);
+                setDate(journeyDate);
+                void loadTrain(number, journeyDate);
+              }}
+            />
             {error && (
               <p id="search-error" className="mt-2 text-xs text-destructive" role="alert">
                 {error}
@@ -432,6 +414,7 @@ function Index() {
                       {exception}
                     </p>
                   ))}
+                  <StationTracking key={`${selected.number}:${resultDate}`} train={selected} />
                   <div className="panel-tabs" role="tablist" aria-label="Journey view">
                     <Button
                       role="tab"
@@ -536,6 +519,7 @@ function Index() {
                                   </div>
                                   <div className="station-meta">
                                     {station.distance} km <span className="mx-1.5">·</span>
+                                    {station.isHalt === false ? "Crossing · " : ""}
                                     {tab === "status"
                                       ? station.platform === "—"
                                         ? "Platform unavailable"
@@ -594,16 +578,8 @@ function Index() {
                       ? "Retrieving the latest journey from RailRadar."
                       : searched
                         ? "Check the train number and journey start date, then try again."
-                        : user
-                          ? "Enter your train number and journey start date."
-                          : "Sign in to check your train’s latest status."}
+                        : "Enter a train number, search by name, or choose your stations."}
                   </p>
-                  {!user && (
-                    <Button variant="outline" className="mt-5" onClick={() => setSignInOpen(true)}>
-                      <LogIn />
-                      Sign in
-                    </Button>
-                  )}
                 </section>
               )}
               <div className="mt-4 flex items-center justify-between gap-3 text-[10px] text-muted-foreground">
@@ -620,7 +596,7 @@ function Index() {
                       title="Refresh train status"
                       aria-label="Refresh train status"
                       disabled={loading}
-                      onClick={() => void loadTrain(selected.number)}
+                      onClick={() => void loadTrain(selected.number, resultDate, true)}
                     >
                       <RefreshCw className={loading ? "animate-spin" : ""} />
                     </Button>
@@ -800,7 +776,6 @@ function Index() {
           </Button>
         </div>
       </footer>
-      <TrainSignIn open={signInOpen} onOpenChange={changeSignInOpen} />
       <Dialog
         open={dialog !== null}
         onOpenChange={(open) => {
@@ -840,7 +815,9 @@ function Index() {
             <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
               <p>
                 <strong className="text-foreground">Train updates are powered by RailRadar.</strong>{" "}
-                Search a train number and its departure date for the latest available status.
+                Search by train number or name, browse supported local trains, or find trains
+                between stations. Searches do not require sign-in. Active journeys refresh every
+                minute while this page is visible; update times show the provider’s latest report.
                 RailRadar may return timetable-only information when live tracking is unavailable;
                 estimated arrivals are clearly marked. All journey results come from RailRadar; no
                 sample journeys are displayed.

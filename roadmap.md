@@ -1,5 +1,10 @@
 # RailTrack roadmap
 
+- [ ] Remove sign-in from train searches and retain browser favourites.
+- [ ] Add provider-backed named train search, local city lists, and trains between stations.
+- [ ] Add departure, crossing and arrival tracking with all provider route stations.
+- [ ] Verify public real-data searches and phone layout; document division coverage limitations.
+
 - [ ] Add Inside the train GPS speed, top speed, direction, and signal states.
 - [ ] Verify onboard GPS permission, live readings, stop/privacy behavior, and mobile layout.
 - [ ] Replace sample results with provider-only journey data.

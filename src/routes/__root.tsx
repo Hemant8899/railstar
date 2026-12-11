@@ -12,7 +12,6 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { TrainAuthProvider } from "@/components/train-auth";
 
 function NotFoundComponent() {
   return (
@@ -87,14 +86,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "RailTrack — Indian Railways train status" },
       { name: "description", content: "Follow your Indian Railways journey with RailTrack." },
       { property: "og:title", content: "RailTrack — Indian Railways train status" },
-      { property: "og:description", content: "Follow your Indian Railways journey with RailTrack." },
+      {
+        property: "og:description",
+        content: "Follow your Indian Railways journey with RailTrack.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;650;700;750;800&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;650;700;750;800&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -128,7 +133,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <TrainAuthProvider><Outlet /></TrainAuthProvider>
+      <Outlet />
     </QueryClientProvider>
   );
 }

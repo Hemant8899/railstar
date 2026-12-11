@@ -1,8 +1,9 @@
 import { z } from "zod";
 import type { Train, Station } from "./train-data";
+import { trainNumberSchema } from "./train-search";
 
 export const journeyReferenceSchema = z.object({
-  number: z.string().regex(/^\d{5}$/),
+  number: trainNumberSchema,
   name: z.string().min(1),
   date: z.iso.date(),
 });
