@@ -147,23 +147,37 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         data.date,
       );
 
-      const scheduleRaw = await callApi(
-        `/v1/train/${number}/schedule`,
-        apiKey,
-        data.date,
-      );
+      let scheduleRaw: unknown = null;
 
-      const routeRaw = await callApi(
-        `/v1/train/${number}/route`,
-        apiKey,
-        data.date,
-      );
+try {
+  scheduleRaw = await callApi(
+    `/v1/train/${number}/schedule`,
+    apiKey,
+    data.date,
+  );
+} catch (error) {
+  console.warn("Schedule unavailable:", error);
+}
+
+      let routeRaw: unknown = null;
+
+try {
+  routeRaw = await callApi(
+    `/v1/train/${number}/route`,
+    apiKey,
+    data.date,
+  );
+} catch (error) {
+  console.warn("Route unavailable:", error);
+}
 
       const live = liveSchema.parse(liveRaw);
       const schedule = scheduleSchema.parse(scheduleRaw);
-      const route = routeSchema.parse(routeRaw);
+      const route = routeRaw
+  ? routeSchema.parse(routeRaw)
+  : null;
 
-      const stations: Station[] = route.stops.map((stop) => ({
+     const stations: Station[] = (route?.stops ?? []).map((stop) => ({
         isHalt: stop.isHalt,
         name: stop.station.name,
         code: stop.station.code,
