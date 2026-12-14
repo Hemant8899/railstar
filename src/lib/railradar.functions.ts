@@ -137,7 +137,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       const number = encodeURIComponent(data.number);
 
       // Sequential calls to avoid simultaneous provider requests.
-      const liveRaw = await callApi(
+     console.log("TESTING LIVE STATUS"); const liveRaw = await callApi(
         `/v1/train/${number}/status`,
         apiKey,
         data.date,
