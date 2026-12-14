@@ -1,4 +1,3 @@
-
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Train, Station } from "./train-data";
@@ -27,14 +26,16 @@ const envelopeSchema = z.object({
   }).nullable().optional(),
 });
 
+const stationSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+});
+
 const routeSchema = z.object({
   trainNumber: z.string(),
   stops: z.array(z.object({
     sequence: z.number(),
-    station: z.object({
-      code: z.string(),
-      name: z.string(),
-    }),
+    station: stationSchema,
     isHalt: z.boolean().optional(),
     scheduledArrival: z.string().nullable().optional(),
     scheduledDeparture: z.string().nullable().optional(),
@@ -42,21 +43,15 @@ const routeSchema = z.object({
     actualDeparture: z.string().nullable().optional(),
     journeyDay: z.number().optional(),
     platform: z.union([z.string(), z.number()]).nullable().optional(),
-    distanceKm: z.number().optional(),
+    distanceKm: z.number().nullable().optional(),
   })),
 });
 
 const scheduleSchema = z.object({
   trainNumber: z.string(),
   trainName: z.string(),
-  origin: z.object({
-    code: z.string(),
-    name: z.string(),
-  }),
-  destination: z.object({
-    code: z.string(),
-    name: z.string(),
-  }),
+  origin: stationSchema,
+  destination: stationSchema,
   departureTime: z.string(),
   arrivalTime: z.string(),
   travelTime: z.string(),
@@ -67,16 +62,15 @@ const liveSchema = z.object({
   trainName: z.string(),
   journeyDate: z.string(),
   status: z.string(),
-  currentStation: z.object({
-    code: z.string(),
-    name: z.string(),
-  }).nullable().optional(),
-  speedKmph: z.number().optional(),
+  currentStation: stationSchema.nullable().optional(),
+  speedKmph: z.number().nullable().optional(),
+  delayMinutes: z.number().nullable().optional(),
   delay: z.object({
     minutes: z.number(),
   }).optional(),
   freshness: z.object({
     updatedAt: z.string().optional(),
+    observedAt: z.string().optional(),
     state: z.string().optional(),
   }).optional(),
   routeProgress: z.object({
@@ -142,11 +136,24 @@ export const getLiveTrain = createServerFn({ method: "POST" })
     try {
       const number = encodeURIComponent(data.number);
 
-      const [liveRaw, scheduleRaw, routeRaw] = await Promise.all([
-        callApi(`/v1/train/${number}/status`, apiKey, data.date),
-        callApi(`/v1/train/${number}/schedule`, apiKey, data.date),
-        callApi(`/v1/train/${number}/route`, apiKey, data.date),
-      ]);
+      // Sequential calls to avoid simultaneous provider requests.
+      const liveRaw = await callApi(
+        `/v1/train/${number}/status`,
+        apiKey,
+        data.date,
+      );
+
+      const scheduleRaw = await callApi(
+        `/v1/train/${number}/schedule`,
+        apiKey,
+        data.date,
+      );
+
+      const routeRaw = await callApi(
+        `/v1/train/${number}/route`,
+        apiKey,
+        data.date,
+      );
 
       const live = liveSchema.parse(liveRaw);
       const schedule = scheduleSchema.parse(scheduleRaw);
@@ -192,18 +199,21 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         current: currentIndex >= 0
           ? currentIndex
           : live.routeProgress?.completedStops ?? 0,
-        delay: live.delay?.minutes ?? 0,
+        delay: live.delay?.minutes ?? live.delayMinutes ?? 0,
         live: {
           locationStatus: live.freshness?.state ?? "UNKNOWN",
           isLive: live.freshness?.state === "LIVE",
-          updatedAt: live.freshness?.updatedAt ?? "",
+          updatedAt:
+            live.freshness?.updatedAt ??
+            live.freshness?.observedAt ??
+            "",
           startDate: live.journeyDate,
           status: live.status,
           statusText: live.status,
           trackingMode: live.source ?? "RailEngine",
           distanceCovered: currentStation?.distance ?? 0,
-          exceptions: (live.exceptions ?? []).map(
-            (item) => typeof item === "string"
+          exceptions: (live.exceptions ?? []).map((item) =>
+            typeof item === "string"
               ? item
               : JSON.stringify(item),
           ),
@@ -225,17 +235,20 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         INVALID_REQUEST: "Invalid train number or journey date.",
         TRAIN_NOT_FOUND: "Train not found.",
         RATE_LIMITED: "RailEngine request limit reached. Try again later.",
+        PROVIDER_RATE_LIMITED: "Train data provider is rate limited. Please try again later.",
         PROVIDER_UNAVAILABLE: "RailEngine provider is temporarily unavailable.",
         UNAUTHORIZED: "RailEngine API key is invalid.",
         FORBIDDEN: "RailEngine API access is not allowed.",
         INVALID_RESPONSE: "RailEngine returned an unsupported response.",
         EMPTY_RESPONSE: "RailEngine returned empty data.",
+        API_KEY_MISSING: "RailEngine API key is missing.",
       };
 
-      const httpStatus = code === "RATE_LIMITED" ? 429
-        : code === "TRAIN_NOT_FOUND" ? 404
-        : code === "INVALID_REQUEST" ? 400
-        : 503;
+      const httpStatus =
+        code === "RATE_LIMITED" ||
+        code === "PROVIDER_RATE_LIMITED" ? 429 :
+        code === "TRAIN_NOT_FOUND" ? 404 :
+        code === "INVALID_REQUEST" ? 400 : 503;
 
       console.error("RailEngine request failed:", code);
 
@@ -248,4 +261,3 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       };
     }
   });
-            
