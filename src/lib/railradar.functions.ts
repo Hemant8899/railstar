@@ -2,21 +2,17 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Train, Station } from "./train-data";
 import { trainNumberSchema } from "./train-search";
-
 const API_BASE = "https://railway-engine.apkscope.workers.dev";
-
 const inputSchema = z.object({
   number: trainNumberSchema,
   date: z.iso.date(),
 });
-
 export type LiveResult = {
   train: Train | null;
   error: string | null;
   status: number;
   code: string | null;
 };
-
 const envelopeSchema = z.object({
   status: z.string(),
   data: z.unknown().optional(),
@@ -25,12 +21,10 @@ const envelopeSchema = z.object({
     message: z.string().optional(),
   }).nullable().optional(),
 });
-
 const stationSchema = z.object({
   code: z.string(),
   name: z.string(),
 });
-
 const routeSchema = z.object({
   trainNumber: z.string(),
   stops: z.array(z.object({
@@ -46,7 +40,6 @@ const routeSchema = z.object({
     distanceKm: z.number().nullable().optional(),
   })),
 });
-
 const scheduleSchema = z.object({
   trainNumber: z.string(),
   trainName: z.string(),
@@ -56,7 +49,6 @@ const scheduleSchema = z.object({
   arrivalTime: z.string(),
   travelTime: z.string(),
 });
-
 const liveSchema = z.object({
   trainNumber: z.string(),
   trainName: z.string(),
@@ -79,17 +71,13 @@ const liveSchema = z.object({
   exceptions: z.array(z.unknown()).optional(),
   source: z.string().optional(),
 });
-
-
 async function callApi(
 endpoint: string,
   apiKey: string,
   date: string,
 ) {
   const url = `${API_BASE}${endpoint}?date=${encodeURIComponent(date)}`;
-
-  console.log("RailEngine API URL:", endpoint);
-
+console.log("RailEngine API URL:", endpoint);
   const response = await fetch(url, {
     method: "GET",
     headers: {
@@ -98,16 +86,14 @@ endpoint: string,
     },
     signal: AbortSignal.timeout(20000),
   });
-
-  console.log("RailEngine HTTP STATUS:", response.status);
+console.log("RailEngine HTTP STATUS:", response.status);
 ;const body: unknown = await response.json();
   const parsed = envelopeSchema.safeParse(body);
 console.log("RailEngine RESPONSE:", body)
   if (!parsed.success) {
     throw new Error("INVALID_RESPONSE");
   }
-
-  if (
+if (
     !response.ok ||
     !["SUCCESS", "STALE_DATA"].includes(parsed.data.status)
   ) {
@@ -115,20 +101,16 @@ console.log("RailEngine RESPONSE:", body)
       parsed.data.error?.code ?? `HTTP_${response.status}`,
     );
   }
-
   if (!parsed.data.data) {
     throw new Error("EMPTY_RESPONSE");
   }
-
-  return parsed.data.data;
+return parsed.data.data;
 }
-
 export const getLiveTrain = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => inputSchema.parse(input))
   .handler(async ({ data }): Promise<LiveResult> => {
     const apiKey = process.env["RAILENGINE_API_KEY"];
-
-    if (!apiKey) {
+ if (!apiKey) {
       return {
         train: null,
         error: "RailEngine API key is missing.",
@@ -136,19 +118,15 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         code: "API_KEY_MISSING",
       };
     }
-
-    try {
+try {
       const number = encodeURIComponent(data.number);
-
       // Sequential calls to avoid simultaneous provider requests.
      console.log("TESTING LIVE STATUS"); const liveRaw = await callApi(
         `/v1/train/${number}/status`,
         apiKey,
         data.date,
       );
-
-      let scheduleRaw: unknown = null;
-
+let scheduleRaw: unknown = null;
 try {
   scheduleRaw = await callApi(
     `/v1/train/${number}/schedule`,
@@ -158,9 +136,7 @@ try {
 } catch (error) {
   console.warn("Schedule unavailable:", error);
 }
-
-      let routeRaw: unknown = null;
-
+ let routeRaw: unknown = null;
 try {
   routeRaw = await callApi(
     `/v1/train/${number}/route`,
@@ -170,14 +146,14 @@ try {
 } catch (error) {
   console.warn("Route unavailable:", error);
 }
-
-      const live = liveSchema.parse(liveRaw);
-      const schedule = scheduleSchema.parse(scheduleRaw);
+ const live = liveSchema.parse(liveRaw);
+      const schedule = scheduleRaw
+  ? scheduleSchema.parse(scheduleRaw)
+  : null;
       const route = routeRaw
   ? routeSchema.parse(routeRaw)
   : null;
-
-     const stations: Station[] = (route?.stops ?? []).map((stop) => ({
+ const stations: Station[] = (route?.stops ?? []).map((stop) => ({
         isHalt: stop.isHalt,
         name: stop.station.name,
         code: stop.station.code,
@@ -193,25 +169,20 @@ try {
         departureDay: stop.journeyDay,
         provenance: "RailEngine",
       }));
-
-      const currentCode = live.currentStation?.code;
-
-      const currentIndex = stations.findIndex(
+const currentCode = live.currentStation?.code;
+const currentIndex = stations.findIndex(
         (station) => station.code === currentCode,
       );
-
-      const currentStation =
+ const currentStation =
         currentIndex >= 0 ? stations[currentIndex] : undefined;
-
-      const lastStation = stations[stations.length - 1];
-
-      const train: Train = {
-        number: live.trainNumber,
-        name: live.trainName || schedule.trainName,
-        category: "Express",
-        from: schedule.origin.name,
-        to: schedule.destination.name,
-        duration: schedule.travelTime,
+const lastStation = stations[stations.length - 1];
+const train: Train = {
+  number: live.trainNumber,
+  name: live.trainName || schedule?.trainName || "Unknown Train",
+  category: "Express",
+  from: schedule?.origin.name ?? "",
+  to: schedule?.destination.name ?? "",
+  duration: schedule?.travelTime ?? "Unavailable",
         distance: lastStation?.distance ?? 0,
         stations,
         current: currentIndex >= 0
@@ -231,14 +202,13 @@ try {
           trackingMode: live.source ?? "RailEngine",
           distanceCovered: currentStation?.distance ?? 0,
           exceptions: (live.exceptions ?? []).map((item) =>
-            typeof item === "string"
-              ? item
-              : JSON.stringify(item),
-          ),
+  typeof item === "string"
+    ? item
+    : JSON.stringify(item)
+),                                         
         },
       };
-
-      return {
+ return {
         train,
         error: null,
         status: 200,
@@ -246,10 +216,9 @@ try {
       };
     } catch (error) {
       const code = error instanceof Error
-        ? error.message
+        ? error.messagelet scheduleRaw: unknown = null;
         : "UNKNOWN_ERROR";
-
-      const messages: Record<string, string> = {
+const messages: Record<string, string> = {
         INVALID_REQUEST: "Invalid train number or journey date.",
         TRAIN_NOT_FOUND: "Train not found.",
         RATE_LIMITED: "RailEngine request limit reached. Try again later.",
@@ -261,16 +230,13 @@ try {
         EMPTY_RESPONSE: "RailEngine returned empty data.",
         API_KEY_MISSING: "RailEngine API key is missing.",
       };
-
-      const httpStatus =
+  const httpStatus =
         code === "RATE_LIMITED" ||
         code === "PROVIDER_RATE_LIMITED" ? 429 :
         code === "TRAIN_NOT_FOUND" ? 404 :
         code === "INVALID_REQUEST" ? 400 : 503;
-
-      console.error("RailEngine request failed:", code);
-
-      return {
+ console.error("RailEngine request failed:", code);
+ return {
         train: null,
         error: messages[code] ??
           "Unable to fetch train information. Please try again.",
