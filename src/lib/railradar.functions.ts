@@ -1,11 +1,10 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { mapRailRadar, railRadarSchema } from "./railradar-data";
-import type { Train } from "./train-data";
+import type { Train, Station } from "./train-data";
 import { trainNumberSchema } from "./train-search";
 
-const GATEWAY_URL = "https://connector-gateway.lovable.dev/udc_railradar";
+const API_BASE = "https://railway-engine.apkscope.workers.dev";
 
 const inputSchema = z.object({
   number: trainNumberSchema,
@@ -19,124 +18,234 @@ export type LiveResult = {
   code: string | null;
 };
 
+const envelopeSchema = z.object({
+  status: z.string(),
+  data: z.unknown().optional(),
+  error: z.object({
+    code: z.string().optional(),
+    message: z.string().optional(),
+  }).nullable().optional(),
+});
+
+const routeSchema = z.object({
+  trainNumber: z.string(),
+  stops: z.array(z.object({
+    sequence: z.number(),
+    station: z.object({
+      code: z.string(),
+      name: z.string(),
+    }),
+    isHalt: z.boolean().optional(),
+    scheduledArrival: z.string().nullable().optional(),
+    scheduledDeparture: z.string().nullable().optional(),
+    actualArrival: z.string().nullable().optional(),
+    actualDeparture: z.string().nullable().optional(),
+    journeyDay: z.number().optional(),
+    platform: z.union([z.string(), z.number()]).nullable().optional(),
+    distanceKm: z.number().optional(),
+  })),
+});
+
+const scheduleSchema = z.object({
+  trainNumber: z.string(),
+  trainName: z.string(),
+  origin: z.object({
+    code: z.string(),
+    name: z.string(),
+  }),
+  destination: z.object({
+    code: z.string(),
+    name: z.string(),
+  }),
+  departureTime: z.string(),
+  arrivalTime: z.string(),
+  travelTime: z.string(),
+});
+
+const liveSchema = z.object({
+  trainNumber: z.string(),
+  trainName: z.string(),
+  journeyDate: z.string(),
+  status: z.string(),
+  currentStation: z.object({
+    code: z.string(),
+    name: z.string(),
+  }).nullable().optional(),
+  speedKmph: z.number().optional(),
+  delay: z.object({
+    minutes: z.number(),
+  }).optional(),
+  freshness: z.object({
+    updatedAt: z.string().optional(),
+    state: z.string().optional(),
+  }).optional(),
+  routeProgress: z.object({
+    completedStops: z.number().optional(),
+  }).optional(),
+  exceptions: z.array(z.unknown()).optional(),
+  source: z.string().optional(),
+});
+
+async function callApi(
+  endpoint: string,
+  apiKey: string,
+  date: string,
+) {
+  const url = `${API_BASE}${endpoint}?date=${encodeURIComponent(date)}`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      "x-api-key": apiKey,
+      Accept: "application/json",
+    },
+    signal: AbortSignal.timeout(20000),
+  });
+
+  const body: unknown = await response.json();
+  const parsed = envelopeSchema.safeParse(body);
+
+  if (!parsed.success) {
+    throw new Error("INVALID_RESPONSE");
+  }
+
+  if (
+    !response.ok ||
+    !["SUCCESS", "STALE_DATA"].includes(parsed.data.status)
+  ) {
+    throw new Error(
+      parsed.data.error?.code ?? `HTTP_${response.status}`,
+    );
+  }
+
+  if (!parsed.data.data) {
+    throw new Error("EMPTY_RESPONSE");
+  }
+
+  return parsed.data.data;
+}
+
 export const getLiveTrain = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => inputSchema.parse(input))
   .handler(async ({ data }): Promise<LiveResult> => {
-    const gatewayKey = process.env["LOVABLE_API_KEY"];
-    const connectionKey = process.env["UDC_RAILRADAR_API_KEY"];
+    const apiKey = process.env["RAILENGINE_API_KEY"];
 
-    if (!gatewayKey || !connectionKey)
+    if (!apiKey) {
       return {
         train: null,
-        error: "The RailRadar connection is unavailable. Please try again later.",
+        error: "RailEngine API key is missing.",
         status: 503,
-        code: "CONNECTION_UNAVAILABLE",
+        code: "API_KEY_MISSING",
       };
+    }
 
     try {
-      const url = `${GATEWAY_URL}/v1/trains/${encodeURIComponent(data.number)}/live?date=${encodeURIComponent(data.date)}&haltsOnly=false`;
+      const number = encodeURIComponent(data.number);
 
-      const response = await fetch(url, {
-        headers: {
-          Authorization: `Bearer ${gatewayKey}`,
-          "X-Connection-Api-Key": connectionKey,
+      const [liveRaw, scheduleRaw, routeRaw] = await Promise.all([
+        callApi(`/v1/train/${number}/status`, apiKey, data.date),
+        callApi(`/v1/train/${number}/schedule`, apiKey, data.date),
+        callApi(`/v1/train/${number}/route`, apiKey, data.date),
+      ]);
+
+      const live = liveSchema.parse(liveRaw);
+      const schedule = scheduleSchema.parse(scheduleRaw);
+      const route = routeSchema.parse(routeRaw);
+
+      const stations: Station[] = route.stops.map((stop) => ({
+        isHalt: stop.isHalt,
+        name: stop.station.name,
+        code: stop.station.code,
+        arrival: stop.scheduledArrival ?? "",
+        departure: stop.scheduledDeparture ?? "",
+        actualArrival: stop.actualArrival ?? undefined,
+        actualDeparture: stop.actualDeparture ?? undefined,
+        distance: stop.distanceKm ?? 0,
+        platform: stop.platform == null
+          ? ""
+          : String(stop.platform),
+        arrivalDay: stop.journeyDay,
+        departureDay: stop.journeyDay,
+        provenance: "RailEngine",
+      }));
+
+      const currentCode = live.currentStation?.code;
+
+      const currentIndex = stations.findIndex(
+        (station) => station.code === currentCode,
+      );
+
+      const currentStation =
+        currentIndex >= 0 ? stations[currentIndex] : undefined;
+
+      const lastStation = stations[stations.length - 1];
+
+      const train: Train = {
+        number: live.trainNumber,
+        name: live.trainName || schedule.trainName,
+        category: "Express",
+        from: schedule.origin.name,
+        to: schedule.destination.name,
+        duration: schedule.travelTime,
+        distance: lastStation?.distance ?? 0,
+        stations,
+        current: currentIndex >= 0
+          ? currentIndex
+          : live.routeProgress?.completedStops ?? 0,
+        delay: live.delay?.minutes ?? 0,
+        live: {
+          locationStatus: live.freshness?.state ?? "UNKNOWN",
+          isLive: live.freshness?.state === "LIVE",
+          updatedAt: live.freshness?.updatedAt ?? "",
+          startDate: live.journeyDate,
+          status: live.status,
+          statusText: live.status,
+          trackingMode: live.source ?? "RailEngine",
+          distanceCovered: currentStation?.distance ?? 0,
+          exceptions: (live.exceptions ?? []).map(
+            (item) => typeof item === "string"
+              ? item
+              : JSON.stringify(item),
+          ),
         },
-        signal: AbortSignal.timeout(20000),
-        redirect: "manual",
-      });
-
-      const body: unknown = await response.json();
-
-      const envelope = z
-        .object({
-          success: z.boolean().optional(),
-          error: z
-            .object({
-              code: z.string().optional(),
-              message: z.string().optional(),
-            })
-            .optional(),
-          data: z.unknown().optional(),
-        })
-        .safeParse(body);
-
-      if (
-        !response.ok ||
-        !envelope.success ||
-        envelope.data.success === false
-      ) {
-        const providerError = envelope.success
-          ? envelope.data.error
-          : undefined;
-
-        const code = providerError?.code ?? `HTTP_${response.status}`;
-
-        console.error(
-          "RailRadar request failed",
-          response.status,
-          JSON.stringify(body),
-        );
-
-        const explanations: Record<string, string> = {
-          TRAIN_NOT_FOUND: "Train not found. Check the five-digit train number.",
-          TRAIN_NOT_RUNNING:
-            "This train does not depart on the selected date. Choose its journey start date.",
-          HISTORICAL_NOT_INCLUDED:
-            "RailRadar does not include this historical journey in your plan.",
-          UNAUTHORIZED:
-            "RailRadar rejected the connection credentials. Update the connection to continue.",
-          FORBIDDEN:
-            "RailRadar access is unavailable. Check your RailRadar subscription.",
-        };
-
-        const error =
-          response.status === 429
-            ? "RailRadar’s request limit has been reached. Try again later or check your RailRadar plan."
-            : explanations[code] ??
-              providerError?.message ??
-              "RailRadar could not return this journey. Please try again later.";
-
-        return {
-          train: null,
-          error,
-          status: response.status,
-          code,
-        };
-      }
-
-      const parsed = railRadarSchema.safeParse(envelope.data.data);
-
-      if (!parsed.success) {
-        console.error(
-          "RailRadar returned an unsupported response",
-          parsed.error.message,
-        );
-
-        return {
-          train: null,
-          error: "RailRadar returned incomplete journey information. Please try again later.",
-          status: 502,
-          code: "INVALID_RESPONSE",
-        };
-      }
+      };
 
       return {
-        train: mapRailRadar(parsed.data),
+        train,
         error: null,
         status: 200,
         code: null,
       };
     } catch (error) {
-      console.error(
-        "RailRadar network failure",
-        error instanceof Error ? error.name : "Unknown",
-      );
+      const code = error instanceof Error
+        ? error.message
+        : "UNKNOWN_ERROR";
+
+      const messages: Record<string, string> = {
+        INVALID_REQUEST: "Invalid train number or journey date.",
+        TRAIN_NOT_FOUND: "Train not found.",
+        RATE_LIMITED: "RailEngine request limit reached. Try again later.",
+        PROVIDER_UNAVAILABLE: "RailEngine provider is temporarily unavailable.",
+        UNAUTHORIZED: "RailEngine API key is invalid.",
+        FORBIDDEN: "RailEngine API access is not allowed.",
+        INVALID_RESPONSE: "RailEngine returned an unsupported response.",
+        EMPTY_RESPONSE: "RailEngine returned empty data.",
+      };
+
+      const httpStatus = code === "RATE_LIMITED" ? 429
+        : code === "TRAIN_NOT_FOUND" ? 404
+        : code === "INVALID_REQUEST" ? 400
+        : 503;
+
+      console.error("RailEngine request failed:", code);
 
       return {
         train: null,
-        error: "Unable to reach RailRadar right now. Please try again.",
-        status: 503,
-        code: "NETWORK_ERROR",
+        error: messages[code] ??
+          "Unable to fetch train information. Please try again.",
+        status: httpStatus,
+        code,
       };
     }
   });
+            
