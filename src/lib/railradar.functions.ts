@@ -80,6 +80,7 @@ const liveSchema = z.object({
   source: z.string().optional(),
 });
 
+
 async function callApi(
   endpoint: string,
   apiKey: string,
@@ -89,7 +90,7 @@ async function callApi(
 
   console.log("RailEngine API URL:", endpoint);
 
-const response = await fetch(url, {const response = await fetch(url, {
+  const response = await fetch(url, {
     method: "GET",
     headers: {
       "x-api-key": apiKey,
@@ -98,9 +99,9 @@ const response = await fetch(url, {const response = await fetch(url, {
     signal: AbortSignal.timeout(20000),
   });
 
- console.log("RailEngine HTTP STATUS:", response.status);
+  console.log("RailEngine HTTP STATUS:", response.status);
 
-const body: unknown = await response.json();const body: unknown = await response.json();
+  const body: unknown = await response.json();
   const parsed = envelopeSchema.safeParse(body);
 
   if (!parsed.success) {
@@ -122,6 +123,8 @@ const body: unknown = await response.json();const body: unknown = await response
 
   return parsed.data.data;
 }
+
+    throw new E
 
 export const getLiveTrain = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => inputSchema.parse(input))
