@@ -100,10 +100,9 @@ endpoint: string,
   });
 
   console.log("RailEngine HTTP STATUS:", response.status);
-
-  const body: unknown = await response.json();
+;const body: unknown = await response.json();
   const parsed = envelopeSchema.safeParse(body);
-
+console.log("RailEngine RESPONSE:", body)
   if (!parsed.success) {
     throw new Error("INVALID_RESPONSE");
   }
