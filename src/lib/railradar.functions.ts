@@ -87,7 +87,7 @@ async function callApi(
 ) {
   const url = `${API_BASE}${endpoint}?date=${encodeURIComponent(date)}`;
 
-  const response = await fetch(url, {
+  console.log("RailEngine API URL:", endpoint);const response = await fetch(url, {
     method: "GET",
     headers: {
       "x-api-key": apiKey,
@@ -96,7 +96,7 @@ async function callApi(
     signal: AbortSignal.timeout(20000),
   });
 
-  const body: unknown = await response.json();
+ console.log("RailEngine HTTP STATUS:", response.status); const body: unknown = await response.json();
   const parsed = envelopeSchema.safeParse(body);
 
   if (!parsed.success) {
