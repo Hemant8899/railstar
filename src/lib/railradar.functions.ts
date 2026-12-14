@@ -82,7 +82,7 @@ const liveSchema = z.object({
 
 
 async function callApi(
-  endpoint: string,
+endpoint: string,
   apiKey: string,
   date: string,
 ) {
@@ -123,8 +123,6 @@ async function callApi(
 
   return parsed.data.data;
 }
-
-    throw new E
 
 export const getLiveTrain = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => inputSchema.parse(input))
