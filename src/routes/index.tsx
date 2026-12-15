@@ -585,7 +585,7 @@ function Index() {
               <div className="mt-4 flex items-center justify-between gap-3 text-[10px] text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck size={13} />
-                  Powered by RailRadar
+                  Powered by RailEngine
                 </span>
                 <span className="flex items-center gap-2">
                   All times in IST
