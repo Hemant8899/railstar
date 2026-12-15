@@ -196,7 +196,7 @@ function Index() {
     <ArrowUpRight size={12} />
   </Button>
 </div>
-        </div>
+      </div>
         </div>
       </header>
       <main>
