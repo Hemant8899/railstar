@@ -578,7 +578,7 @@ function Index() {
                   </h2>
                   <p className="mt-2 text-sm text-muted-foreground">
                     {loading
-                      ? "Retrieving the latest journey from RailRadar."
+                      ? "Retrieving the latest journey from RailEngine."
                       : searched
                         ? "Check the train number and journey start date, then try again."
                         : "Enter a train number, search by name, or choose your stations."}
