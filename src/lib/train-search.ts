@@ -11,7 +11,7 @@ export const catalogInputSchema = z.discriminatedUnion("mode", [
     mode: z.literal("local"),
     city: z.enum(["Mumbai", "Kolkata", "Chennai", "Hyderabad"]),
   }),
-  z.object({ mode: z.literal("stations") }),
+  z.object({ mode: z.literal("stations"), query: z.string().trim().min(2).max(100) }),
   z
     .object({
       mode: z.literal("between"),
