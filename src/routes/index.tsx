@@ -820,7 +820,7 @@ function Index() {
                 Search by train number or name, browse supported local trains, or find trains
                 between stations. Searches do not require sign-in. Active journeys refresh every
                 minute while this page is visible; update times show the provider’s latest report.
-                RailRadar may return timetable-only information when live tracking is unavailable;
+                RailEngine may return timetable-only information when live tracking is unavailable;
                 estimated arrivals are clearly marked. All journey results come from RailEngine; no
                 sample journeys are displayed.
               </p>
