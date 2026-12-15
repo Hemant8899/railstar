@@ -162,13 +162,13 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         delay: num(delay.minutes, num(liveData.delayMinutes)),
         live: {
           locationStatus: state.toLowerCase(),
-          isLive: state === "RUNNING" && liveStatus === "SUCCESS",
+          isLive: state === "RUNNING",
           updatedAt: text(freshness.updatedAt, text(liveEnvelope.meta?.generatedAt)),
           startDate: text(liveData.journeyDate, data.date),
           status: state.toLowerCase(),
           statusText: state === "RUNNING" ? "Running" : state === "COMPLETED" ? "Journey completed" : state === "NOT_STARTED" ? "Not started" : state === "CANCELLED" ? "Cancelled" : state,
           trackingMode: "RailEngine",
-          distanceCovered: num(progress.percent),
+          distanceCovered: num(stations[resolvedIndex]?.distance),
           exceptions,
         },
       };
