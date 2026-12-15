@@ -770,7 +770,7 @@ function Index() {
             variant="ghost"
             className="h-auto p-0 text-[10px]"
             onClick={() => setDialog("help")}
-          >
+          
             Help & information
             <ArrowUpRight size={12} />
           </Button>
@@ -814,12 +814,12 @@ function Index() {
           ) : (
             <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
               <p>
-                <strong className="text-foreground">Train updates are powered by RailRadar.</strong>{" "}
+                <strong className="text-foreground">Train updates are powered by RailEngine.</strong>{" "}
                 Search by train number or name, browse supported local trains, or find trains
                 between stations. Searches do not require sign-in. Active journeys refresh every
                 minute while this page is visible; update times show the provider’s latest report.
                 RailRadar may return timetable-only information when live tracking is unavailable;
-                estimated arrivals are clearly marked. All journey results come from RailRadar; no
+                estimated arrivals are clearly marked. All journey results come from RailEngine; no
                 sample journeys are displayed.
               </p>
               <p>
