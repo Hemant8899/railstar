@@ -186,10 +186,13 @@ function Index() {
           </nav>
           <div className="flex items-center gap-1">
             <Button
-              variant="ghost"
-              className="text-xs text-muted-foreground"
-              onClick={() => setDialog("help")}
-            >
+  variant="ghost"
+  className="h-auto p-0 text-[10px]"
+  onClick={() => setDialog("help")}
+>
+  Help & information
+  <ArrowUpRight size={12} />
+</Button>
               <CircleHelp />
               <span className="hidden sm:inline">Help & info</span>
             </Button>
