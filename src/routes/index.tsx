@@ -733,8 +733,7 @@ function Index() {
                     </div>
                   ))
                 ) : (
-                  <p className="py-4 text-[11px] text-muted-foreground">No favourite trains.</p>
-                )}
+                <p className="py-4 text-[11px] text-muted-foreground">No favourite trains.</p>
               </section>
               <section>
                 <span className="mb-3 grid size-9 place-items-center rounded bg-accent text-primary">
