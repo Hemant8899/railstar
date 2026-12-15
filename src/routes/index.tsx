@@ -7,11 +7,8 @@ import {
   ArrowUpRight,
   Bookmark,
   CalendarDays,
-  Check,
   ChevronRight,
-  CircleHelp,
   Clock3,
-  Flag,
   Info,
   MapPin,
   Radio,
@@ -22,20 +19,12 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import type { Train } from "@/lib/train-data";
 import { journeyReference, type JourneyReference } from "@/lib/journey-library";
 import { useJourneyLibrary } from "@/components/journey-library";
 import { StationTime } from "@/components/station-time";
 import { JourneyDetails, StationArrivals } from "@/components/journey-details";
 import { OnboardSpeedometer } from "@/components/onboard-speedometer";
-import { Trash2 } from "lucide-react";
 import { TrainBrowser } from "@/components/train-browser";
 import { StationTracking } from "@/components/station-tracking";
 import { trainNumberSchema } from "@/lib/train-search";
@@ -65,17 +54,18 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const requestVersion = useRef(0);
+  const isLoadingRef = useRef(false);
   const [query, setQuery] = useState("12951");
   const [selected, setSelected] = useState<Train | undefined>();
   const [date, setDate] = useState("");
   const [tab, setTab] = useState<"status" | "schedule" | "details" | "stations">("status");
-  const { saved, recent, remember, toggle, remove, clearRecent, storageError } =
-    useJourneyLibrary("browser");
+  const { saved, remember, toggle, storageError } = useJourneyLibrary("browser");
   const [loading, setLoading] = useState(false);
   const fetchLive = useServerFn(getLiveTrain);
-  const [dialog, setDialog] = useState<"saved" | "help" | null>(null);
+  const [, setDialog] = useState<"saved" | "help" | null>(null);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
+
   useEffect(() => {
     setDate(
       new Intl.DateTimeFormat("en-CA", {
@@ -86,14 +76,17 @@ function Index() {
       }).format(new Date()),
     );
   }, []);
+
   async function loadTrain(number: string, journeyDate = date, refresh = false) {
-    if (loading && refresh) return;
+    if (isLoadingRef.current && refresh) return;
     const version = ++requestVersion.current;
+    isLoadingRef.current = true;
     setLoading(true);
     if (!refresh) setSelected(undefined);
     setSearched(true);
     setError("");
     setDialog(null);
+
     try {
       const result = await fetchLive({ data: { number, date: journeyDate } });
       if (version !== requestVersion.current) return;
@@ -103,31 +96,31 @@ function Index() {
         const reference = journeyReference(providerTrain);
         if (reference) remember(reference);
       }
-      setSearched(true);
       if (!refresh) setTab("status");
       if (result.error) setError(`${result.error} (${result.code ?? result.status})`);
-        } catch {
+    } catch {
       if (version !== requestVersion.current) return;
       if (!refresh) setSelected(undefined);
       setError("Unable to load train status. Please try again.");
     } finally {
-      if (version === requestVersion.current) setLoading(false);
+      if (version === requestVersion.current) {
+        isLoadingRef.current = false;
+        setLoading(false);
+      }
     }
   }
+
   useEffect(() => {
     if (!selected?.live || selected.live.status !== "running") return;
+    const startDate = selected.live.startDate ?? date;
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible" && !loading)
-        void loadTrain(selected.number, selected.live?.startDate ?? date, true);
+      if (document.visibilityState === "visible" && !isLoadingRef.current) {
+        void loadTrain(selected.number, startDate, true);
+      }
     }, 60000);
     return () => window.clearInterval(timer);
-  }, [selected?.number, selected?.live?.startDate, selected?.live?.status, date, loading]);
-  function choose(train: JourneyReference, exactJourney = false) {
-    setQuery(train.number);
-    const journeyDate = exactJourney ? train.date : date;
-    setDate(journeyDate);
-    void loadTrain(train.number, journeyDate);
-  }
+  }, [selected?.number, selected?.live?.startDate, selected?.live?.status, date]);
+
   function submit(event: FormEvent) {
     event.preventDefault();
     const number = query.trim();
@@ -137,20 +130,23 @@ function Index() {
     }
     void loadTrain(number);
   }
+
   function toggleSaved() {
     if (!selected) return;
     const reference = journeyReference(selected);
     if (reference) toggle(reference);
   }
-  const destination = selected?.stations.at(-1);
+
   const resultDate = selected?.live?.startDate ?? date;
   const selectedDate = resultDate
-    ? new Date(`${resultDate}T12:00:00`).toLocaleDateString("en-IN", {
+    ? new Date(`${resultDate}T12:00:00+05:30`).toLocaleDateString("en-IN", {
+        timeZone: "Asia/Kolkata",
         day: "numeric",
         month: "short",
         year: "numeric",
       })
     : "Selected journey";
+
   return (
     <>
       <header className="site-header">
@@ -197,6 +193,7 @@ function Index() {
           </div>
         </div>
       </header>
+
       <main>
         <section className="hero">
           <img
@@ -222,6 +219,7 @@ function Index() {
             </div>
           </div>
         </section>
+
         <section className="search-section" id="train-search" aria-label="Find your train">
           <div className="page-width">
             <form onSubmit={submit} className="search-form">
@@ -271,6 +269,7 @@ function Index() {
                 <ArrowRight size={16} />
               </Button>
             </form>
+
             <TrainBrowser
               date={date}
               onChoose={(number, journeyDate) => {
@@ -279,6 +278,7 @@ function Index() {
                 void loadTrain(number, journeyDate);
               }}
             />
+
             {error && (
               <p id="search-error" className="mt-2 text-xs text-destructive" role="alert">
                 {error}
@@ -291,6 +291,7 @@ function Index() {
             )}
           </div>
         </section>
+
         <div className="page-width py-7">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
@@ -315,6 +316,7 @@ function Index() {
                 : "RailEngine · No journey loaded"}
             </span>
           </div>
+
           <div className="content-grid">
             <div>
               {selected ? (
@@ -370,6 +372,7 @@ function Index() {
                       <span>{selectedDate}</span>
                     </div>
                   </div>
+
                   <div className="status-strip">
                     <div className="flex items-start gap-2.5">
                       <span className="status-dot mt-1" />
@@ -400,12 +403,14 @@ function Index() {
                           : "On time"}
                     </span>
                   </div>
+
                   {selected.live && !selected.live.isLive && (
                     <p className="bg-warning-soft px-6 py-3 text-[11px] text-warning">
                       Live tracking is unavailable for this run. Times below are timetable
                       information, not confirmed train movements.
                     </p>
                   )}
+
                   {selected.live?.exceptions.map((exception, index) => (
                     <p
                       role="alert"
@@ -415,7 +420,9 @@ function Index() {
                       {exception}
                     </p>
                   ))}
+
                   <StationTracking key={`${selected.number}:${resultDate}`} train={selected} />
+
                   <div className="panel-tabs" role="tablist" aria-label="Journey view">
                     <Button
                       role="tab"
@@ -462,9 +469,11 @@ function Index() {
                       Station times
                     </Button>
                   </div>
+
                   <div className={tab === "status" ? "" : "hidden"}>
                     <OnboardSpeedometer trainNumber={selected.number} />
                   </div>
+
                   <div
                     role="tabpanel"
                     aria-label={
@@ -481,394 +490,9 @@ function Index() {
                       <JourneyDetails train={selected} />
                     ) : tab === "stations" ? (
                       <StationArrivals key={`${selected.number}:${resultDate}`} train={selected} />
-                    ) : (
-                      <>
-                        <div className="timeline-heading">
-                          <span>Station / distance</span>
-                          <span>Arrival</span>
-                          <span>Departure</span>
-                        </div>
-                        <div>
-                          {selected.stations.map((station, index) => {
-                            const passed =
-                              tab === "status" &&
-                              selected.live?.isLive === true &&
-                              index < selected.current;
-                            const isCurrent =
-                              tab === "status" &&
-                              index === selected.current &&
-                              selected.live?.isLive === true &&
-                              selected.live.status === "running";
-                            return (
-                              <div
-                                key={station.code}
-                                className={`station-row ${passed ? "passed" : ""} ${isCurrent ? "current" : ""}`}
-                              >
-                                <div className="station-marker">
-                                  {passed ? (
-                                    <Check size={10} />
-                                  ) : isCurrent ? (
-                                    <TrainFront size={13} />
-                                  ) : null}
-                                </div>
-                                <div>
-                                  <div className="station-name">
-                                    {station.name}{" "}
-                                    <span className="ml-1 text-[9px] font-normal text-muted-foreground">
-                                      {station.code}
-                                    </span>
-                                  </div>
-                                  <div className="station-meta">
-                                    {station.distance} km <span className="mx-1.5">·</span>
-                                    {station.isHalt === false ? "Crossing · " : ""}
-                                    {tab === "status"
-                                      ? station.platform === "—"
-                                        ? "Platform unavailable"
-                                        : `Platform ${station.platform}`
-                                      : index === 0
-                                        ? "Origin"
-                                        : index === selected.stations.length - 1
-                                          ? "Destination"
-                                          : "Scheduled stop"}
-                                  </div>
-                                  {isCurrent && (
-                                    <span className="mt-1.5 inline-block text-[9px] font-bold text-primary">
-                                      LAST REPORTED STATION
-                                    </span>
-                                  )}
-                                </div>
-                                <StationTime
-                                  station={station}
-                                  kind="arrival"
-                                  scheduleOnly={tab === "schedule"}
-                                  live={selected.live?.isLive === true}
-                                />
-                                <StationTime
-                                  station={station}
-                                  kind="departure"
-                                  scheduleOnly={tab === "schedule"}
-                                  live={selected.live?.isLive === true}
-                                />
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                  <div className="flex items-start gap-2 border-t bg-muted px-6 py-3.5 text-[10px] leading-relaxed text-muted-foreground">
-                    <Info size={13} className="mt-0.5 shrink-0" />
-                    <p>
-                      Times are in IST (24-hour format). Estimated times are predictions, not
-                      confirmed arrivals. Check station announcements for platform changes.
-                    </p>
-                  </div>
-                </section>
-              ) : (
-                <section className="status-panel p-10 text-center" role="status">
-                  <Search className="mx-auto mb-4 text-muted-foreground" size={28} />
-                  <h2 className="text-lg font-bold">
-                    {loading
-                      ? "Checking train status…"
-                      : searched
-                        ? "Journey unavailable"
-                        : "No journey loaded"}
-                  </h2>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {loading
-                      ? "Retrieving the latest journey from RailEngine."
-                      : searched
-                        ? "Check the train number and journey start date, then try again."
-                        : "Enter a train number, search by name, or choose your stations."}
-                  </p>
-                </section>
-              )}
-              <div className="mt-4 flex items-center justify-between gap-3 text-[10px] text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck size={13} />
-                  Powered by RailEngine
-                </span>
-                <span className="flex items-center gap-2">
-                  All times in IST
-                  {selected?.live && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title="Refresh train status"
-                      aria-label="Refresh train status"
-                      disabled={loading}
-                      onClick={() => void loadTrain(selected.number, resultDate, true)}
-                    >
-                      <RefreshCw className={loading ? "animate-spin" : ""} />
-                    </Button>
-                  )}
-                </span>
-              </div>
-            </div>
-            <aside className="pt-1" aria-label="Journey details and recent searches">
-              {selected && (
-                <section className="side-section">
-                  <h3 className="mb-5 flex items-center gap-2 text-xs font-bold">
-                    <RouteIcon size={15} className="text-primary" />
-                    Journey at a glance
-                  </h3>
-                  <div className="flex justify-between gap-3">
-                    <div>
-                      <span className="text-[10px] text-muted-foreground">From</span>
-                      <p className="mt-1 font-bold">{selected.stations[0]?.code}</p>
-                      <p className="mt-1 text-[10px] text-muted-foreground">{selected.from}</p>
-                    </div>
-                    <ArrowRight size={18} className="mt-6 text-muted-foreground" />
-                    <div className="text-right">
-                      <span className="text-[10px] text-muted-foreground">To</span>
-                      <p className="mt-1 font-bold">{destination?.code}</p>
-                      <p className="mt-1 text-[10px] text-muted-foreground">{selected.to}</p>
-                    </div>
-                  </div>
-                  <div className="progress-track">
-                    {selected.stations.map((station, index) => (
-                      <span key={station.code} className="contents">
-                        {index > 0 && (
-                          <span
-                            className={`progress-segment ${selected.live?.isLive && index <= selected.current ? "complete" : ""}`}
-                          />
-                        )}
-                        <span
-                          className={`progress-stop ${selected.live?.isLive && index <= selected.current ? "complete" : ""}`}
-                        />
-                      </span>
-                    ))}
-                  </div>
-                  <div className="flex justify-between text-[9px] text-muted-foreground">
-                    <span>
-                      {selected.live?.isLive
-                        ? `${selected.live.distanceCovered} km covered`
-                        : "Position unavailable"}
-                    </span>
-                    <span>{selected.distance} km total</span>
-                  </div>
-                  <div className="mt-6 grid grid-cols-2 gap-y-5">
-                    <SummaryItem
-                      icon={<Clock3 size={14} />}
-                      label="Journey time"
-                      value={selected.duration}
-                    />
-                    <SummaryItem
-                      icon={<MapPin size={14} />}
-                      label="Total stops"
-                      value={`${selected.stations.length} stations`}
-                    />
-                    <SummaryItem
-                      icon={<Flag size={14} />}
-                      label="Scheduled arrival"
-                      value={destination?.arrival ?? "—"}
-                    />
-                    <SummaryItem
-                      icon={<CalendarDays size={14} />}
-                      label="Journey date"
-                      value={selectedDate}
-                    />
-                  </div>
-                </section>
-              )}
-              <section className="side-section">
-                <div className="mb-1 flex items-center justify-between">
-                  <h3 className="text-xs font-bold">Recent searches</h3>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    title="Clear recent searches"
-                    aria-label="Clear recent searches"
-                    disabled={!recent.length || loading}
-                    onClick={clearRecent}
-                  >
-                    <Trash2 size={14} />
-                  </Button>
-                </div>
-                {recent.length ? (
-                  recent.map((train) => (
-                    <Button
-                      variant="ghost"
-                      key={`${train.number}:${train.date}`}
-                      disabled={loading}
-                      className="train-choice h-auto rounded-none px-0 hover:bg-transparent"
-                      onClick={() => choose(train, true)}
-                    >
-                      <span className="min-w-0">
-                        <span className="block whitespace-normal text-[11px] font-semibold">
-                          {train.number} · {train.name}
-                        </span>
-                        <span className="mt-1 block text-[10px] text-muted-foreground">
-                          {train.date}
-                        </span>
-                      </span>
-                      <ArrowUpRight size={13} className="shrink-0" />
-                    </Button>
-                  ))
-                ) : (
-                  <p className="py-4 text-[11px] text-muted-foreground">No recent searches.</p>
-                )}
-              </section>
-              <section className="side-section">
-                <h3 className="text-xs font-bold">Favourite trains</h3>
-                {saved.length ? (
-                  saved.map((train) => (
-                    <div key={train.number} className="flex items-center gap-2 border-b py-2">
-                      <Button
-                        variant="ghost"
-                        disabled={loading}
-                        className="h-auto min-w-0 flex-1 justify-start whitespace-normal px-0 text-left text-[11px]"
-                        onClick={() => choose(train)}
-                      >
-                        {train.number} · {train.name}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Remove favourite ${train.number}`}
-                        title="Remove favourite"
-                        onClick={() => remove(train.number)}
-                      >
-                        <Trash2 size={14} />
-                      </Button>
-                    </div>
-                  ))
-                                ) : (
-                  <p className="py-4 text-[11px] text-muted-foreground">
-                    No favourite trains.
-                  </p>
-                )}
-              </section>
-              <section>
-                <span className="mb-3 grid size-9 place-items-center rounded bg-accent text-primary">
-                  <Info size={18} />
-                </span>
-                <h3 className="text-xs font-bold">A note before you travel</h3>
-                <p className="mt-2 text-[11px] leading-[1.8] text-muted-foreground">
-                  Running times and platforms can change. Always check station announcements for the
-                  latest information.
-                </p>
-                <Button
-                  variant="link"
-                  className="mt-2 h-auto p-0 text-[10px]"
-                  onClick={() => setDialog("help")}
-                >
-                  About these updates
-                  <ArrowRight size={12} />
-                </Button>
-              </section>
-            </aside>
-          </div>
-        </div>
-      </main>
-      <footer className="mt-7 border-t bg-card">
-        <div className="page-width flex flex-wrap items-center justify-between gap-4 py-6 text-[10px] text-muted-foreground">
-          <span className="flex items-center gap-2">
-            <TrainFront size={15} className="text-primary" />
-            <span className="font-bold text-foreground">RailTrack.</span>
-            <span className="ml-2">A clearer journey.</span>
-          </span>
-          <span>Independent service · Not affiliated with Indian Railways</span>
-          <Button
-            variant="ghost"
-            className="h-auto p-0 text-[10px]"
-            onClick={() => setDialog("help")}
-          
-            Help & information
-            <ArrowUpRight size={12} />
-          </Button>
-        </div>
-      </footer>
-      <Dialog
-        open={dialog !== null}
-        onOpenChange={(open) => {
-          if (!open) setDialog(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{dialog === "saved" ? "Saved trains" : "About RailTrack"}</DialogTitle>
-            <DialogDescription>
-              {dialog === "saved"
-                ? "Favourite trains saved on this browser. Opening a favourite checks the selected journey date."
-                : "Indian Railways journey information, in one place."}
-            </DialogDescription>
-          </DialogHeader>
-          {dialog === "saved" ? (
-            <div className="dialog-list">
-              {saved.length ? (
-                saved.map((train) => (
-                  <Button
-                    key={train.number}
-                    variant="outline"
-                    className="h-auto justify-between whitespace-normal py-4 text-left"
-                    onClick={() => choose(train)}
-                  >
-                    <span>
-                      {train.number} · {train.name}
-                    </span>
-                    <ArrowRight />
-                  </Button>
-                ))
-              ) : (
-                <p className="py-5 text-sm text-muted-foreground">No saved trains yet.</p>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
-              <p>
-                <strong className="text-foreground">Train updates are powered by RailEngine.</strong>{" "}
-                Search by train number or name, browse supported local trains, or find trains
-                between stations. Searches do not require sign-in. Active journeys refresh every
-                minute while this page is visible; update times show the provider’s latest report.
-                RailEngine may return timetable-only information when live tracking is unavailable;
-                estimated arrivals are clearly marked. All journey results come from RailEngine; no
-                sample journeys are displayed.
-              </p>
-              <p>
-                <strong className="text-foreground">
-                  Inside the train uses your device’s GPS.
-                </strong>{" "}
-                Its speed, direction and accuracy readings are approximate and separate from
-                RailEngine. Location readings stay in your browser and are removed when you stop GPS
-                or leave the journey.
-              </p>
-              <p>
-                All times are shown in Indian Standard Time. Consult official railway information
-                and station announcements before travelling.
-              </p>
-              <a
-                href="https://enquiry.indianrail.gov.in/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 font-semibold text-primary"
-              >
-                Official Indian Railways enquiry
-                <ArrowUpRight size={14} />
-              </a>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-}
-function SummaryItem({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div>
-      <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground">
-        {icon}
-        {label}
-      </div>
-      <p className="mt-1.5 text-[11px] font-bold">{value}</p>
-    </div>
-  );
-}
+                    ) : tab === "schedule" ? (
+                      <div className="p-6">
+                        <div className="timeline-header mb-4 flex items-center justify-between gap-2">
+                          <h3 className="text-sm font-bold">Station schedule</h3>
+                          <span className="text-[11px] text-muted-foreground">
+                            {selected.s
