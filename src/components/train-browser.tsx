@@ -215,8 +215,7 @@ export function TrainBrowser({
       )}
       {mode === "local" && (
         <p className="mt-2 text-[11px] text-muted-foreground">
-          RailRadar local coverage: Mumbai, Kolkata, Chennai and Hyderabad. Live tracking
-          availability varies by service.
+          Local and between-station search are not currently supported by the RailEngine API. Use train name or number search.
         </p>
       )}
       {error && (
@@ -227,7 +226,7 @@ export function TrainBrowser({
       {searched && !error && (
         <div className="mt-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-semibold">{filtered.length} trains · RailRadar</span>
+            <span className="text-xs font-semibold">{filtered.length} trains · RailEngine</span>
             {trains.length > 30 && (
               <input
                 className="search-field"
