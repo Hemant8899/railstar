@@ -107,8 +107,7 @@ function Index() {
       if (!refresh) setTab("status");
       if (result.error) setError(`${result.error} (${result.code ?? result.status})`);
     } catch {
-    
-      if (!refresh) setSelected(undefined);
+    if (!refresh) setSelected(undefined);
       setError("Unable to load train status. Please try again.");
     } finally {
       if (version === requestVersion.current) setLoading(false);
