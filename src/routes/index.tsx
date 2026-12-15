@@ -827,7 +827,7 @@ function Index() {
                   Inside the train uses your device’s GPS.
                 </strong>{" "}
                 Its speed, direction and accuracy readings are approximate and separate from
-                RailRadar. Location readings stay in your browser and are removed when you stop GPS
+                RailEngine. Location readings stay in your browser and are removed when you stop GPS
                 or leave the journey.
               </p>
               <p>
