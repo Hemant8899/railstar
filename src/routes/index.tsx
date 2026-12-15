@@ -17,8 +17,16 @@ import {
   ShieldCheck,
   TrainFront,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { Train } from "@/lib/train-data";
 import { journeyReference, type JourneyReference } from "@/lib/journey-library";
 import { useJourneyLibrary } from "@/components/journey-library";
@@ -59,10 +67,10 @@ function Index() {
   const [selected, setSelected] = useState<Train | undefined>();
   const [date, setDate] = useState("");
   const [tab, setTab] = useState<"status" | "schedule" | "details" | "stations">("status");
-  const { saved, remember, toggle, storageError } = useJourneyLibrary("browser");
+  const { saved, remember, toggle, remove, storageError } = useJourneyLibrary("browser");
   const [loading, setLoading] = useState(false);
   const fetchLive = useServerFn(getLiveTrain);
-  const [, setDialog] = useState<"saved" | "help" | null>(null);
+  const [dialog, setDialog] = useState<"saved" | "help" | null>(null);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
 
@@ -120,6 +128,13 @@ function Index() {
     }, 60000);
     return () => window.clearInterval(timer);
   }, [selected?.number, selected?.live?.startDate, selected?.live?.status, date]);
+
+  function choose(train: JourneyReference, exactJourney = false) {
+    setQuery(train.number);
+    const journeyDate = exactJourney ? train.date : date;
+    setDate(journeyDate);
+    void loadTrain(train.number, journeyDate);
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -240,259 +255,5 @@ function Index() {
                     aria-describedby={error ? "search-error" : undefined}
                   />
                   <datalist id="train-options">
-                    {saved.map((train) => (
-                      <option key={train.number} value={train.number}>
-                        {train.name}
-                      </option>
-                    ))}
-                  </datalist>
-                </div>
-              </div>
-              <div>
-                <label htmlFor="journey-date" className="field-label">
-                  Journey start date
-                </label>
-                <div className="search-field">
-                  <CalendarDays size={17} className="shrink-0 text-muted-foreground" />
-                  <input
-                    type="date"
-                    id="journey-date"
-                    required
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                  />
-                </div>
-              </div>
-              <Button type="submit" className="h-12 text-xs" disabled={loading || !date}>
-                {loading ? <RefreshCw className="animate-spin" /> : <Search size={17} />}
-                {loading ? "Checking…" : "Check status"}
-                <ArrowRight size={16} />
-              </Button>
-            </form>
-
-            <TrainBrowser
-              date={date}
-              onChoose={(number, journeyDate) => {
-                setQuery(number);
-                setDate(journeyDate);
-                void loadTrain(number, journeyDate);
-              }}
-            />
-
-            {error && (
-              <p id="search-error" className="mt-2 text-xs text-destructive" role="alert">
-                {error}
-              </p>
-            )}
-            {storageError && (
-              <p role="status" className="mt-3 text-xs text-warning">
-                {storageError}
-              </p>
-            )}
-          </div>
-        </section>
-
-        <div className="page-width py-7">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-              <span>Running status</span>
-              <ChevronRight size={12} />
-              <span className="font-semibold text-foreground">
-                {selected ? `${selected.number} · ${selected.name}` : "Search results"}
-              </span>
-            </div>
-            <span
-              className={
-                selected?.live
-                  ? "inline-flex items-center gap-1.5 rounded bg-accent px-2 py-1 text-[10px] text-primary"
-                  : "inline-flex items-center gap-1.5 rounded bg-secondary px-2 py-1 text-[10px] text-muted-foreground"
-              }
-            >
-              <Info size={11} />
-              {selected?.live
-                ? selected.live.isLive
-                  ? "Live updates · RailEngine"
-                  : "Schedule only · RailEngine"
-                : "RailEngine · No journey loaded"}
-            </span>
-          </div>
-
-          <div className="content-grid">
-            <div>
-              {selected ? (
-                <section
-                  className="status-panel fade-in"
-                  key={selected.number}
-                  aria-label="Train journey"
-                >
-                  <div className="p-6">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="mb-2 flex items-center gap-2">
-                          <span className="rounded bg-secondary px-2 py-1 font-mono text-[11px] font-semibold">
-                            {selected.number}
-                          </span>
-                          <span className="text-[10px] text-muted-foreground">
-                            {selected.category}
-                          </span>
-                        </div>
-                        <h2 className="text-lg font-extrabold sm:text-xl">{selected.name}</h2>
-                      </div>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        title={
-                          saved.some((train) => train.number === selected.number)
-                            ? "Remove saved train"
-                            : "Save favourite train"
-                        }
-                        aria-label={
-                          saved.some((train) => train.number === selected.number)
-                            ? "Remove saved train"
-                            : "Save train"
-                        }
-                        aria-pressed={saved.some((train) => train.number === selected.number)}
-                        onClick={toggleSaved}
-                      >
-                        <Bookmark
-                          className={
-                            saved.some((train) => train.number === selected.number)
-                              ? "fill-primary text-primary"
-                              : "text-muted-foreground"
-                          }
-                        />
-                      </Button>
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-                      <span className="font-medium text-foreground">{selected.from}</span>
-                      <ArrowRight size={13} />
-                      <span className="font-medium text-foreground">{selected.to}</span>
-                      <span className="mx-1">·</span>
-                      <CalendarDays size={12} />
-                      <span>{selectedDate}</span>
-                    </div>
-                  </div>
-
-                  <div className="status-strip">
-                    <div className="flex items-start gap-2.5">
-                      <span className="status-dot mt-1" />
-                      <div>
-                        <span className="font-bold">
-                          {selected.live?.statusText ?? "Status unavailable"}
-                        </span>
-                        <p className="mt-1 text-[10px] font-medium text-muted-foreground">
-                          {selected.live
-                            ? selected.live.updatedAt
-                              ? `Updated ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.isLive ? "RailEngine tracking" : "Timetable only"}`
-                              : "RailEngine · Update time unavailable"
-                            : "Update unavailable"}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={
-                        selected.delay
-                          ? "rounded bg-warning-soft px-2 py-1 text-[10px] font-semibold text-warning"
-                          : "text-[10px] font-semibold"
-                      }
-                    >
-                      {selected.delay > 0
-                        ? `${selected.delay} min late`
-                        : selected.live && !selected.live.isLive
-                          ? "Scheduled"
-                          : "On time"}
-                    </span>
-                  </div>
-
-                  {selected.live && !selected.live.isLive && (
-                    <p className="bg-warning-soft px-6 py-3 text-[11px] text-warning">
-                      Live tracking is unavailable for this run. Times below are timetable
-                      information, not confirmed train movements.
-                    </p>
-                  )}
-
-                  {selected.live?.exceptions.map((exception, index) => (
-                    <p
-                      role="alert"
-                      key={index}
-                      className="bg-warning-soft px-6 py-3 text-xs text-warning"
-                    >
-                      {exception}
-                    </p>
-                  ))}
-
-                  <StationTracking key={`${selected.number}:${resultDate}`} train={selected} />
-
-                  <div className="panel-tabs" role="tablist" aria-label="Journey view">
-                    <Button
-                      role="tab"
-                      aria-selected={tab === "status"}
-                      variant="ghost"
-                      className="tab gap-2 text-xs"
-                      data-active={tab === "status"}
-                      onClick={() => setTab("status")}
-                    >
-                      <RouteIcon size={14} />
-                      Running status
-                    </Button>
-                    <Button
-                      role="tab"
-                      aria-selected={tab === "schedule"}
-                      variant="ghost"
-                      className="tab gap-2 text-xs"
-                      data-active={tab === "schedule"}
-                      onClick={() => setTab("schedule")}
-                    >
-                      <Clock3 size={14} />
-                      Train schedule
-                    </Button>
-                    <Button
-                      role="tab"
-                      aria-selected={tab === "details"}
-                      variant="ghost"
-                      className="tab gap-2 text-xs"
-                      data-active={tab === "details"}
-                      onClick={() => setTab("details")}
-                    >
-                      <Info size={14} />
-                      Journey details
-                    </Button>
-                    <Button
-                      role="tab"
-                      aria-selected={tab === "stations"}
-                      variant="ghost"
-                      className="tab gap-2 text-xs"
-                      data-active={tab === "stations"}
-                      onClick={() => setTab("stations")}
-                    >
-                      <MapPin size={14} />
-                      Station times
-                    </Button>
-                  </div>
-
-                  <div className={tab === "status" ? "" : "hidden"}>
-                    <OnboardSpeedometer trainNumber={selected.number} />
-                  </div>
-
-                  <div
-                    role="tabpanel"
-                    aria-label={
-                      tab === "details"
-                        ? "Journey details"
-                        : tab === "stations"
-                          ? "Station times"
-                          : tab === "status"
-                            ? "Running status"
-                            : "Train schedule"
-                    }
-                  >
-                    {tab === "details" ? (
-                      <JourneyDetails train={selected} />
-                    ) : tab === "stations" ? (
-                      <StationArrivals key={`${selected.number}:${resultDate}`} train={selected} />
-                    ) : tab === "schedule" ? (
-                      <div className="p-6">
-                        <div className="timeline-header mb-4 flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-bold">Station schedule</h3>
-                          <span className="text-[11px] text-muted-foreground">
-                            {selected.s
+                    {saved.map((train
+                                
