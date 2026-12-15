@@ -33,24 +33,23 @@ export function TrainBrowser({
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
   const [visibleCount, setVisibleCount] = useState(30);
-  async function changeMode(next: typeof mode) {
+  async function lookupStations(value: string) {
+    const query = value.trim();
+    if (query.length < 2) return;
+    try {
+      const result = await search({ data: { mode: "stations", query } });
+      if (result.error) setError(result.error);
+      else setStations(result.stations);
+    } catch {
+      setError("Unable to search station names. Please try again.");
+    }
+  }
+  function changeMode(next: typeof mode) {
     setMode(next);
     setTrains([]);
     setSearched(false);
     setError("");
     setFilter("");
-    if (next === "between" && stations.length === 0) {
-      setBusy(true);
-      try {
-        const result = await search({ data: { mode: "stations" } });
-        setStations(result.stations);
-        setError(result.error ?? "");
-      } catch {
-        setError("Unable to load station names. Please try again.");
-      } finally {
-        setBusy(false);
-      }
-    }
   }
   function stationCode(value: string) {
     return (
@@ -168,8 +167,8 @@ export function TrainBrowser({
                 aria-label="Departing station"
                 required
                 value={from}
-                onChange={(event) => setFrom(event.target.value)}
-                placeholder="Station name or code"
+                onChange={(event) => { setFrom(event.target.value); void lookupStations(event.target.value); }}
+                placeholder="Type 2+ letters or station code"
               />
             </label>
             <label>
@@ -180,7 +179,7 @@ export function TrainBrowser({
                 aria-label="Arriving station"
                 required
                 value={to}
-                onChange={(event) => setTo(event.target.value)}
+                onChange={(event) => { setTo(event.target.value); void lookupStations(event.target.value); }}
                 placeholder="Station name or code"
               />
             </label>
