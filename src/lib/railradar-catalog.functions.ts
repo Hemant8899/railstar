@@ -43,7 +43,7 @@ export const searchRailTrains = createServerFn({ method: "POST" })
       }
       const path = data.mode === "name"
         ? `/v1/trains/search?q=${encodeURIComponent(data.query)}&limit=50`
-        : "/v1/stations/search?q=a&limit=100";
+        : `/v1/stations/search?q=${encodeURIComponent(data.query)}&limit=20`;
       const { response, body } = await request(path, apiKey);
       if (!response.ok || body.status !== "SUCCESS") {
         const code = body.error?.code ?? (response.status === 401 ? "UNAUTHORIZED" : response.status === 429 ? "RATE_LIMITED" : "PROVIDER_UNAVAILABLE");
