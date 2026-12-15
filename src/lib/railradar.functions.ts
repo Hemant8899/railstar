@@ -97,10 +97,9 @@ export const getLiveTrain = createServerFn({ method: "POST" })
     try {
       const number = encodeURIComponent(data.number);
       const date = encodeURIComponent(data.date);
-      const [liveResult, routeResult] = await Promise.all([
-        railRequest(`/v1/train/${number}/status?date=${date}`, apiKey),
-        railRequest(`/v1/train/${number}/route?date=${date}`, apiKey),
-      ]);
+      // Live status is the primary request. Route data is optional: a route
+      // endpoint failure must never blank an otherwise valid running status.
+      const liveResult = await railRequest(`/v1/train/${number}/status?date=${date}`, apiKey);
       const liveEnvelope = liveResult.body;
       const liveData = record(liveEnvelope.data);
       const liveStatus = liveEnvelope.status;
@@ -110,27 +109,40 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         return { train: null, error: mapped.message, status: liveResult.response.status || mapped.status, code };
       }
 
-      const routeData = record(routeResult.body.data);
-      const stopsRaw = Array.isArray(routeData.stops) ? routeData.stops : [];
-      const stations: Station[] = stopsRaw.map((item, index) => {
+      let routeData: JsonRecord = {};
+      try {
+        const routeResult = await railRequest(`/v1/train/${number}/route?date=${date}`, apiKey);
+        if (routeResult.response.ok && routeResult.body.status === "SUCCESS") {
+          routeData = record(routeResult.body.data);
+        }
+      } catch (routeError) {
+        console.warn("RailEngine route request unavailable; showing live status without route:", routeError);
+      }
+      // Some provider responses include route stops with the live payload.
+      const stopsRaw = Array.isArray(routeData.stops)
+        ? routeData.stops
+        : Array.isArray(record(liveData.route).stops)
+          ? record(liveData.route).stops as unknown[]
+          : [];
+      const stations: Station[] = stopsRaw.map((item) => {
         const stop = record(item);
         const station = record(stop.station);
-        const scheduledArrival = stop.scheduledArrival;
-        const scheduledDeparture = stop.scheduledDeparture;
-        const actualArrival = stop.actualArrival;
-        const actualDeparture = stop.actualDeparture;
+        const scheduledArrival = stop.scheduledArrival ?? stop.scheduled_arrival;
+        const scheduledDeparture = stop.scheduledDeparture ?? stop.scheduled_departure;
+        const actualArrival = stop.actualArrival ?? stop.actual_arrival;
+        const actualDeparture = stop.actualDeparture ?? stop.actual_departure;
         return {
-          name: text(station.name, "Unknown station"),
-          code: text(station.code),
-          isHalt: typeof stop.isHalt === "boolean" ? stop.isHalt : undefined,
+          name: text(station.name ?? stop.stationName ?? stop.station_name, "Unknown station"),
+          code: text(station.code ?? stop.stationCode ?? stop.station_code),
+          isHalt: typeof stop.isHalt === "boolean" ? stop.isHalt : typeof stop.is_halt === "boolean" ? stop.is_halt : undefined,
           arrival: formatTime(scheduledArrival),
           departure: formatTime(scheduledDeparture),
           actualArrival: actualArrival ? formatTime(actualArrival) : undefined,
           actualDeparture: actualDeparture ? formatTime(actualDeparture) : undefined,
-          distance: num(stop.distanceKm),
-          platform: stop.platform == null ? "—" : text(stop.platform),
-          arrivalDay: num(stop.journeyDay, journeyDay(scheduledArrival, data.date) ?? 1),
-          departureDay: num(stop.journeyDay, journeyDay(scheduledDeparture, data.date) ?? 1),
+          distance: num(stop.distanceKm, num(stop.distance_km)),
+          platform: (stop.platform ?? stop.platformNumber ?? stop.platform_number) == null ? "—" : text(stop.platform ?? stop.platformNumber ?? stop.platform_number),
+          arrivalDay: num(stop.journeyDay, num(stop.journey_day, journeyDay(scheduledArrival, data.date) ?? 1)),
+          departureDay: num(stop.journeyDay, num(stop.journey_day, journeyDay(scheduledDeparture, data.date) ?? 1)),
           provenance: actualArrival || actualDeparture ? "observed" : undefined,
         };
       });
