@@ -106,10 +106,12 @@ function Index() {
       }
       if (!refresh) setTab("status");
       if (result.error) setError(`${result.error} (${result.code ?? result.status})`);
-    } catch {
+    } catch (cause) {
       if (version !== requestVersion.current) return;
       if (!refresh) setSelected(undefined);
-      setError("Unable to load train status. Please try again.");
+      const detail = cause instanceof Error ? cause.message : String(cause);
+      console.error("RailTrack live-status request failed:", cause);
+      setError(detail ? `Request failed: ${detail.slice(0, 180)}` : "Unable to load train status. Check Runtime Logs.");
     } finally {
       if (version === requestVersion.current) {
         isLoadingRef.current = false;
