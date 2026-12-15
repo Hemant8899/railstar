@@ -214,11 +214,13 @@ const train: Train = {
         status: 200,
         code: null,
       };
+  
     } catch (error) {
       const code = error instanceof Error
-        ? error.messagelet scheduleRaw: unknown = null;
+        ? error.message
         : "UNKNOWN_ERROR";
-const messages: Record<string, string> = {
+
+      const messages: Record<string, string> = {
         INVALID_REQUEST: "Invalid train number or journey date.",
         TRAIN_NOT_FOUND: "Train not found.",
         RATE_LIMITED: "RailEngine request limit reached. Try again later.",
@@ -230,13 +232,16 @@ const messages: Record<string, string> = {
         EMPTY_RESPONSE: "RailEngine returned empty data.",
         API_KEY_MISSING: "RailEngine API key is missing.",
       };
-  const httpStatus =
+
+      const httpStatus =
         code === "RATE_LIMITED" ||
         code === "PROVIDER_RATE_LIMITED" ? 429 :
         code === "TRAIN_NOT_FOUND" ? 404 :
         code === "INVALID_REQUEST" ? 400 : 503;
- console.error("RailEngine request failed:", code);
- return {
+
+      console.error("RailEngine request failed:", code);
+
+      return {
         train: null,
         error: messages[code] ??
           "Unable to fetch train information. Please try again.",
