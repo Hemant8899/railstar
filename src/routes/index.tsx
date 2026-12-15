@@ -48,7 +48,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with RailTrack. Live journey updates powered by RailRadar.",
+          "Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with RailTrack. Live journey updates Powered by RailEngine.",
       },
       { property: "og:title", content: "RailTrack — Live train status for Indian Railways" },
       {
