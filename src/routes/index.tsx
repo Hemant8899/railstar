@@ -184,7 +184,17 @@ function Index() {
               Saved trains{saved.length > 0 && ` (${saved.length})`}
             </Button>
           </nav>
-          <div className="flex items-center gap-1">
+<div className="flex items-center gap-1">
+  <Button
+    variant="ghost"
+    className="h-auto p-0 text-[10px]"
+    onClick={() => setDialog("help")}
+  >
+    <CircleHelp size={14} />
+    <span className="hidden sm:inline">Help & info</span>
+    <ArrowUpRight size={12} />
+  </Button>
+</div>
             <Button
   variant="ghost"
   className="h-auto p-0 text-[10px]"
