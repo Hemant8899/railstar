@@ -187,21 +187,17 @@ function Index() {
 
 <div className="flex items-center gap-1">
   <Button
-              <Button
-            variant="ghost"
-            className="h-auto p-0 text-[10px]"
-            onClick={() => setDialog("help")}
-          >
-            Help & information
-            <ArrowUpRight size={12} />
-          </Button>
+    variant="ghost"
+    className="h-auto p-0 text-[10px]"
+    onClick={() => setDialog("help")}
+  >
     <CircleHelp size={14} />
     <span className="hidden sm:inline">Help & info</span>
     <ArrowUpRight size={12} />
   </Button>
 </div>
-      </div>
         </div>
+      </header>
       </header>
       <main>
         <section className="hero">
