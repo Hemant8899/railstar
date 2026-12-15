@@ -87,7 +87,7 @@ function Index() {
     );
   }, []);
   async function loadTrain(number: string, journeyDate = date, refresh = false) {
-    if (loading) return;
+    if (loading && refresh) return;
     const version = ++requestVersion.current;
     setLoading(true);
     if (!refresh) setSelected(undefined);
