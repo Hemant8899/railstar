@@ -309,9 +309,9 @@ function Index() {
               <Info size={11} />
               {selected?.live
                 ? selected.live.isLive
-                  ? "Live updates · RailRadar"
-                  : "Schedule only · RailRadar"
-                : "RailRadar · No journey loaded"}
+                  ? "Live updates · RailEngine"
+                  : "Schedule only · RailEngine"
+                : "RailEngine · No journey loaded"}
             </span>
           </div>
           <div className="content-grid">
@@ -379,8 +379,8 @@ function Index() {
                         <p className="mt-1 text-[10px] font-medium text-muted-foreground">
                           {selected.live
                             ? selected.live.updatedAt
-                              ? `Updated ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.isLive ? "RailRadar tracking" : "Timetable only"}`
-                              : "RailRadar · Update time unavailable"
+                              ? `Updated ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.isLive ? "RailEngine tracking" : "Timetable only"}`
+                              : "RailEngine · Update time unavailable"
                             : "Update unavailable"}
                         </p>
                       </div>
