@@ -38,7 +38,98 @@ describe("Public RailRadar searches", () => {
     expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe(
       "https://connector-gateway.lovable.dev/udc_railradar/v1/trains/12951/live?date=2026-12-11&haltsOnly=false",
     );
+    expect(vi.mocked(fetch).mock.calls[0]?.[1]).toMatchObject({
+      headers: {
+        Authorization: "Bearer test-key",
+        "X-Connection-Api-Key": "test-connection",
+      },
+    });
     expect(result.code).toBe("TRAIN_NOT_FOUND");
+    expect(result.train).toBeNull();
+  });
+  it("maps the RailRadar live response into the journey model", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({
+        success: true,
+        data: {
+          success: true,
+          data: {
+            trainNumber: "12951",
+            trainName: "Mumbai Rajdhani Express",
+            startDate: "2026-12-15",
+            lastUpdatedAt: "2026-12-15T20:10:00+05:30",
+            status: "running",
+            delayMinutes: 7,
+            isLive: true,
+            trackingMode: "real-time",
+            train: {
+              category: "Rajdhani",
+              source: { code: "MMCT", name: "Mumbai Central" },
+              destination: { code: "NDLS", name: "New Delhi" },
+              distance: 1384,
+              duration: 932,
+            },
+            currentLocation: {
+              stationCode: "ST",
+              stationName: "Surat",
+              sequence: 2,
+              status: "departed",
+              distanceFromOriginKm: 263,
+            },
+            route: [
+              {
+                sequence: 1,
+                stationCode: "MMCT",
+                stationName: "Mumbai Central",
+                isHalt: true,
+                scheduledDeparture: "2026-12-15T16:00:00+05:30",
+                actualDeparture: "2026-12-15T16:07:00+05:30",
+                distance: 0,
+                platform: "1",
+                status: "departed",
+              },
+              {
+                sequence: 2,
+                stationCode: "ST",
+                stationName: "Surat",
+                isHalt: true,
+                scheduledArrival: "2026-12-15T19:00:00+05:30",
+                actualArrival: "2026-12-15T19:07:00+05:30",
+                scheduledDeparture: "2026-12-15T19:05:00+05:30",
+                actualDeparture: "2026-12-15T19:12:00+05:30",
+                distance: 263,
+                platform: "2",
+                status: "departed",
+              },
+            ],
+            exceptions: [],
+          },
+        },
+      }), { status: 200 }),
+    );
+
+    const result = await getLiveTrain({ data: { number: "12951", date: "2026-12-15" } });
+
+    expect(result.error).toBeNull();
+    expect(result.train).toMatchObject({
+      number: "12951",
+      name: "Mumbai Rajdhani Express",
+      from: "Mumbai Central",
+      to: "New Delhi",
+      current: 1,
+      delay: 7,
+      live: {
+        isLive: true,
+        status: "running",
+        distanceCovered: 263,
+      },
+    });
+    expect(result.train?.stations[1]).toMatchObject({
+      code: "ST",
+      arrival: "19:00",
+      actualArrival: "19:07",
+      distance: 263,
+    });
   });
   it("rejects invalid train numbers before spending provider quota", async () => {
     await expect(
