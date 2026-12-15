@@ -87,7 +87,7 @@ console.log("RailEngine API URL:", endpoint);
     signal: AbortSignal.timeout(20000),
   });
 console.log("RailEngine HTTP STATUS:", response.status);
-;const body: unknown = await response.json();
+const body: unknown = await response.json();
   const parsed = envelopeSchema.safeParse(body);
 console.log("RailEngine RESPONSE:", body)
   if (!parsed.success) {
