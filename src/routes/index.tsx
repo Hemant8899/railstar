@@ -198,7 +198,6 @@ function Index() {
 </div>
         </div>
       </header>
-      </header>
       <main>
         <section className="hero">
           <img
