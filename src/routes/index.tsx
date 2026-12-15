@@ -253,13 +253,10 @@ function Index() {
                     autoComplete="off"
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? "search-error" : undefined}
-                    />
+                  />
                   <datalist id="train-options">
                     {saved.map((train, index) => (
-                      <option
-                        key={`${train.number}-${train.date ?? index}`}
-                        value={train.number}
-                      >
+                      <option key={`${train.number}-${train.date ?? index}`} value={train.number}>
                         {train.name}
                       </option>
                     ))}
@@ -381,7 +378,7 @@ function Index() {
                         />
                       </Button>
                     </div>
-                                        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+                    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
                       <span className="font-medium text-foreground">{selected.from}</span>
                       <ArrowRight size={13} />
                       <span className="font-medium text-foreground">{selected.to}</span>
@@ -507,16 +504,13 @@ function Index() {
                     {tab === "details" ? (
                       <JourneyDetails train={selected} />
                     ) : tab === "stations" ? (
-                      <StationArrivals
-                        key={`${selected.number}:${resultDate}`}
-                        train={selected}
-                      />
+                      <StationArrivals key={`${selected.number}:${resultDate}`} train={selected} />
                     ) : tab === "schedule" ? (
                       <div className="p-6">
                         <div className="timeline-header mb-4 flex items-center justify-between gap-2">
                           <h3 className="text-sm font-bold">Station schedule</h3>
                           <span className="text-[11px] text-muted-foreground">
-                            {(selected.stations?.length ?? 0)} stops
+                            {selected.stations?.length ?? 0} stops
                           </span>
                         </div>
                         <ol className="divide-y">
@@ -568,11 +562,7 @@ function Index() {
                   key={`${train.number}-${train.date ?? index}`}
                   className="flex items-center justify-between gap-2 py-2.5 text-xs"
                 >
-                  <button
-                    type="button"
-                    className="text-left"
-                    onClick={() => choose(train, true)}
-                  >
+                  <button type="button" className="text-left" onClick={() => choose(train, true)}>
                     <div className="font-semibold">
                       {train.number} · {train.name}
                     </div>
@@ -603,13 +593,12 @@ function Index() {
             </DialogDescription>
           </DialogHeader>
           <p className="text-xs text-muted-foreground">
-            Enter a five-digit train number and journey start date to check live status,
-            station timings, and schedule details. Running trains refresh automatically every
-            minute while the tab is visible.
+            Enter a five-digit train number and journey start date to check live status, station
+            timings, and schedule details. Running trains refresh automatically every minute while
+            the tab is visible.
           </p>
         </DialogContent>
       </Dialog>
     </>
   );
- }
-
+}

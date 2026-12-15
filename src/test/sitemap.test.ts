@@ -5,11 +5,29 @@ import { sitemapStaticPaths, sitemapXML } from "@/lib/sitemap";
 describe("RailTrack sitemap", () => {
   it("includes the public home page but not the sitemap endpoint or excluded descendants", () => {
     const root = createRootRoute({ staticData: { sitemap: false } });
-    const home = createRoute({ getParentRoute: () => root, path: "/", staticData: { sitemap: true } });
-    const xml = createRoute({ getParentRoute: () => root, path: "/sitemap.xml", staticData: { sitemap: false } });
-    const privatePage = createRoute({ getParentRoute: () => root, path: "/private", staticData: { sitemap: "exclude-subtree" } });
-    const child = createRoute({ getParentRoute: () => privatePage, path: "/child", staticData: { sitemap: true } });
-    const router = createRouter({ routeTree: root.addChildren([home, xml, privatePage.addChildren([child])]) });
+    const home = createRoute({
+      getParentRoute: () => root,
+      path: "/",
+      staticData: { sitemap: true },
+    });
+    const xml = createRoute({
+      getParentRoute: () => root,
+      path: "/sitemap.xml",
+      staticData: { sitemap: false },
+    });
+    const privatePage = createRoute({
+      getParentRoute: () => root,
+      path: "/private",
+      staticData: { sitemap: "exclude-subtree" },
+    });
+    const child = createRoute({
+      getParentRoute: () => privatePage,
+      path: "/child",
+      staticData: { sitemap: true },
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([home, xml, privatePage.addChildren([child])]),
+    });
     expect(sitemapStaticPaths(router)).toEqual(["/"]);
   });
 
@@ -21,6 +39,8 @@ describe("RailTrack sitemap", () => {
   });
 
   it("rejects paths outside the public origin", () => {
-    expect(() => sitemapXML("https://railtracktrain.lovable.app", [{ path: "//other.example/" }])).toThrow("Invalid sitemap path");
+    expect(() =>
+      sitemapXML("https://railtracktrain.lovable.app", [{ path: "//other.example/" }]),
+    ).toThrow("Invalid sitemap path");
   });
 });

@@ -14,15 +14,27 @@ export type LiveResult = {
 };
 
 type JsonRecord = Record<string, unknown>;
-const envelopeSchema = z.object({
-  status: z.string(),
-  data: z.unknown().optional(),
-  error: z.object({ code: z.string().optional(), message: z.string().optional() }).nullable().optional(),
-  meta: z.object({ generatedAt: z.string().optional(), source: z.string().optional(), freshness: z.unknown().optional() }).passthrough().optional(),
-}).passthrough();
+const envelopeSchema = z
+  .object({
+    status: z.string(),
+    data: z.unknown().optional(),
+    error: z
+      .object({ code: z.string().optional(), message: z.string().optional() })
+      .nullable()
+      .optional(),
+    meta: z
+      .object({
+        generatedAt: z.string().optional(),
+        source: z.string().optional(),
+        freshness: z.unknown().optional(),
+      })
+      .passthrough()
+      .optional(),
+  })
+  .passthrough();
 
 function record(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? value as JsonRecord : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
 }
 function text(value: unknown, fallback = ""): string {
   return typeof value === "string" || typeof value === "number" ? String(value) : fallback;
@@ -30,7 +42,9 @@ function text(value: unknown, fallback = ""): string {
 function num(value: unknown, fallback = 0): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
-function nested(value: unknown): JsonRecord { return record(value); }
+function nested(value: unknown): JsonRecord {
+  return record(value);
+}
 function formatTime(value: unknown): string {
   const raw = text(value);
   if (!raw) return "—";
@@ -68,13 +82,27 @@ function mapError(code: string, message?: string): { message: string; status: nu
     TRAIN_NOT_FOUND: { message: "Train not found for the selected journey date.", status: 404 },
     NOT_FOUND: { message: "Train not found for the selected journey date.", status: 404 },
     RATE_LIMITED: { message: "RailEngine request limit reached. Try again later.", status: 429 },
-    UNAUTHORIZED: { message: "RailEngine API key is invalid. Check RAILENGINE_API_KEY in Vercel.", status: 401 },
+    UNAUTHORIZED: {
+      message: "RailEngine API key is invalid. Check RAILENGINE_API_KEY in Vercel.",
+      status: 401,
+    },
     FORBIDDEN: { message: "RailEngine API access is not allowed.", status: 403 },
-    PROVIDER_UNAVAILABLE: { message: "RailEngine data provider is temporarily unavailable.", status: 503 },
+    PROVIDER_UNAVAILABLE: {
+      message: "RailEngine data provider is temporarily unavailable.",
+      status: 503,
+    },
   };
-  return errors[code] ?? { message: message || "Unable to fetch train information from RailEngine.", status: 503 };
+  return (
+    errors[code] ?? {
+      message: message || "Unable to fetch train information from RailEngine.",
+      status: 503,
+    }
+  );
 }
-async function railRequest(path: string, apiKey: string): Promise<{ response: Response; body: z.infer<typeof envelopeSchema> }> {
+async function railRequest(
+  path: string,
+  apiKey: string,
+): Promise<{ response: Response; body: z.infer<typeof envelopeSchema> }> {
   const response = await fetch(`${API_BASE}${path}`, {
     method: "GET",
     headers: { "x-api-key": apiKey, Accept: "application/json" },
@@ -92,7 +120,13 @@ export const getLiveTrain = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<LiveResult> => {
     const apiKey = process.env["RAILENGINE_API_KEY"] ?? process.env["RAIL_ENGINE_API_KEY"];
     if (!apiKey) {
-      return { train: null, error: "RailEngine API key is missing. Add RAILENGINE_API_KEY in Vercel Environment Variables.", status: 503, code: "API_KEY_MISSING" };
+      return {
+        train: null,
+        error:
+          "RailEngine API key is missing. Add RAILENGINE_API_KEY in Vercel Environment Variables.",
+        status: 503,
+        code: "API_KEY_MISSING",
+      };
     }
     try {
       const number = encodeURIComponent(data.number);
@@ -104,9 +138,22 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       const liveData = record(liveEnvelope.data);
       const liveStatus = liveEnvelope.status;
       if (!liveResult.response.ok || (liveStatus !== "SUCCESS" && liveStatus !== "STALE_DATA")) {
-        const code = liveEnvelope.error?.code ?? (liveResult.response.status === 401 ? "UNAUTHORIZED" : liveResult.response.status === 429 ? "RATE_LIMITED" : liveResult.response.status === 404 ? "TRAIN_NOT_FOUND" : "PROVIDER_UNAVAILABLE");
+        const code =
+          liveEnvelope.error?.code ??
+          (liveResult.response.status === 401
+            ? "UNAUTHORIZED"
+            : liveResult.response.status === 429
+              ? "RATE_LIMITED"
+              : liveResult.response.status === 404
+                ? "TRAIN_NOT_FOUND"
+                : "PROVIDER_UNAVAILABLE");
         const mapped = mapError(code, liveEnvelope.error?.message);
-        return { train: null, error: mapped.message, status: liveResult.response.status || mapped.status, code };
+        return {
+          train: null,
+          error: mapped.message,
+          status: liveResult.response.status || mapped.status,
+          code,
+        };
       }
 
       let routeData: JsonRecord = {};
@@ -116,13 +163,16 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           routeData = record(routeResult.body.data);
         }
       } catch (routeError) {
-        console.warn("RailEngine route request unavailable; showing live status without route:", routeError);
+        console.warn(
+          "RailEngine route request unavailable; showing live status without route:",
+          routeError,
+        );
       }
       // Some provider responses include route stops with the live payload.
       const stopsRaw = Array.isArray(routeData.stops)
         ? routeData.stops
         : Array.isArray(record(liveData.route).stops)
-          ? record(liveData.route).stops as unknown[]
+          ? (record(liveData.route).stops as unknown[])
           : [];
       const stations: Station[] = stopsRaw.map((item) => {
         const stop = record(item);
@@ -134,15 +184,29 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         return {
           name: text(station.name ?? stop.stationName ?? stop.station_name, "Unknown station"),
           code: text(station.code ?? stop.stationCode ?? stop.station_code),
-          isHalt: typeof stop.isHalt === "boolean" ? stop.isHalt : typeof stop.is_halt === "boolean" ? stop.is_halt : undefined,
+          isHalt:
+            typeof stop.isHalt === "boolean"
+              ? stop.isHalt
+              : typeof stop.is_halt === "boolean"
+                ? stop.is_halt
+                : undefined,
           arrival: formatTime(scheduledArrival),
           departure: formatTime(scheduledDeparture),
           actualArrival: actualArrival ? formatTime(actualArrival) : undefined,
           actualDeparture: actualDeparture ? formatTime(actualDeparture) : undefined,
           distance: num(stop.distanceKm, num(stop.distance_km)),
-          platform: (stop.platform ?? stop.platformNumber ?? stop.platform_number) == null ? "—" : text(stop.platform ?? stop.platformNumber ?? stop.platform_number),
-          arrivalDay: num(stop.journeyDay, num(stop.journey_day, journeyDay(scheduledArrival, data.date) ?? 1)),
-          departureDay: num(stop.journeyDay, num(stop.journey_day, journeyDay(scheduledDeparture, data.date) ?? 1)),
+          platform:
+            (stop.platform ?? stop.platformNumber ?? stop.platform_number) == null
+              ? "—"
+              : text(stop.platform ?? stop.platformNumber ?? stop.platform_number),
+          arrivalDay: num(
+            stop.journeyDay,
+            num(stop.journey_day, journeyDay(scheduledArrival, data.date) ?? 1),
+          ),
+          departureDay: num(
+            stop.journeyDay,
+            num(stop.journey_day, journeyDay(scheduledDeparture, data.date) ?? 1),
+          ),
           provenance: actualArrival || actualDeparture ? "observed" : undefined,
         };
       });
@@ -156,9 +220,16 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       const currentCode = text(current.code);
       const currentIndex = stations.findIndex((station) => station.code === currentCode);
       const progressIndex = Math.max(0, num(progress.completedStops) - 1);
-      const resolvedIndex = currentIndex >= 0 ? currentIndex : Math.min(progressIndex, Math.max(stations.length - 1, 0));
+      const resolvedIndex =
+        currentIndex >= 0
+          ? currentIndex
+          : Math.min(progressIndex, Math.max(stations.length - 1, 0));
       const state = text(liveData.state, text(liveData.status, "UNKNOWN")).toUpperCase();
-      const exceptions = Array.isArray(liveData.exceptions) ? liveData.exceptions.map((item) => typeof item === "string" ? item : text(record(item).message, JSON.stringify(item))) : [];
+      const exceptions = Array.isArray(liveData.exceptions)
+        ? liveData.exceptions.map((item) =>
+            typeof item === "string" ? item : text(record(item).message, JSON.stringify(item)),
+          )
+        : [];
       const first = stations[0];
       const last = stations[stations.length - 1];
       const train: Train = {
@@ -178,7 +249,16 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           updatedAt: text(freshness.updatedAt, text(liveEnvelope.meta?.generatedAt)),
           startDate: text(liveData.journeyDate, data.date),
           status: state.toLowerCase(),
-          statusText: state === "RUNNING" ? "Running" : state === "COMPLETED" ? "Journey completed" : state === "NOT_STARTED" ? "Not started" : state === "CANCELLED" ? "Cancelled" : state,
+          statusText:
+            state === "RUNNING"
+              ? "Running"
+              : state === "COMPLETED"
+                ? "Journey completed"
+                : state === "NOT_STARTED"
+                  ? "Not started"
+                  : state === "CANCELLED"
+                    ? "Cancelled"
+                    : state,
           trackingMode: "RailEngine",
           distanceCovered: num(stations[resolvedIndex]?.distance),
           exceptions,
@@ -188,6 +268,13 @@ export const getLiveTrain = createServerFn({ method: "POST" })
     } catch (error) {
       const message = error instanceof Error ? error.message : "UNKNOWN_ERROR";
       console.error("RailEngine live request failed:", message);
-      return { train: null, error: message.includes("unsupported response") ? message : "Unable to load train status from RailEngine. Check the API key and try again.", status: 503, code: "RAILENGINE_REQUEST_FAILED" };
+      return {
+        train: null,
+        error: message.includes("unsupported response")
+          ? message
+          : "Unable to load train status from RailEngine. Check the API key and try again.",
+        status: 503,
+        code: "RAILENGINE_REQUEST_FAILED",
+      };
     }
   });

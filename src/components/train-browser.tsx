@@ -167,7 +167,10 @@ export function TrainBrowser({
                 aria-label="Departing station"
                 required
                 value={from}
-                onChange={(event) => { setFrom(event.target.value); void lookupStations(event.target.value); }}
+                onChange={(event) => {
+                  setFrom(event.target.value);
+                  void lookupStations(event.target.value);
+                }}
                 placeholder="Type 2+ letters or station code"
               />
             </label>
@@ -179,7 +182,10 @@ export function TrainBrowser({
                 aria-label="Arriving station"
                 required
                 value={to}
-                onChange={(event) => { setTo(event.target.value); void lookupStations(event.target.value); }}
+                onChange={(event) => {
+                  setTo(event.target.value);
+                  void lookupStations(event.target.value);
+                }}
                 placeholder="Station name or code"
               />
             </label>
@@ -214,7 +220,8 @@ export function TrainBrowser({
       )}
       {mode === "local" && (
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Local and between-station search are not currently supported by the RailEngine API. Use train name or number search.
+          Local and between-station search are not currently supported by the RailEngine API. Use
+          train name or number search.
         </p>
       )}
       {error && (

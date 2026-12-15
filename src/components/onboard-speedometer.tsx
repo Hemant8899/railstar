@@ -174,8 +174,9 @@ export function OnboardSpeedometer({ trainNumber }: { trainNumber: string }) {
       <div className="onboard-privacy">
         <ShieldCheck size={13} className="shrink-0" />
         <p>
-          GPS speed is approximate and separate from RailEngine live train data. Your location is not uploaded or
-          saved. Keep this screen open; GPS may pause in the background or inside tunnels.
+          GPS speed is approximate and separate from RailEngine live train data. Your location is
+          not uploaded or saved. Keep this screen open; GPS may pause in the background or inside
+          tunnels.
         </p>
       </div>
     </section>
