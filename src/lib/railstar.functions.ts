@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { env as workerEnv } from "cloudflare:workers";
+import { getRailstarApiKey } from "./railstar-runtime-env";
 import { z } from "zod";
 import type { Train, Station } from "./train-data";
 import { trainNumberSchema } from "./train-search";
@@ -81,8 +81,7 @@ async function railRequest(path: string, apiKey: string) {
 export const getLiveTrain = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => inputSchema.parse(input))
   .handler(async ({ data }): Promise<LiveResult> => {
-    const runtimeEnv = workerEnv as unknown as Record<string, string | undefined>;
-    const apiKey = runtimeEnv["RAILENGINE_API_KEY"] ?? runtimeEnv["RAIL_ENGINE_API_KEY"] ?? process.env["RAILENGINE_API_KEY"] ?? process.env["RAIL_ENGINE_API_KEY"];
+    const apiKey = await getRailstarApiKey();
     if (!apiKey) {
       return { train: null, error: "RailEngine API key is missing. Add RAILENGINE_API_KEY in Lovable Cloud Secrets.", status: 503, code: "API_KEY_MISSING" };
     }
