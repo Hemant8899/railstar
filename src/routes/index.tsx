@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { getLiveTrain } from "@/lib/railradar.functions";
+import { getLiveTrain } from "@/lib/railstar.functions";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
