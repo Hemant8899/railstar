@@ -212,8 +212,20 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       };
       return { train, error: null, status: 200, code: null };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "UNKNOWN_ERROR";
+      const message = error instanceof Error ? error.message : "Unknown network or runtime error";
       console.error("RailEngine live request failed:", message);
-      return { train: null, error: message.includes("unsupported response") ? message : "Unable to load train status from RailEngine. Check the API key and try again.", status: 503, code: "RAILENGINE_REQUEST_FAILED" };
+      // Return a short diagnostic while avoiding provider URLs and credential values.
+      const safeMessage = message
+        .replace(/https?:\/\/[^\s]+/g, "[provider URL]")
+        .replace(/(x-api-key|authorization)[:=]\s*[^\s,;]+/gi, "$1: [redacted]")
+        .slice(0, 180);
+      return {
+        train: null,
+        error: message.includes("unsupported response")
+          ? safeMessage
+          : `RailEngine request failed: ${safeMessage}`,
+        status: 503,
+        code: "RAILENGINE_REQUEST_FAILED",
+      };
     }
   });
