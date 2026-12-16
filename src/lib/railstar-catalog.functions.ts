@@ -36,7 +36,7 @@ export const searchRailTrains = createServerFn({ method: "POST" })
   }> => {
     const empty = { trains: [], stations: [] };
     const apiKey = process.env["RAILENGINE_API_KEY"] ?? process.env["RAIL_ENGINE_API_KEY"];
-    if (!apiKey) return { ...empty, error: "RailEngine API key is missing. Add RAILENGINE_API_KEY in Vercel Environment Variables." };
+    if (!apiKey) return { ...empty, error: "RailEngine API key is missing. Add RAILENGINE_API_KEY in Lovable Cloud Secrets." };
     try {
       if (data.mode === "local" || data.mode === "between") {
         return { ...empty, error: "This search type is not available in the current RailEngine API. Search by train name or number instead." };
@@ -48,7 +48,7 @@ export const searchRailTrains = createServerFn({ method: "POST" })
       if (!response.ok || body.status !== "SUCCESS") {
         const code = body.error?.code ?? (response.status === 401 ? "UNAUTHORIZED" : response.status === 429 ? "RATE_LIMITED" : "PROVIDER_UNAVAILABLE");
         const messages: Record<string, string> = {
-          UNAUTHORIZED: "RailEngine API key is invalid. Check RAILENGINE_API_KEY in Vercel.",
+          UNAUTHORIZED: "RailEngine API key is invalid. Check RAILENGINE_API_KEY in Lovable Cloud Secrets.",
           RATE_LIMITED: "RailEngine request limit reached. Try again later.",
           NOT_FOUND: "No matching trains or stations found.",
         };
