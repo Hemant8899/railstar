@@ -1,0 +1,24 @@
+name: Railstar Production Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout production source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Deploy Railstar to Vercel Production
+        run: vercel deploy --prod --yes --scope railstar-project
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_7LwrvvlXBL72AQsI7Awiy5rI
+          VERCEL_PROJECT_ID: prj_IpAhNPiIgiKrfnblGpr8HHI9djuq
