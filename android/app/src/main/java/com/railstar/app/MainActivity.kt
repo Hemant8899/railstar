@@ -60,13 +60,24 @@ class MainActivity : ComponentActivity(), LocationListener {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(24), dp(20), dp(24))
-            setBackgroundColor(0xFFF4F7FB.toInt())
+            setBackgroundColor(0xFFF7F9F8.toInt())
         }
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(label("RAILSTAR", 28, 0xFF102A43.toInt(), true))
-        content.addView(label("Indian Railways • Live journey companion", 13, 0xFF627D98.toInt()))
-        content.addView(space(20))
+        content.addView(label("🚆  RailTrack.", 26, 0xFF173B32.toInt(), true))
+        content.addView(label("INDIAN RAILWAYS • LIVE JOURNEY", 10, 0xFF71827C.toInt(), true))
+        content.addView(space(18))
+        val hero = card()
+        hero.setBackgroundColor(0xFFE8F2ED.toInt())
+        hero.addView(label("●  A LITTLE CLARITY. EVERY JOURNEY.", 10, 0xFF16836D.toInt(), true))
+        hero.addView(space(10))
+        hero.addView(label("Live train status.", 28, 0xFF173B32.toInt(), true))
+        hero.addView(space(7))
+        hero.addView(label("Your train. Its journey. All in one place.\nStay a step ahead, from departure to arrival.", 13, 0xFF526B61.toInt()))
+        hero.addView(space(10))
+        hero.addView(label("✓  Made for Indian Railways journeys", 10, 0xFF16836D.toInt(), true))
+        content.addView(hero)
+        content.addView(space(18))
 
         val speedCard = card()
         speedCard.addView(label("GPS SPEEDOMETER", 12, 0xFF627D98.toInt(), true))
@@ -80,10 +91,10 @@ class MainActivity : ComponentActivity(), LocationListener {
         content.addView(space(16))
 
         val tracker = card()
-        tracker.addView(label("TRAIN RUNNING STATUS", 16, 0xFF102A43.toInt(), true))
+        tracker.addView(label("FIND YOUR TRAIN", 16, 0xFF173B32.toInt(), true))
         tracker.addView(space(8))
         trainNumber = EditText(this).apply {
-            hint = "Enter 5-digit train number"
+            hint = "Enter train number (e.g. 12951)"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             textSize = 16f
             setSingleLine(true)
@@ -93,7 +104,7 @@ class MainActivity : ComponentActivity(), LocationListener {
         tracker.addView(trainNumber, LinearLayout.LayoutParams(-1, dp(52)))
         tracker.addView(space(10))
         checkButton = Button(this).apply {
-            text = "CHECK LIVE STATUS"
+            text = "CHECK LIVE STATUS  →"
             isAllCaps = false
             setOnClickListener { fetchTrainStatus() }
         }
@@ -117,10 +128,12 @@ class MainActivity : ComponentActivity(), LocationListener {
         return page
     }
 
+    private fun bgCard() = android.graphics.drawable.GradientDrawable().apply { setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0xFFE5EBE8.toInt()) }
+
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(16), dp(16), dp(16), dp(16))
-        setBackgroundColor(0xFFFFFFFF.toInt())
+        setBackground(bgCard())
         elevation = dp(2).toFloat()
     }
 
