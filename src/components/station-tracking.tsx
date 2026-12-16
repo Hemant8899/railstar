@@ -18,24 +18,25 @@ export function StationTracking({ train }: { train: Train }) {
   const departure = train.stations[from];
   const arrival = train.stations[to];
   const rows = [
-    ["Departed station", tracking.departed],
-    [
-      train.live?.locationStatus === "at-station"
+    { label: "Departed station", station: tracking.departed, fallback: train.live?.previousStation },
+    {
+      label: train.live?.locationStatus === "at-station"
         ? "At station · last reported"
         : "Crossing / near · last reported",
-      tracking.crossing,
-    ],
-    ["Next arriving halt", tracking.arriving],
-  ] as const;
+      station: tracking.crossing,
+      fallback: train.live?.currentStation,
+    },
+    { label: "Next arriving halt", station: tracking.arriving, fallback: train.live?.nextStation },
+  ];
   return (
     <section className="border-b px-6 py-5" aria-label="Departure crossing and arrival tracking">
       <h3 className="mb-4 text-xs font-bold">Departing · Crossing · Arriving</h3>
       <div className="grid gap-4 sm:grid-cols-3">
-        {rows.map(([label, station]) => (
+        {rows.map(({ label, station, fallback }) => (
           <div key={label} className="min-w-0">
             <p className="text-[10px] text-muted-foreground">{label}</p>
             <p className="mt-1 break-words text-xs font-bold">
-              {station ? `${station.name} · ${station.code}` : "Not reported"}
+              {station ? `${station.name} · ${station.code}` : fallback || "Not reported"}
             </p>
             {station && (
               <StationTime
