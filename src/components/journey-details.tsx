@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Train } from "@/lib/train-data";
+import type { Train, Station } from "@/lib/train-data";
 import {
   Select,
   SelectContent,
@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StationTime } from "./station-time";
+import { CheckCircle2, Circle, TrainFront } from "lucide-react";
 
 export function JourneyDetails({ train }: { train: Train }) {
   const live = train.live;
@@ -55,9 +56,66 @@ export function JourneyDetails({ train }: { train: Train }) {
   );
 }
 
+function stationState(train: Train, station: Station, index: number) {
+  if (train.live?.isLive && train.current >= 0) {
+    if (index < train.current) return "Crossed";
+    if (index === train.current) return "Running";
+    return "Upcoming";
+  }
+  const name = station.name.trim().toLowerCase();
+  const code = station.code.trim().toUpperCase();
+  if (name && name === train.live?.currentStation?.trim().toLowerCase()) return "Running";
+  if (name && name === train.live?.previousStation?.trim().toLowerCase()) return "Crossed";
+  if (name && name === train.live?.nextStation?.trim().toLowerCase()) return "Upcoming";
+  if (code && code === train.live?.nextStationCode?.trim().toUpperCase()) return "Upcoming";
+  return "Scheduled";
+}
+
+function StateIcon({ state }: { state: string }) {
+  if (state === "Crossed") return <CheckCircle2 size={15} className="shrink-0 text-emerald-600" aria-label="Crossed" />;
+  if (state === "Running") return <TrainFront size={15} className="shrink-0 text-primary" aria-label="Running" />;
+  return <Circle size={15} className="shrink-0 text-muted-foreground" aria-label={state} />;
+}
+
 export function StationArrivals({ train }: { train: Train }) {
   const [code, setCode] = useState("all");
   const stations = train.stations.filter((station) => code === "all" || station.code === code);
+  const liveFallback = [
+    { name: train.live?.previousStation, state: "Crossed" },
+    { name: train.live?.currentStation, state: "Running" },
+    { name: train.live?.nextStation, state: "Upcoming" },
+  ].filter((item, index, all): item is { name: string; state: string } =>
+    Boolean(item.name) && all.findIndex((other) => other.name?.toLowerCase() === item.name?.toLowerCase()) === index
+  );
+
+  if (train.stations.length === 0) {
+    return (
+      <div className="p-6">
+        <h3 className="mb-4 text-sm font-bold">Live station board</h3>
+        {liveFallback.length > 0 ? (
+          <ol className="divide-y">
+            {liveFallback.map((item) => (
+              <li key={item.name} className="flex items-center gap-3 py-4">
+                <StateIcon state={item.state} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold">{item.name}</p>
+                  <p className="text-[11px] text-muted-foreground">{item.state}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Route stations are not available from RailEngine for this train yet.
+          </p>
+        )}
+        <p className="mt-3 text-[10px] text-muted-foreground">
+          Showing live-reported stations only. Full timetable appears when route data is available.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6">
       <Select value={code} onValueChange={setCode}>
@@ -74,35 +132,39 @@ export function StationArrivals({ train }: { train: Train }) {
         </SelectContent>
       </Select>
       <div className="mt-5 divide-y">
-        {stations.map((station) => (
-          <div key={station.code} className="py-4">
-            <h3 className="text-xs font-bold">
-              {station.name}{" "}
-              <span className="font-normal text-muted-foreground">{station.code}</span>
-            </h3>
-            <div className="mt-3 grid grid-cols-3 gap-3">
-              <div>
-                <p className="mb-1 text-[10px] text-muted-foreground">Arrival</p>
-                <StationTime station={station} kind="arrival" live={train.live?.isLive === true} />
+        {stations.map((station) => {
+          const index = train.stations.indexOf(station);
+          const state = stationState(train, station, index);
+          return (
+            <div key={`${station.code}:${index}`} className="py-4">
+              <div className="flex items-center gap-2">
+                <StateIcon state={state} />
+                <h3 className="text-xs font-bold">
+                  {station.name}{" "}
+                  <span className="font-normal text-muted-foreground">{station.code}</span>
+                </h3>
+                <span className="ml-auto text-[10px] text-muted-foreground">{state}</span>
               </div>
-              <div>
-                <p className="mb-1 text-[10px] text-muted-foreground">Departure</p>
-                <StationTime
-                  station={station}
-                  kind="departure"
-                  live={train.live?.isLive === true}
-                />
-              </div>
-              <div>
-                <p className="mb-1 text-[10px] text-muted-foreground">Platform</p>
-                <p className="text-xs font-semibold">
-                  {station.platform === "—" ? "Unavailable" : station.platform}
-                </p>
-                <p className="mt-1 text-[10px] text-muted-foreground">{station.distance} km</p>
+              <div className="mt-3 grid grid-cols-3 gap-3">
+                <div>
+                  <p className="mb-1 text-[10px] text-muted-foreground">Arrival</p>
+                  <StationTime station={station} kind="arrival" live={train.live?.isLive === true} />
+                </div>
+                <div>
+                  <p className="mb-1 text-[10px] text-muted-foreground">Departure</p>
+                  <StationTime station={station} kind="departure" live={train.live?.isLive === true} />
+                </div>
+                <div>
+                  <p className="mb-1 text-[10px] text-muted-foreground">Platform</p>
+                  <p className="text-xs font-semibold">
+                    {station.platform === "—" ? "Unavailable" : station.platform}
+                  </p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">{station.distance} km</p>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
