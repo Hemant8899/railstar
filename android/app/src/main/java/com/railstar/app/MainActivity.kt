@@ -6,6 +6,8 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -13,17 +15,21 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Native Railstar Android app. No WebView and no website redirect.
- * Provider API credentials must stay on a trusted server, never inside this APK.
+ * RailEngine credentials remain on the server; this app calls Railstar's secure proxy.
  */
 class MainActivity : ComponentActivity(), LocationListener {
     private lateinit var locationManager: LocationManager
@@ -31,7 +37,10 @@ class MainActivity : ComponentActivity(), LocationListener {
     private lateinit var gpsState: TextView
     private lateinit var trainNumber: EditText
     private lateinit var trainResult: TextView
+    private lateinit var checkButton: Button
     private val locationRequest = 4102
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val apiBase = "https://railtracktrain.vercel.app/api/native/train/"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,25 +87,26 @@ class MainActivity : ComponentActivity(), LocationListener {
         }
         tracker.addView(trainNumber, LinearLayout.LayoutParams(-1, dp(52)))
         tracker.addView(space(10))
-        tracker.addView(Button(this).apply {
-            text = "CHECK TRAIN"
+        checkButton = Button(this).apply {
+            text = "CHECK LIVE STATUS"
             isAllCaps = false
-            setOnClickListener { showTrainConnectionState() }
-        }, LinearLayout.LayoutParams(-1, dp(48)))
-        trainResult = label("Secure live train API connection is the next integration step. This app does not open a website.", 12, 0xFF627D98.toInt())
-        tracker.addView(space(8))
+            setOnClickListener { fetchTrainStatus() }
+        }
+        tracker.addView(checkButton, LinearLayout.LayoutParams(-1, dp(48)))
+        trainResult = label("Enter a train number to see live running status, current station and route.", 13, 0xFF486581.toInt())
+        trainResult.setPadding(0, dp(10), 0, 0)
         tracker.addView(trainResult)
         content.addView(tracker)
         content.addView(space(16))
 
         val features = card()
         features.addView(label("YOUR RAILSTAR", 16, 0xFF102A43.toInt(), true))
-        listOf("Native Android dashboard", "GPS speedometer", "Train search screen", "Station timetable and saved trains — next integration step").forEach {
+        listOf("Independent native Android app", "GPS speedometer", "Live train running status", "Station-by-station route when supplied by RailEngine").forEach {
             features.addView(label("●  $it", 13, 0xFF486581.toInt()).apply { setPadding(0, dp(7), 0, dp(7)) })
         }
         content.addView(features)
         content.addView(space(18))
-        content.addView(label("Railstar • Independent Android app", 11, 0xFF829AB1.toInt()))
+        content.addView(label("Live data by RailEngine • Railstar secure API", 11, 0xFF829AB1.toInt()))
         scroll.addView(content)
         page.addView(scroll)
         return page
@@ -122,14 +132,90 @@ class MainActivity : ComponentActivity(), LocationListener {
         layoutParams = LinearLayout.LayoutParams(1, dp(height))
     }
 
-    private fun showTrainConnectionState() {
+    private fun journeyDateIndia(): String {
+        val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        format.timeZone = TimeZone.getTimeZone("Asia/Kolkata")
+        return format.format(Date())
+    }
+
+    private fun fetchTrainStatus() {
         val number = trainNumber.text.toString().trim()
         if (!number.matches(Regex("\\d{5}"))) {
             trainNumber.error = "Enter a valid 5-digit train number"
             return
         }
-        trainResult.text = "Train $number selected. Secure live RailEngine connection is not yet enabled in this native build."
-        Toast.makeText(this, "Native train screen ready; live API integration is pending.", Toast.LENGTH_LONG).show()
+        checkButton.isEnabled = false
+        checkButton.text = "CHECKING…"
+        trainResult.text = "Connecting securely to Railstar live train service…"
+        val date = journeyDateIndia()
+        Thread {
+            val display: String
+            try {
+                val encodedNumber = URLEncoder.encode(number, "UTF-8")
+                val encodedDate = URLEncoder.encode(date, "UTF-8")
+                val connection = (URL("$apiBase$encodedNumber?date=$encodedDate").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 15000
+                    readTimeout = 25000
+                    setRequestProperty("Accept", "application/json")
+                }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val body = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+                connection.disconnect()
+                val root = JSONObject(body)
+                val train = root.optJSONObject("train")
+                if (code !in 200..299 || train == null) {
+                    display = root.optString("error").ifBlank { "Live train status is unavailable (HTTP $code)." }
+                } else {
+                    val live = train.optJSONObject("live") ?: JSONObject()
+                    val stations = train.optJSONArray("stations")
+                    val currentIndex = train.optInt("current", -1)
+                    val status = live.optString("statusText", "Status unavailable")
+                    val freshness = live.optString("freshness", "UNKNOWN")
+                    val updated = live.optString("updatedAt", "")
+                    val lines = mutableListOf<String>()
+                    lines.add("${train.optString("number", number)} • ${train.optString("name", "Train")}")
+                    lines.add(status + if (freshness.isNotBlank()) " • $freshness" else "")
+                    lines.add("${train.optString("from", "Origin")}  →  ${train.optString("to", "Destination")}")
+                    val previous = live.optString("previousStation", "")
+                    val current = live.optString("currentStation", "")
+                    val next = live.optString("nextStation", "")
+                    if (previous.isNotBlank()) lines.add("Departed: $previous")
+                    if (current.isNotBlank()) lines.add("Current / crossing: $current")
+                    if (next.isNotBlank()) lines.add("Next: $next")
+                    lines.add("Delay: ${train.optInt("delay", 0)} min")
+                    if (updated.isNotBlank()) lines.add("Updated: $updated")
+                    if (stations != null && stations.length() > 0) {
+                        lines.add("")
+                        lines.add("ROUTE")
+                        for (i in 0 until minOf(stations.length(), 18)) {
+                            val stop = stations.optJSONObject(i) ?: continue
+                            val marker = when {
+                                i < currentIndex -> "✓"
+                                i == currentIndex -> "●"
+                                else -> "○"
+                            }
+                            val stationName = stop.optString("name", "Station")
+                            val stationCode = stop.optString("code", "")
+                            val arrival = stop.optString("arrival", "—")
+                            val departure = stop.optString("departure", "—")
+                            lines.add("$marker $stationName ${if (stationCode.isNotBlank()) "($stationCode)" else ""}")
+                            lines.add("   Arr $arrival  •  Dep $departure")
+                        }
+                        if (stations.length() > 18) lines.add("…and ${stations.length() - 18} more stops")
+                    }
+                    display = lines.joinToString("\\n")
+                }
+            } catch (error: Exception) {
+                display = "Connection failed: ${error.message ?: "Please check your internet connection."}"
+            }
+            mainHandler.post {
+                trainResult.text = display
+                checkButton.isEnabled = true
+                checkButton.text = "CHECK LIVE STATUS"
+            }
+        }.start()
     }
 
     private fun requestGps() {
