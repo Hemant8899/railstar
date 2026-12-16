@@ -48,6 +48,12 @@ function journeyDay(value: unknown, startDate: string): number | undefined {
     : undefined;
 }
 function mapError(code: string, message?: string): { message: string; status: number } {
+  if (code === "INVALID_REQUEST" && /api.?key|x-api-key/i.test(message ?? "")) {
+    return {
+      message: "RailEngine API key is missing or invalid. Add a valid RAILENGINE_API_KEY in Vercel Environment Variables.",
+      status: 401,
+    };
+  }
   const errors: Record<string, { message: string; status: number }> = {
     INVALID_REQUEST: { message: "Invalid train number or journey date.", status: 400 },
     TRAIN_NOT_FOUND: { message: "Train not found for the selected journey date.", status: 404 },
