@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
     let validate: (data: unknown) => unknown = (data) => data;
