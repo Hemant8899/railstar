@@ -34,6 +34,16 @@ export type Train = {
     trackingMode: string;
     distanceCovered: number;
     exceptions: string[];
+    previousStation?: string;
+    nextStation?: string;
+    nextStationCode?: string;
+    eta?: string;
+    speedKmph?: number;
+    freshness?: string;
+    confidence?: string;
+    latitude?: number;
+    longitude?: number;
+    progressPercent?: number;
   };
 };
 export const trains: Train[] = [
