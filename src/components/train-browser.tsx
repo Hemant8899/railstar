@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { searchRailTrains } from "@/lib/railradar-catalog.functions";
+import { searchRailTrains } from "@/lib/railstar-catalog.functions";
 import type { SearchTrain } from "@/lib/train-search";
 import { Button } from "@/components/ui/button";
 import {

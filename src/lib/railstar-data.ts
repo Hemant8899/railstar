@@ -16,7 +16,7 @@ const stopSchema = z.object({
   platform: z.union([z.string(), z.number()]).optional(),
   provenance: z.string().optional(),
 });
-export const railRadarSchema = z.object({
+export const railstarSchema = z.object({
   trainNumber: z.string(),
   trainName: z.string(),
   startDate: z.string(),
@@ -59,7 +59,7 @@ export function istTime(value: string | undefined): string {
     hourCycle: "h23",
   }).format(date);
 }
-export function mapRailRadar(input: z.infer<typeof railRadarSchema>): Train {
+export function mapRailstar(input: z.infer<typeof railstarSchema>): Train {
   const location = input.currentLocation;
   const currentIndex =
     location?.sequence === undefined

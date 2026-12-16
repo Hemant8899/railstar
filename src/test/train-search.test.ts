@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { journeyStartDate, trackingStations, trainNumberSchema } from "@/lib/train-search";
-import { mapRailRadar, railRadarSchema } from "@/lib/railradar-data";
-const train = mapRailRadar(
-  railRadarSchema.parse({
+import { mapRailstar, railstarSchema } from "@/lib/railstar-data";
+const train = mapRailstar(
+  railstarSchema.parse({
     trainNumber: "12919",
     trainName: "Malwa Express",
     startDate: "2026-12-11",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { istTime, mapRailRadar, railRadarSchema } from '@/lib/railradar-data';
+import { istTime, mapRailstar, railstarSchema } from '@/lib/railstar-data';
 
 const fixture = {
   trainNumber: '12951', trainName: 'Rajdhani Express', startDate: '2026-12-07', status: 'running', isLive: true,
@@ -11,17 +11,17 @@ const fixture = {
     { sequence: 120, stationCode: 'RTM', stationName: 'Ratlam Jn', scheduledArrival: '2026-12-08T00:25:00+05:30', actualArrival: '2026-12-08T00:38:00+05:30', provenance: 'predicted', arrivalDay: 2, distance: 654 },
   ],
 };
-describe('RailRadar journey mapping', () => {
-  it('maps provider sequences to halt indexes', () => { expect(mapRailRadar(railRadarSchema.parse(fixture)).current).toBe(1); });
+describe('Railstar journey mapping', () => {
+  it('maps provider sequences to halt indexes', () => { expect(mapRailstar(railstarSchema.parse(fixture)).current).toBe(1); });
   it('preserves observed and predicted arrival times separately', () => {
-    const train = mapRailRadar(railRadarSchema.parse(fixture));
+    const train = mapRailstar(railstarSchema.parse(fixture));
     expect(train.stations[1]?.arrival).toBe('21:06');
     expect(train.stations[1]?.actualArrival).toBe('21:17');
     expect(train.stations[1]?.provenance).toBe('observed');
     expect(train.stations[2]?.provenance).toBe('predicted');
     expect(train.stations[2]?.arrivalDay).toBe(2);
   });
-  it('does not label timetable-only responses as live', () => { expect(mapRailRadar(railRadarSchema.parse({ ...fixture, isLive: false })).live?.isLive).toBe(false); });
-  it('keeps cancelled run status', () => { expect(mapRailRadar(railRadarSchema.parse({ ...fixture, status: 'cancelled' })).live?.statusText).toBe('Cancelled'); });
+  it('does not label timetable-only responses as live', () => { expect(mapRailstar(railstarSchema.parse({ ...fixture, isLive: false })).live?.isLive).toBe(false); });
+  it('keeps cancelled run status', () => { expect(mapRailstar(railstarSchema.parse({ ...fixture, status: 'cancelled' })).live?.statusText).toBe('Cancelled'); });
   it('converts UTC timestamps to IST', () => { expect(istTime('2026-12-07T15:47:00Z')).toBe('21:17'); });
 });

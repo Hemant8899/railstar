@@ -13,8 +13,8 @@ vi.mock("@tanstack/react-start", () => ({
     return builder;
   },
 }));
-import { getLiveTrain } from "@/lib/railradar.functions";
-import { searchRailTrains } from "@/lib/railradar-catalog.functions";
+import { getLiveTrain } from "@/lib/railstar.functions";
+import { searchRailTrains } from "@/lib/railstar-catalog.functions";
 
 describe("RailEngine server functions", () => {
   beforeEach(() => {

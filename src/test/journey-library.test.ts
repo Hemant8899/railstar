@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { addRecent, journeyReference, readJourneys, stationTime } from "@/lib/journey-library";
 import { trains } from "@/lib/train-data";
-import { mapRailRadar, railRadarSchema } from "@/lib/railradar-data";
+import { mapRailstar, railstarSchema } from "@/lib/railstar-data";
 
-const realJourney = mapRailRadar(
-  railRadarSchema.parse({
+const realJourney = mapRailstar(
+  railstarSchema.parse({
     trainNumber: "12951",
     trainName: "Rajdhani",
     startDate: "2026-12-09",
