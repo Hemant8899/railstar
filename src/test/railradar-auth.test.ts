@@ -7,8 +7,10 @@ vi.mock("@tanstack/react-start", () => ({
         validate = validator;
         return builder;
       },
-      handler: (handler: (args: { data: unknown }) => unknown) =>
-        async ({ data }: { data: unknown }) => handler({ data: validate(data) }),
+      handler:
+        (handler: (args: { data: unknown }) => unknown) =>
+        async ({ data }: { data: unknown }) =>
+          handler({ data: validate(data) }),
     };
     return builder;
   },
