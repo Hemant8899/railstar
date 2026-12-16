@@ -50,7 +50,7 @@ function journeyDay(value: unknown, startDate: string): number | undefined {
 function mapError(code: string, message?: string): { message: string; status: number } {
   if (code === "INVALID_REQUEST" && /api.?key|x-api-key/i.test(message ?? "")) {
     return {
-      message: "RailEngine API key is missing or invalid. Add a valid RAILENGINE_API_KEY in Vercel Environment Variables.",
+      message: "RailEngine API key is missing or invalid. Add RAILENGINE_API_KEY in Lovable Cloud Secrets.",
       status: 401,
     };
   }
@@ -59,7 +59,7 @@ function mapError(code: string, message?: string): { message: string; status: nu
     TRAIN_NOT_FOUND: { message: "Train not found for the selected journey date.", status: 404 },
     NOT_FOUND: { message: "Train not found for the selected journey date.", status: 404 },
     RATE_LIMITED: { message: "RailEngine request limit reached. Try again later.", status: 429 },
-    UNAUTHORIZED: { message: "RailEngine API key is invalid. Check RAILENGINE_API_KEY in Vercel.", status: 401 },
+    UNAUTHORIZED: { message: "RailEngine API key is invalid. Check RAILENGINE_API_KEY in Lovable Cloud Secrets.", status: 401 },
     FORBIDDEN: { message: "RailEngine API access is not allowed.", status: 403 },
     PROVIDER_UNAVAILABLE: { message: "RailEngine data provider is temporarily unavailable.", status: 503 },
   };
@@ -82,7 +82,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<LiveResult> => {
     const apiKey = process.env["RAILENGINE_API_KEY"] ?? process.env["RAIL_ENGINE_API_KEY"];
     if (!apiKey) {
-      return { train: null, error: "RailEngine API key is missing. Add RAILENGINE_API_KEY in Vercel Environment Variables.", status: 503, code: "API_KEY_MISSING" };
+      return { train: null, error: "RailEngine API key is missing. Add RAILENGINE_API_KEY in Lovable Cloud Secrets.", status: 503, code: "API_KEY_MISSING" };
     }
     try {
       const number = encodeURIComponent(data.number);
