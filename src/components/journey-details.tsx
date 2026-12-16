@@ -25,6 +25,13 @@ export function JourneyDetails({ train }: { train: Train }) {
     ["Tracking", live.isLive ? live.trackingMode : "Timetable only"],
     ["Reported delay", live.isLive ? `${train.delay} min` : "Unavailable"],
     ["Distance covered", live.isLive ? `${live.distanceCovered} km` : "Unavailable"],
+    ["Previous station", live.previousStation || "Unavailable"],
+    ["Next station", live.nextStation || "Unavailable"],
+    ["Next station ETA", live.eta ? new Date(live.eta).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "Unavailable"],
+    ["Observed speed", live.speedKmph != null && Number.isFinite(live.speedKmph) ? `${Math.round(live.speedKmph)} km/h` : "Unavailable"],
+    ["Data freshness", live.freshness || "Unknown"],
+    ["Data confidence", live.confidence || "Unknown"],
+    ["Route progress", live.progressPercent != null && Number.isFinite(live.progressPercent) ? `${live.progressPercent}%` : "Unavailable"],
     [
       "Last update (IST)",
       live.updatedAt
