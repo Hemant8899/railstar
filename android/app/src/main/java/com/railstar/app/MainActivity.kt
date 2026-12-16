@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
@@ -40,6 +41,10 @@ class MainActivity : ComponentActivity(), LocationListener {
     private lateinit var checkButton: Button
     private val locationRequest = 4102
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val locationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        if (grants.values.any { it }) startGps()
+        else gpsState.text = "Location permission denied • Speedometer unavailable"
+    }
     private val apiBase = "https://railtracktrain.vercel.app/api/native/train/"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -149,7 +154,7 @@ class MainActivity : ComponentActivity(), LocationListener {
         trainResult.text = "Connecting securely to Railstar live train service…"
         val date = journeyDateIndia()
         Thread {
-            val display: String
+            var display = "Unable to load train status. Please try again."
             try {
                 val encodedNumber = URLEncoder.encode(number, "UTF-8")
                 val encodedDate = URLEncoder.encode(date, "UTF-8")
@@ -222,7 +227,7 @@ class MainActivity : ComponentActivity(), LocationListener {
         val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
         val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
         if (fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), locationRequest)
+            locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         } else startGps()
     }
 
@@ -242,14 +247,6 @@ class MainActivity : ComponentActivity(), LocationListener {
         val kmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
         speedValue.text = String.format(Locale.getDefault(), "%.0f", kmh)
         gpsState.text = "GPS updated • " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == locationRequest) {
-            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) startGps()
-            else gpsState.text = "Location permission denied • Speedometer unavailable"
-        }
     }
 
     override fun onResume() {
