@@ -33,7 +33,7 @@ use the editor.
 - Derive sitemap URLs from required route-level staticData.sitemap decisions and omit lastmod without page-specific content timestamps, so public route changes stay discoverable without misleading freshness.
 - Keep train records and time calculations in a browser-safe data module so search and journey views share one model.
 - Until a provider is connected, label all train results as sample data and never present a simulated refresh as a live update.
-- Public train searches use validated server functions and the linked RailRadar gateway; the owner explicitly requested no sign-in, and provider limits still apply.
+- Public train searches use validated server functions and the linked Railstar gateway; the owner explicitly requested no sign-in, and provider limits still apply.
 - Store public favourites and recent journeys in browser-local storage; no visitor account is required.
 - Use provider lookup results for named trains and local lists, and request non-halt route stations for crossing views; never invent division membership or live positions.
-- Preserve RailRadar's observed/predicted provenance and isLive flag in journey views so schedule-only data and estimated times cannot masquerade as live observations.
+- Preserve Railstar's observed/predicted provenance and isLive flag in journey views so schedule-only data and estimated times cannot masquerade as live observations.
