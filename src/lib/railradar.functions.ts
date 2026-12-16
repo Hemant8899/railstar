@@ -150,14 +150,21 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       const previous = record(liveData.previousStation);
       const next = record(liveData.nextStation);
       const freshness = record(liveData.freshness);
+      // RailEngine documents freshness as LIVE/RECENT/STALE (string); tolerate
+      // the object form too, but never treat an unknown value as live.
+      const freshnessValue = text(liveData.freshness, text(freshness.state)).toUpperCase();
       const delay = record(liveData.delay);
       const progress = record(liveData.routeProgress);
       const currentCode = text(current.code);
-      const currentIndex = stations.findIndex((station) => station.code === currentCode);
-      const completedStops = num(progress.completedStops);
-      const resolvedIndex = currentIndex >= 0 ? currentIndex : Math.max(0, Math.min(completedStops - 1, stations.length - 1));
+      const currentIndex = stations.findIndex((station) => station.code.toUpperCase() === currentCode.toUpperCase());
+      const completedStops = num(progress.completedStops, 0);
+      const fallbackIndex = stations.length > 0 && completedStops > 0
+        ? Math.min(completedStops - 1, stations.length - 1)
+        : -1;
+      const resolvedIndex = currentIndex >= 0 ? currentIndex : fallbackIndex;
       const state = text(liveData.status ?? liveData.state, "UNKNOWN").toUpperCase();
-      const freshnessState = text(freshness.state, envelope.status === "STALE_DATA" ? "STALE" : "UNKNOWN").toUpperCase();
+      const freshnessState = freshnessValue || (envelope.status === "STALE_DATA" ? "STALE" : "UNKNOWN");
+      const locationStatus = text(current.status ?? current.state, "unknown").toLowerCase();
       const exceptions = Array.isArray(liveData.exceptions)
         ? liveData.exceptions.map((item) => typeof item === "string" ? item : text(record(item).message, JSON.stringify(item)))
         : [];
@@ -180,9 +187,9 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         current: resolvedIndex,
         delay: num(delay.minutes, num(liveData.delayMinutes)),
         live: {
-          locationStatus: state.toLowerCase(),
-          isLive: state === "RUNNING" && freshnessState !== "STALE",
-          updatedAt: text(freshness.updatedAt, text(freshness.observedAt, text(envelope.meta?.generatedAt))),
+          locationStatus,
+          isLive: state === "RUNNING" && (freshnessState === "LIVE" || freshnessState === "RECENT"),
+          updatedAt: text(freshness.updatedAt, text(freshness.observedAt, text(liveData.observedAt, text(envelope.meta?.generatedAt)))),
           startDate: text(liveData.journeyDate, data.date),
           status: state.toLowerCase(),
           statusText: state === "RUNNING" ? "Running" : state === "COMPLETED" ? "Journey completed" : state === "NOT_STARTED" ? "Not started" : state === "CANCELLED" ? "Cancelled" : state,
