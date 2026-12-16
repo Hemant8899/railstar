@@ -160,7 +160,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         current: resolvedIndex,
         delay: num(delay.minutes, num(liveData.delayMinutes)),
         live: {
-          locationStatus: currentCode ? "at-station" : state.toLowerCase(),
+          locationStatus: state.toLowerCase(),
           isLive: state === "RUNNING" && freshnessState !== "STALE",
           updatedAt: text(freshness.updatedAt, text(freshness.observedAt, text(envelope.meta?.generatedAt))),
           startDate: text(liveData.journeyDate, data.date),
