@@ -330,9 +330,11 @@ function Index() {
             >
               <Info size={11} />
               {selected?.live
-                ? selected.live.isLive
-                  ? "Live updates · RailEngine"
-                  : "Schedule only · RailEngine"
+                ? selected.live.freshness === "STALE"
+                  ? "Stale last-known data · RailEngine"
+                  : selected.live.isLive
+                    ? "Live updates · RailEngine"
+                    : "Schedule only · RailEngine"
                 : "RailEngine · No journey loaded"}
             </span>
           </div>
@@ -403,7 +405,7 @@ function Index() {
                         <p className="mt-1 text-[10px] font-medium text-muted-foreground">
                           {selected.live
                             ? selected.live.updatedAt
-                              ? `Updated ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.isLive ? "RailEngine tracking" : "Timetable only"}`
+                              ? `Updated ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.freshness === "STALE" ? "stale observation" : selected.live.isLive ? "RailEngine tracking" : "Timetable only"}`
                               : "RailEngine · Update time unavailable"
                             : "Update unavailable"}
                         </p>
@@ -424,10 +426,11 @@ function Index() {
                     </span>
                   </div>
 
-                  {selected.live && !selected.live.isLive && (
+                  {selected.live && (!selected.live.isLive || selected.live.freshness === "STALE") && (
                     <p className="bg-warning-soft px-6 py-3 text-[11px] text-warning">
-                      Live tracking is unavailable for this run. Times below are timetable
-                      information, not confirmed train movements.
+                      {selected.live.freshness === "STALE"
+                        ? "The latest RailEngine observation is stale. Treat the last reported position and times as old data until a fresh update arrives."
+                        : "Live tracking is unavailable for this run. Times below are timetable information, not confirmed train movements."}
                     </p>
                   )}
 
