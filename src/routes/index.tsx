@@ -8,6 +8,7 @@ import {
   Bookmark,
   CalendarDays,
   ChevronRight,
+  Download,
   Clock3,
   Info,
   MapPin,
@@ -198,7 +199,17 @@ function Index() {
             </Button>
           </nav>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-3">
+            <a
+              href="https://github.com/Hemant8899/railtracktrain/actions/runs/49873976707"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-[11px] font-bold text-primary-foreground hover:opacity-90"
+              aria-label="Download Railstar Android APK"
+            >
+              <Download size={14} />
+              Download App
+            </a>
             <Button
               variant="ghost"
               className="h-auto p-0 text-[10px]"
