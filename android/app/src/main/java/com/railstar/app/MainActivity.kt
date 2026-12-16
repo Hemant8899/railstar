@@ -210,7 +210,7 @@ class MainActivity : ComponentActivity(), LocationListener {
                         }
                         if (stations.length() > 18) lines.add("…and ${stations.length() - 18} more stops")
                     }
-                    display = lines.joinToString("\\n")
+                    display = lines.joinToString("\n")
                 }
             } catch (error: Exception) {
                 display = "Connection failed: ${error.message ?: "Please check your internet connection."}"
