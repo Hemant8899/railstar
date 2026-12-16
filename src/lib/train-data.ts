@@ -20,6 +20,10 @@ export type Train = {
   from: string;
   to: string;
   duration: string;
+  scheduledDeparture?: string;
+  scheduledArrival?: string;
+  travelClasses?: string[];
+  runningDays?: string[];
   distance: number;
   stations: Station[];
   current: number;
