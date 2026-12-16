@@ -39,6 +39,7 @@ export type Train = {
     distanceCovered: number;
     exceptions: string[];
     previousStation?: string;
+    currentStation?: string;
     nextStation?: string;
     nextStationCode?: string;
     eta?: string;
