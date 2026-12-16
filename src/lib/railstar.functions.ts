@@ -198,6 +198,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           distanceCovered: num(stations[resolvedIndex]?.distance),
           exceptions,
           previousStation: text(previous.name ?? previous.code),
+          currentStation: text(current.name ?? current.code),
           nextStation: text(next.name ?? next.code),
           nextStationCode: text(next.code),
           eta: text(eta.value),
