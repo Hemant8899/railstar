@@ -100,6 +100,16 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         console.warn("RailEngine route request unavailable; live status will be shown without route:", routeError);
       }
 
+      let scheduleData: JsonRecord = {};
+      try {
+        const scheduleResult = await railRequest(`/v1/train/${number}/schedule?date=${date}`, apiKey);
+        if (scheduleResult.response.ok && scheduleResult.body.status === "SUCCESS") {
+          scheduleData = record(scheduleResult.body.data);
+        }
+      } catch (scheduleError) {
+        console.warn("RailEngine schedule request unavailable; continuing with route data:", scheduleError);
+      }
+
       const route = record(liveData.route);
       const stopsRaw = Array.isArray(routeData.stops) ? routeData.stops : Array.isArray(route.stops) ? route.stops : [];
       const stations: Station[] = stopsRaw.map((item) => {
@@ -154,7 +164,11 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         category: "Indian Railways",
         from: text(origin.name ?? origin.code, stations[0]?.name ?? ""),
         to: text(destination.name ?? destination.code, lastStation?.name ?? ""),
-        duration: text(record(routeData).travelTime, "Unavailable"),
+        duration: text(scheduleData.travelTime, text(routeData.travelTime, "Unavailable")),
+        scheduledDeparture: text(scheduleData.departureTime),
+        scheduledArrival: text(scheduleData.arrivalTime),
+        travelClasses: Array.isArray(scheduleData.classes) ? scheduleData.classes.map((item) => text(item)).filter(Boolean) : [],
+        runningDays: Array.isArray(scheduleData.runningDays) ? scheduleData.runningDays.map((item) => text(item)).filter(Boolean) : [],
         distance: num(lastStation?.distance),
         stations,
         current: resolvedIndex,
