@@ -1,4 +1,5 @@
 name: Build Railstar Native Android APK
+# Native APK build uses JDK 17 and matching Java/Kotlin targets.
 
 on:
   workflow_dispatch:
