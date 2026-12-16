@@ -212,9 +212,9 @@ export function TrainBrowser({
           Departure date at your station: {date} · IST
         </p>
       )}
-      {mode === "local" && (
+      {(mode === "local" || mode === "between") && (
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Local and between-station search are not currently supported by the RailEngine API. Use train name or number search.
+          This search mode is not connected to RailEngine yet. Train-name search and station lookup are available; use the train number field above for live tracking.
         </p>
       )}
       {error && (
