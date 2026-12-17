@@ -27,6 +27,10 @@ export function StationTracking({ train }: { train: Train }) {
         .filter((name, index, all) => all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index)
         .map((name) => ({ name }));
 
+  const fallbackCurrentIndex = train.stations.length === 0
+    ? choices.findIndex((choice) => Boolean(train.live?.currentStation?.trim()) && choice.name.toLowerCase() === train.live!.currentStation!.trim().toLowerCase())
+    : -1;
+
   const [from, setFrom] = useState(0);
   const [to, setTo] = useState(Math.max(1, choices.length - 1));
   const safeFrom = Math.min(from, Math.max(0, choices.length - 2));
@@ -128,7 +132,9 @@ export function StationTracking({ train }: { train: Train }) {
           <span className="text-[10px] text-muted-foreground">
             {train.current >= 0 && train.current < train.stations.length
               ? `Current: ${train.stations[train.current]?.name ?? "Not reported"}`
-              : "Position not reported"}
+              : fallbackCurrentIndex >= 0
+                ? `Last reported near: ${choices[fallbackCurrentIndex].name}`
+                : "Position not reported"}
           </span>
         </div>
         {train.stations.length > 0 ? (
@@ -155,6 +161,37 @@ export function StationTracking({ train }: { train: Train }) {
                     <span className="block truncate">{station.name}{station.code ? ` · ${station.code}` : ""}</span>
                     <span className="text-[10px] font-normal text-muted-foreground">
                       {isCurrent ? "Train here / last reported" : hasPassed ? "Crossed" : station.isHalt === false ? "Passing station" : "Upcoming station"}
+                    </span>
+                  </span>
+                  {isCurrent && <span className="text-[10px] font-semibold text-primary">TRAIN</span>}
+                </li>
+              );
+            })}
+          </ol>
+        ) : choices.length > 0 ? (
+          <ol className="max-h-80 space-y-1 overflow-y-auto">
+            {choices.map((choice, index) => {
+              const isCurrent = index === fallbackCurrentIndex;
+              const isEarlierReported = fallbackCurrentIndex >= 0 && index < fallbackCurrentIndex;
+              return (
+                <li
+                  key={`fallback:${choice.name}:${index}`}
+                  className={`flex items-center gap-3 rounded-lg px-2 py-2 text-xs ${isCurrent ? "border border-primary/40 bg-primary/10 font-semibold" : isEarlierReported ? "text-muted-foreground" : ""}`}
+                  aria-current={isCurrent ? "location" : undefined}
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center">
+                    {isCurrent ? (
+                      <TrainFront size={19} className="text-primary" aria-label="Train last reported position" />
+                    ) : isEarlierReported ? (
+                      <Check size={15} className="text-emerald-600" aria-label="Earlier reported point" />
+                    ) : (
+                      <MapPin size={15} className="text-muted-foreground" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{choice.name}{choice.code ? ` · ${choice.code}` : ""}</span>
+                    <span className="text-[10px] font-normal text-muted-foreground">
+                      {isCurrent ? "Train last reported near here" : isEarlierReported ? "Earlier reported point" : "Route endpoint / next reported point"}
                     </span>
                   </span>
                   {isCurrent && <span className="text-[10px] font-semibold text-primary">TRAIN</span>}
