@@ -340,6 +340,15 @@ export const getLiveTrain = createServerFn({ method: "POST" })
             ? parsedSpeed * 1.609344
             : parsedSpeed
         : NaN;
+      const reportedDistance = num(firstValue(liveData.distanceCoveredKm, liveData.distance_covered_km, liveData.distanceCovered, liveData.distance_covered), NaN);
+      const confirmedStationDistance = num(stations[previousIndex]?.distance, num(stations[resolvedIndex]?.distance, NaN));
+      // A provider zero must not erase a confirmed passed-station distance.
+      // If neither source has a positive value, keep it unavailable rather than inventing 0 km.
+      const distanceCovered = Number.isFinite(reportedDistance) && reportedDistance > 0
+        ? reportedDistance
+        : Number.isFinite(confirmedStationDistance) && confirmedStationDistance > 0
+          ? confirmedStationDistance
+          : NaN;
       const train: Train = {
         number: text(liveData.trainNumber, data.number),
         name: text(liveData.trainName, "Unknown Train"),
@@ -363,7 +372,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           status: state.toLowerCase(),
           statusText: state === "RUNNING" ? "Running" : state === "COMPLETED" ? "Journey completed" : state === "NOT_STARTED" ? "Not started" : state === "CANCELLED" ? "Cancelled" : state,
           trackingMode: "RailEngine",
-          distanceCovered: num(liveData.distanceCoveredKm ?? liveData.distance_covered_km ?? liveData.distanceCovered ?? liveData.distance_covered, num(stations[resolvedIndex]?.distance)),
+          distanceCovered,
           exceptions,
           previousStation: text(previous.name ?? previous.code),
           currentStation: text(current.name ?? current.code),
