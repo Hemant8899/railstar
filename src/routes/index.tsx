@@ -224,9 +224,10 @@ function Index() {
             <Button
               variant="ghost"
               className="h-auto p-0 text-[10px]"
+              aria-label="Help & information"
               onClick={() => setDialog("help")}
             >
-              Help & information
+              <span className="hidden min-[420px]:inline">Help & information</span>
               <ArrowUpRight size={12} />
             </Button>
           </div>
