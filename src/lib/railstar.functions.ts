@@ -122,18 +122,23 @@ export const getLiveTrain = createServerFn({ method: "POST" })
 
       const route = record(liveData.route);
       const scheduleRoute = record(scheduleData.route);
+      const nestedRouteData = record(routeData.route);
+      const nestedScheduleRoute = record(scheduleData.route);
       const routeCandidates: unknown[][] = [
         routeData.stops, routeData.stations, routeData.route,
+        nestedRouteData.stops, nestedRouteData.stations,
         route.stops, route.stations,
         liveData.stops, liveData.stations,
         scheduleData.stops, scheduleData.stations,
         scheduleRoute.stops, scheduleRoute.stations,
+        nestedScheduleRoute.stops, nestedScheduleRoute.stations,
         scheduleData.route,
       ].filter((value): value is unknown[] => Array.isArray(value));
       const stopsRaw = routeCandidates.find((rows) => rows.length > 0) ?? [];
       const stations: Station[] = stopsRaw.map((item) => {
         const stop = record(item);
-        const station = record(stop.station ?? stop.location);
+        const stationValue = stop.station ?? stop.location;
+        const station = record(stationValue);
         const timetable = record(stop.timetable);
         const scheduledArrival = stop.scheduledArrival ?? stop.scheduled_arrival ?? stop.arrivalTime ?? stop.arrival_time ?? timetable.arrival;
         const scheduledDeparture = stop.scheduledDeparture ?? stop.scheduled_departure ?? stop.departureTime ?? stop.departure_time ?? timetable.departure;
@@ -144,7 +149,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         const platform = stop.platform ?? stop.platformNumber ?? stop.platform_number;
         const distance = num(stop.distanceKm ?? stop.distance_km ?? stop.distanceFromOriginKm ?? stop.distance_from_origin_km ?? stop.distance);
         return {
-          name: text(station.name ?? station.stationName ?? stop.stationName ?? stop.station_name ?? stop.name, "Unknown station"),
+          name: text(station.name ?? station.stationName ?? stop.stationName ?? stop.station_name ?? stop.name ?? (typeof stationValue === "string" ? stationValue : undefined), "Unknown station"),
           code: text(station.code ?? station.stationCode ?? stop.stationCode ?? stop.station_code ?? stop.code).toUpperCase(),
           isHalt: typeof stop.isHalt === "boolean" ? stop.isHalt : typeof stop.is_halt === "boolean" ? stop.is_halt : undefined,
           arrival: formatTime(scheduledArrival),
@@ -158,7 +163,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           provenance: actualArrival || actualDeparture ? "observed" : undefined,
           status: text(stop.status ?? stop.state) || undefined,
         };
-      }).filter((station) => station.name !== "Unknown station" && station.code);
+      }).filter((station) => station.name !== "Unknown station");
 
       const origin = record(liveData.origin);
       const destination = record(liveData.destination);
