@@ -718,3 +718,116 @@
     transition: none !important;
   }
 }
+
+
+/* Animated, explicitly labelled train demo */
+.train-sim-panel {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.train-sim-header, .train-sim-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+}
+.train-sim-header { border-bottom: 1px solid var(--border); }
+.train-sim-kicker {
+  display: flex; align-items: center; gap: 6px;
+  color: var(--primary); font-size: 9px; font-weight: 800; letter-spacing: .09em;
+}
+.train-sim-header h3 { margin-top: 5px; font-size: 13px; font-weight: 800; }
+.train-sim-header p { margin-top: 3px; color: var(--muted-foreground); font-size: 10px; }
+.train-sim-demo {
+  flex-shrink: 0; border-radius: 4px; padding: 5px 7px;
+  background: var(--warning-soft); color: var(--warning);
+  font-size: 8px; font-weight: 800; letter-spacing: .06em;
+}
+.train-sim-stage {
+  position: relative; height: 126px; overflow: hidden;
+  background: linear-gradient(180deg, #dcecf0 0%, #eef4ed 68%, #d5e1d3 100%);
+}
+.train-sim-skyline {
+  position: absolute; inset: auto 0 43px; display: flex; align-items: end;
+  justify-content: space-around; height: 48px; opacity: .55;
+}
+.train-sim-skyline span { width: 9%; height: 30px; background: #a7beb1; border-radius: 3px 3px 0 0; }
+.train-sim-skyline span:nth-child(2) { height: 43px; width: 7%; }
+.train-sim-skyline span:nth-child(3) { height: 25px; width: 13%; }
+.train-sim-skyline span:nth-child(4) { height: 38px; width: 8%; }
+.train-sim-skyline span:nth-child(5) { height: 20px; width: 11%; }
+.train-sim-track {
+  position: absolute; left: 0; right: 0; bottom: 21px; height: 13px;
+  border-top: 3px solid #59645f; border-bottom: 2px solid #59645f;
+  background: repeating-linear-gradient(90deg, transparent 0 17px, #87918b 17px 22px);
+}
+.train-sim-track span { position: absolute; top: -5px; width: 100%; height: 2px; background: #6e7772; }
+.train-sim-track span + span { top: 7px; }
+.train-sim-train-wrap {
+  position: absolute; z-index: 2; left: 5%; bottom: 33px;
+  transform: translateX(0); transition: transform 1.5s ease-in-out;
+}
+.train-sim-train-wrap.phase-running { animation: train-sim-move 2.6s ease-in-out infinite alternate; }
+.train-sim-train-wrap.phase-crossed { transform: translateX(48%); }
+.train-sim-train-wrap.phase-stopped { transform: translateX(0); }
+.train-sim-train { position: relative; display: flex; align-items: end; height: 52px; filter: drop-shadow(0 3px 2px #26352c44); }
+.train-sim-engine, .train-sim-coach {
+  position: relative; height: 43px; border: 2px solid #174d42;
+  background: linear-gradient(180deg, #f7f8ef 0 16%, #168363 17% 79%, #f7f8ef 80%);
+}
+.train-sim-engine {
+  width: 55px; border-radius: 9px 13px 2px 2px;
+  clip-path: polygon(0 0, 75% 0, 100% 35%, 100% 100%, 0 100%);
+}
+.train-sim-windshield {
+  position: absolute; top: 5px; right: 7px; width: 17px; height: 12px;
+  border: 2px solid #174d42; border-radius: 2px; background: #b7d9e6;
+}
+.train-sim-headlight { position: absolute; right: 1px; bottom: 7px; width: 4px; height: 4px; border-radius: 50%; background: #fff5b0; }
+.train-sim-number {
+  position: absolute; left: 4px; bottom: 5px; color: white;
+  font-size: 8px; font-weight: 900; text-shadow: 0 1px 2px #123;
+}
+.train-sim-coach { width: 59px; border-left: 1px solid #174d42; }
+.train-sim-windows { display: flex; justify-content: space-evenly; padding-top: 6px; }
+.train-sim-windows i { width: 8px; height: 10px; border: 1px solid #174d42; border-radius: 2px; background: #c8e4ed; }
+.train-sim-coach-name {
+  position: absolute; left: 2px; right: 2px; bottom: 5px; overflow: hidden;
+  color: white; font-size: 5px; font-weight: 800; text-align: center; white-space: nowrap;
+}
+.train-sim-wheel { position: absolute; bottom: -5px; width: 10px; height: 10px; border: 2px solid #27332f; border-radius: 50%; background: #aeb8b2; }
+.train-sim-wheel.wheel-a { left: 12px; } .train-sim-wheel.wheel-b { left: 48px; }
+.train-sim-wheel.wheel-c { left: 103px; } .train-sim-wheel.wheel-d { right: 12px; }
+.train-sim-station { position: absolute; z-index: 1; right: 9%; bottom: 34px; height: 53px; width: 35px; border-left: 3px solid #687b70; }
+.train-sim-platform { position: absolute; bottom: -13px; left: -12px; width: 53px; height: 8px; border-radius: 2px; background: #aeb8ae; }
+.train-sim-station-sign { position: absolute; top: 2px; left: 4px; padding: 3px 5px; border-radius: 2px; background: #fff; color: #174d42; font-size: 7px; font-weight: 900; }
+.train-sim-footer { align-items: center; }
+.train-sim-state { display: inline-flex; align-items: center; gap: 6px; font-size: 9px; font-weight: 900; }
+.train-sim-state > span { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+.train-sim-state.state-crossed { color: #16804d; }
+.train-sim-state.state-stopped { color: var(--warning); }
+.train-sim-state.state-stopped > span { background: var(--warning); }
+.train-sim-footer p { margin-top: 4px; color: var(--muted-foreground); font-size: 10px; }
+.train-sim-controls { display: flex; gap: 6px; flex-shrink: 0; }
+.train-sim-controls button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 32px; padding: 0 10px; border-radius: 5px;
+  background: var(--primary); color: white; font-size: 10px; font-weight: 800;
+}
+.train-sim-controls .train-sim-reset { width: 32px; padding: 0; background: var(--secondary); color: var(--foreground); }
+.train-sim-note { padding: 0 16px 12px; color: var(--muted-foreground); font-size: 9px; }
+@keyframes train-sim-move { from { transform: translateX(0); } to { transform: translateX(48%); } }
+@media (max-width: 520px) {
+  .train-sim-header, .train-sim-footer { padding-inline: 12px; }
+  .train-sim-stage { height: 112px; }
+  .train-sim-train { transform: scale(.82); transform-origin: left bottom; }
+  .train-sim-train-wrap { left: 2%; }
+  .train-sim-demo { font-size: 7px; }
+  .train-sim-footer { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .train-sim-train-wrap.phase-running { animation: none; transform: translateX(15%); }
+}
