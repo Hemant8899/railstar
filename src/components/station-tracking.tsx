@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Train, Station } from "@/lib/train-data";
 import { trackingStations } from "@/lib/train-search";
 import {
@@ -9,7 +9,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StationTime } from "./station-time";
-import { ArrowRight, MapPin, TrainFront, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, MapPin, TrainFront, Check, Play, Pause, RotateCcw } from "lucide-react";
 
 type StationChoice = { name: string; code?: string; station?: Station };
 
@@ -30,6 +31,29 @@ export function StationTracking({ train }: { train: Train }) {
   const fallbackCurrentIndex = train.stations.length === 0
     ? choices.findIndex((choice) => Boolean(train.live?.currentStation?.trim()) && choice.name.toLowerCase() === train.live!.currentStation!.trim().toLowerCase())
     : -1;
+
+  const [simulationActive, setSimulationActive] = useState(false);
+  const [simulationIndex, setSimulationIndex] = useState<number | null>(null);
+  useEffect(() => {
+    if (!simulationActive || train.stations.length < 2) return;
+    const timer = window.setInterval(() => {
+      setSimulationIndex((current) => {
+        const next = (current ?? 0) + 1;
+        if (next >= train.stations.length - 1) {
+          setSimulationActive(false);
+          return train.stations.length - 1;
+        }
+        return next;
+      });
+    }, 8000);
+    return () => window.clearInterval(timer);
+  }, [simulationActive, train.stations.length]);
+
+  const startSimulation = () => {
+    const initial = simulationIndex ?? (train.current >= 0 && train.current < train.stations.length ? train.current : 0);
+    setSimulationIndex(initial >= train.stations.length - 1 ? 0 : initial);
+    setSimulationActive(true);
+  };
 
   const [from, setFrom] = useState(0);
   const [to, setTo] = useState(Math.max(1, choices.length - 1));
@@ -130,18 +154,43 @@ export function StationTracking({ train }: { train: Train }) {
         <div className="mb-3 flex items-center justify-between gap-2">
           <p className="text-xs font-bold">Train route · Station crossing</p>
           <span className="text-[10px] text-muted-foreground">
-            {train.current >= 0 && train.current < train.stations.length
-              ? `Current: ${train.stations[train.current]?.name ?? "Not reported"}`
-              : fallbackCurrentIndex >= 0
-                ? `Last reported near: ${choices[fallbackCurrentIndex].name}`
-                : "Position not reported"}
+            {simulationIndex !== null
+              ? `Simulation: ${train.stations[simulationIndex]?.name ?? "Starting"}`
+              : train.current >= 0 && train.current < train.stations.length
+                ? `Current: ${train.stations[train.current]?.name ?? "Not reported"}`
+                : fallbackCurrentIndex >= 0
+                  ? `Last reported near: ${choices[fallbackCurrentIndex].name}`
+                  : "Position not reported"}
           </span>
         </div>
         {train.stations.length > 0 ? (
-          <ol className="max-h-80 space-y-1 overflow-y-auto">
+          <>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[10px] text-muted-foreground">Demo only · simulated movement is not live railway data.</p>
+              <div className="flex gap-2">
+                {!simulationActive ? (
+                  <Button type="button" size="sm" variant="outline" onClick={startSimulation}>
+                    <Play size={13} /> {simulationIndex === null ? "Start simulation" : "Resume simulation"}
+                  </Button>
+                ) : (
+                  <Button type="button" size="sm" variant="outline" onClick={() => setSimulationActive(false)}>
+                    <Pause size={13} /> Pause
+                  </Button>
+                )}
+                <Button type="button" size="sm" variant="ghost" onClick={() => { setSimulationActive(false); setSimulationIndex(null); }}>
+                  <RotateCcw size={13} /> Reset
+                </Button>
+              </div>
+            </div>
+            {simulationIndex !== null && (
+              <p className="mb-2 rounded-md border border-dashed px-3 py-2 text-[10px] text-warning" role="status">
+                Local demo: advances one station every 8 seconds. Real RailEngine status is unchanged.
+              </p>
+            )}
+            <ol className="max-h-80 space-y-1 overflow-y-auto">
             {train.stations.map((station, index) => {
-              const isCurrent = index === train.current;
-              const hasPassed = train.current >= 0 && index < train.current;
+              const isCurrent = simulationIndex !== null ? index === simulationIndex : index === train.current;
+              const hasPassed = simulationIndex !== null ? index < simulationIndex : train.current >= 0 && index < train.current;
               return (
                 <li
                   key={`${station.code || station.name}:${index}`}
@@ -160,7 +209,7 @@ export function StationTracking({ train }: { train: Train }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{station.name}{station.code ? ` · ${station.code}` : ""}</span>
                     <span className="text-[10px] font-normal text-muted-foreground">
-                      {isCurrent ? "Train here / last reported" : hasPassed ? "Crossed" : station.isHalt === false ? "Passing station" : "Upcoming station"}
+                      {simulationIndex !== null ? (isCurrent ? "Simulated train position" : hasPassed ? "Simulated crossed" : station.isHalt === false ? "Passing station" : "Upcoming station") : (isCurrent ? "Train here / last reported" : hasPassed ? "Crossed" : station.isHalt === false ? "Passing station" : "Upcoming station")}
                     </span>
                   </span>
                   {isCurrent && <span className="text-[10px] font-semibold text-primary">TRAIN</span>}
@@ -168,6 +217,7 @@ export function StationTracking({ train }: { train: Train }) {
               );
             })}
           </ol>
+          </>
         ) : choices.length > 0 ? (
           <ol className="max-h-80 space-y-1 overflow-y-auto">
             {choices.map((choice, index) => {
