@@ -355,10 +355,10 @@ function Index() {
               <form onSubmit={(event) => event.preventDefault()} className="space-y-3">
                 <label htmlFor="pnr-number" className="field-label">PNR number</label>
                 <input id="pnr-number" inputMode="numeric" autoComplete="off" maxLength={10} pattern="[0-9]{10}" required value={pnr} onChange={(event) => setPnr(event.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="e.g. 1234567890" className="w-full rounded-md border bg-background px-3 py-3 text-sm" />
-                <Button type="button" disabled={pnr.length !== 10} className="w-full" onClick={() => window.open("https://www.indianrail.gov.in/enquiry/PNR/PnrEnquiry.html?locale=en", "_blank", "noopener,noreferrer")}>
-                  Check PNR on official railway site <ArrowUpRight size={15} />
+                <Button type="button" disabled className="w-full">
+                  PNR status inside RailTrack <Ticket size={15} />
                 </Button>
-                <p className="text-[10px] text-muted-foreground">Official enquiry opens separately. RailTrack live PNR results will be enabled after an authorized data integration.</p>
+                <p className="text-[10px] text-muted-foreground">IRCTC redirect has been removed. In-app PNR results will be enabled when an authorized PNR data API is connected.</p>
               </form>
             </section>
             <section className="status-panel p-5" aria-labelledby="availability-heading">
