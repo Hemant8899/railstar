@@ -831,3 +831,76 @@
 @media (prefers-reduced-motion: reduce) {
   .train-sim-train-wrap.phase-running { animation: none; transform: translateX(15%); }
 }
+
+
+/* WAP-7 + Tejas simulator styling */
+.train-sim-speed {
+  position: absolute;
+  z-index: 4;
+  top: 9px;
+  right: 10px;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 4px;
+  padding: 6px 9px;
+  border: 1px solid #ffffff99;
+  border-radius: 7px;
+  background: #102c35e8;
+  color: #fff;
+  box-shadow: 0 2px 8px #102c3533;
+}
+.train-sim-speed strong { font-size: 21px; line-height: 1; font-variant-numeric: tabular-nums; }
+.train-sim-speed > span { font-size: 9px; font-weight: 800; }
+.train-sim-speed small { grid-column: 1 / -1; margin-top: 3px; font-size: 6px; letter-spacing: .08em; color: #c9e4e9; }
+.train-sim-train { transform: scale(1.06); transform-origin: left bottom; }
+.train-sim-engine.wap7-engine {
+  width: 67px;
+  height: 47px;
+  border: 2px solid #4b3431;
+  border-radius: 9px 12px 3px 3px;
+  background: linear-gradient(180deg,#f2eee6 0 12%,#c93432 13% 74%,#e7e2d8 75% 84%,#4c5357 85%);
+  clip-path: polygon(0 0,77% 0,100% 33%,100% 100%,0 100%);
+}
+.wap7-engine .train-sim-windshield {
+  top: 5px; right: 8px; width: 17px; height: 12px;
+  border: 2px solid #343c42; background: #b8dce8;
+}
+.wap7-engine .train-sim-windshield.second { right: 29px; }
+.train-sim-loco-stripe {
+  position: absolute; left: 2px; right: 3px; top: 24px; height: 3px;
+  background: #f1c64d; transform: skewY(-8deg);
+}
+.train-sim-loco-grille {
+  position: absolute; left: 5px; bottom: 4px; width: 17px; height: 6px;
+  border-top: 1px solid #eee; border-bottom: 1px solid #eee;
+  background: repeating-linear-gradient(90deg,#3f464a 0 2px,#c8c9c5 2px 3px);
+}
+.wap7-engine .train-sim-number {
+  left: 5px; bottom: 12px; font-size: 6px; letter-spacing: .04em;
+}
+.train-sim-coach.tejas-coach {
+  width: 62px; height: 43px;
+  border: 2px solid #42464a;
+  border-left-width: 1px;
+  background: linear-gradient(180deg,#f4eee3 0 12%,#e87827 13% 76%,#3d454b 77% 88%,#e7e2d8 89%);
+}
+.tejas-coach .train-sim-windows { padding-top: 5px; }
+.tejas-coach .train-sim-windows i {
+  width: 9px; height: 11px; border-color: #40474c; background: #b7d9e4;
+}
+.tejas-coach .train-sim-coach-name {
+  bottom: 4px; color: #fff; font-size: 6px; letter-spacing: .07em;
+  text-shadow: 0 1px 2px #44210d;
+}
+.train-sim-coach-stripe {
+  position: absolute; left: 0; right: 0; top: 28px; height: 2px;
+  background: #f6d7a6;
+}
+.train-sim-train-wrap.phase-running { animation-duration: 1.8s; }
+.train-sim-train-wrap.phase-crossed { transform: translateX(52%); }
+@media (max-width: 520px) {
+  .train-sim-train { transform: scale(.78); }
+  .train-sim-speed { top: 7px; right: 7px; }
+  .train-sim-speed strong { font-size: 18px; }
+}
