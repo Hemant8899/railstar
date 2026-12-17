@@ -204,8 +204,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         } catch (scheduleError) {
           console.warn("RailEngine schedule request unavailable; continuing with route data:", scheduleError);
         }
-  
-        }
+      }
 
       const route = record(liveData.route);
       const scheduleRoute = record(scheduleData.route);
