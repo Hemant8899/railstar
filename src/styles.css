@@ -770,7 +770,7 @@
   position: absolute; z-index: 2; left: 5%; bottom: 33px;
   transform: translateX(0); transition: transform 1.5s ease-in-out;
 }
-.train-sim-train-wrap.phase-running { animation: train-sim-move 2.6s ease-in-out infinite alternate; }
+.train-sim-train-wrap.phase-running { animation: train-sim-move 3.8s linear infinite; }
 .train-sim-train-wrap.phase-crossed { transform: translateX(48%); }
 .train-sim-train-wrap.phase-stopped { transform: translateX(0); }
 .train-sim-train { position: relative; display: flex; align-items: end; height: 52px; filter: drop-shadow(0 3px 2px #26352c44); }
@@ -897,7 +897,7 @@
   position: absolute; left: 0; right: 0; top: 28px; height: 2px;
   background: #f6d7a6;
 }
-.train-sim-train-wrap.phase-running { animation-duration: 1.8s; }
+.train-sim-train-wrap.phase-running { animation-duration: 3.8s; animation-timing-function: linear; animation-iteration-count: infinite; }
 .train-sim-train-wrap.phase-crossed { transform: translateX(52%); }
 @media (max-width: 520px) {
   .train-sim-train { transform: scale(.78); }
