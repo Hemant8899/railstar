@@ -103,18 +103,24 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       // Route provides the complete stop-by-stop timetable. Keep live status usable
       // even when this optional endpoint is temporarily unavailable.
       let routeData: JsonRecord = {};
+      let directRouteRows: unknown[] = [];
       try {
         const routeResult = await railRequest(`/v1/train/${number}/route?date=${date}`, apiKey);
-        if (routeResult.response.ok && routeResult.body.status === "SUCCESS") routeData = record(routeResult.body.data);
+        if (routeResult.response.ok && routeResult.body.status === "SUCCESS") {
+          if (Array.isArray(routeResult.body.data)) directRouteRows = routeResult.body.data;
+          else routeData = record(routeResult.body.data);
+        }
       } catch (routeError) {
         console.warn("RailEngine route request unavailable; live status will be shown without route:", routeError);
       }
 
       let scheduleData: JsonRecord = {};
+      let directScheduleRows: unknown[] = [];
       try {
         const scheduleResult = await railRequest(`/v1/train/${number}/schedule?date=${date}`, apiKey);
         if (scheduleResult.response.ok && scheduleResult.body.status === "SUCCESS") {
-          scheduleData = record(scheduleResult.body.data);
+          if (Array.isArray(scheduleResult.body.data)) directScheduleRows = scheduleResult.body.data;
+          else scheduleData = record(scheduleResult.body.data);
         }
       } catch (scheduleError) {
         console.warn("RailEngine schedule request unavailable; continuing with route data:", scheduleError);
@@ -125,6 +131,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       const nestedRouteData = record(routeData.route);
       const nestedScheduleRoute = record(scheduleData.route);
       const routeCandidates: unknown[][] = [
+        directRouteRows, directScheduleRows,
         routeData.stops, routeData.stations, routeData.route,
         nestedRouteData.stops, nestedRouteData.stations,
         route.stops, route.stations,
