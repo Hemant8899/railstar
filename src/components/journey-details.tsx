@@ -58,9 +58,9 @@ export function JourneyDetails({ train }: { train: Train }) {
 
 function stationState(train: Train, station: Station, index: number) {
   if (train.live?.isLive && train.current >= 0) {
-    if (index < train.current) return station.isHalt === false ? "Skipped" : "Crossed";
+    if (index < train.current) return station.isHalt === false ? "Skipped · No halt" : "Crossed";
     if (index === train.current) return "Running";
-    return "Upcoming";
+    return station.isHalt === false ? "Upcoming · No halt" : "Upcoming";
   }
   const name = station.name.trim().toLowerCase();
   const code = station.code.trim().toUpperCase();
@@ -72,7 +72,7 @@ function stationState(train: Train, station: Station, index: number) {
 }
 
 function StateIcon({ state }: { state: string }) {
-  if (state === "Crossed" || state === "Skipped") return <CheckCircle2 size={15} className="shrink-0 text-emerald-600" aria-label={state} />;
+  if (state === "Crossed" || state.startsWith("Skipped")) return <CheckCircle2 size={15} className="shrink-0 text-emerald-600" aria-label={state} />;
   if (state === "Running") return <TrainFront size={15} className="shrink-0 text-primary" aria-label="Running" />;
   return <Circle size={15} className="shrink-0 text-muted-foreground" aria-label={state} />;
 }
@@ -143,7 +143,7 @@ export function StationArrivals({ train }: { train: Train }) {
                   {station.name}{" "}
                   <span className="font-normal text-muted-foreground">{station.code}</span>
                 </h3>
-                <span className="ml-auto text-[10px] text-muted-foreground">{state}</span>
+                <span className={`ml-auto text-[10px] ${state.includes("No halt") ? "font-semibold text-amber-600" : "text-muted-foreground"}`}>{state}</span>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-3">
                 <div>
