@@ -29,6 +29,7 @@ export function TrainBrowser({
   const [stations, setStations] = useState<{ code: string; name: string }[]>([]);
   const [trains, setTrains] = useState<SearchTrain[]>([]);
   const [filter, setFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "delayed" | "on-time">("all");
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
@@ -96,9 +97,17 @@ export function TrainBrowser({
       setBusy(false);
     }
   }
-  const filtered = trains.filter((train) =>
-    `${train.number} ${train.name}`.toLowerCase().includes(filter.toLowerCase()),
-  );
+  const filtered = trains.filter((train) => {
+    const matchesText = `${train.number} ${train.name}`.toLowerCase().includes(filter.toLowerCase());
+    const status = train.status.toLowerCase();
+    const isDelayed = /delay|late|\+\s*\d+\s*min/.test(status);
+    const isOnTime = /on[ -]?time|ontime|0\s*min\s*delay/.test(status);
+    const matchesStatus =
+      statusFilter === "all" ||
+      (statusFilter === "delayed" && isDelayed) ||
+      (statusFilter === "on-time" && isOnTime);
+    return matchesText && matchesStatus;
+  });
   return (
     <section className="mt-5 border-t pt-4" aria-label="Browse trains">
       <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Train search type">
@@ -224,6 +233,11 @@ export function TrainBrowser({
       )}
       {searched && !error && (
         <div className="mt-4">
+          <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Filter trains by running status">
+            <Button type="button" size="sm" variant={statusFilter === "all" ? "default" : "outline"} onClick={() => setStatusFilter("all")}>All trains</Button>
+            <Button type="button" size="sm" variant={statusFilter === "delayed" ? "default" : "outline"} onClick={() => setStatusFilter("delayed")}>Delayed Trains</Button>
+            <Button type="button" size="sm" variant={statusFilter === "on-time" ? "default" : "outline"} onClick={() => setStatusFilter("on-time")}>On-Time Trains</Button>
+          </div>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs font-semibold">{filtered.length} trains · RailEngine</span>
             {trains.length > 30 && (
