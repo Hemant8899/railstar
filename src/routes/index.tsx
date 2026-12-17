@@ -351,7 +351,7 @@ function Index() {
               </div>
               <form onSubmit={(event) => event.preventDefault()} className="space-y-3">
                 <label htmlFor="pnr-number" className="field-label">PNR number</label>
-                <input id="pnr-number" inputMode="numeric" autoComplete="off" maxLength={10} pattern="[0-9]{10}" required value={pnr} onChange={(event) => setPnr(event.target.value.replace(/\\D/g, "").slice(0, 10))} placeholder="e.g. 1234567890" className="w-full rounded-md border bg-background px-3 py-3 text-sm" />
+                <input id="pnr-number" inputMode="numeric" autoComplete="off" maxLength={10} pattern="[0-9]{10}" required value={pnr} onChange={(event) => setPnr(event.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="e.g. 1234567890" className="w-full rounded-md border bg-background px-3 py-3 text-sm" />
                 <Button type="button" disabled={pnr.length !== 10} className="w-full" onClick={() => window.open("https://www.indianrail.gov.in/enquiry/PNR/PnrEnquiry.html?locale=en", "_blank", "noopener,noreferrer")}>
                   Check PNR on official railway site <ArrowUpRight size={15} />
                 </Button>
@@ -369,7 +369,7 @@ function Index() {
               <form onSubmit={(event) => event.preventDefault()} className="grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label htmlFor="availability-train" className="field-label">Train number</label>
-                  <input id="availability-train" inputMode="numeric" maxLength={5} value={availabilityTrain} onChange={(event) => setAvailabilityTrain(event.target.value.replace(/\\D/g, "").slice(0, 5))} placeholder="e.g. 12951" className="w-full rounded-md border bg-background px-3 py-3 text-sm" />
+                  <input id="availability-train" inputMode="numeric" maxLength={5} value={availabilityTrain} onChange={(event) => setAvailabilityTrain(event.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="e.g. 12951" className="w-full rounded-md border bg-background px-3 py-3 text-sm" />
                 </div>
                 <div>
                   <label htmlFor="availability-from" className="field-label">From station code</label>
