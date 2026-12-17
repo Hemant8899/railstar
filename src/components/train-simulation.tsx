@@ -21,19 +21,20 @@ export function TrainSimulation({ train }: { train: Train }) {
   const currentIndex = train.current;
   const model = resolveTrainModel(train);
   const isLive = train.live?.isLive === true;
+  const isDemoMode = !isLive;
   const hasValidStation = currentIndex >= 0 && currentIndex < stations.length;
   const locationStatus = (train.live?.locationStatus ?? "").toLowerCase().replace(/[_ ]/g, "-");
   const isActuallyAtStation = ["at-station", "stopped", "arrived", "halted", "stationary"].includes(locationStatus);
   const liveMovementText = `${train.live?.status ?? ""} ${train.live?.statusText ?? ""} ${locationStatus}`.toLowerCase();
   const isConfirmedMoving = /\b(running|moving|underway|in[- ]motion|en[- ]route)\b/.test(liveMovementText) || (typeof train.live?.speedKmph === "number" && train.live.speedKmph > 0);
   const previousIndex = useRef<number | null>(null);
-  const [phase, setPhase] = useState<SimulationPhase>("waiting");
+  const [phase, setPhase] = useState<SimulationPhase>(isDemoMode ? "running" : "waiting");
   const [crossedStationName, setCrossedStationName] = useState("");
 
   useEffect(() => {
     if (!isLive) {
       previousIndex.current = null;
-      setPhase("waiting");
+      setPhase("running");
       setCrossedStationName("");
       return;
     }
@@ -60,7 +61,8 @@ export function TrainSimulation({ train }: { train: Train }) {
   const currentStation = isLive ? stations[currentIndex] : undefined;
   const nextStation = isLive ? stations[Math.min(currentIndex + 1, stations.length - 1)] : undefined;
   const liveSpeed = typeof train.live?.speedKmph === "number" && Number.isFinite(train.live.speedKmph) ? Math.round(train.live.speedKmph) : null;
-  const phaseLabel = ({ waiting: "AWAITING LIVE POSITION", running: "TRAIN IN MOTION", crossed: "STATION CROSSED", skipping: "PASSING · NO HALT", stopped: "TRAIN STOPPED" })[phase];
+  const phaseLabel = isDemoMode ? "DEMO SIMULATION · TRAIN IN MOTION" : ({ waiting: "AWAITING LIVE POSITION", running: "TRAIN IN MOTION", crossed: "STATION CROSSED", skipping: "PASSING · NO HALT", stopped: "TRAIN STOPPED" })[phase];
+  const displayedSpeed = liveSpeed ?? (isDemoMode ? 80 : null);
   const nextHalt = isLive && hasValidStation ? stations.slice(currentIndex + 1).find((station) => station.isHalt !== false) : undefined;
 
   return (
@@ -71,12 +73,12 @@ export function TrainSimulation({ train }: { train: Train }) {
           <h3>{train.number} · {train.name}</h3>
           <p>{train.from} <span aria-hidden="true">→</span> {train.to}</p>
         </div>
-        <span className="train-sim-demo">LIVE-TRIGGERED ANIMATION</span>
+        <span className="train-sim-demo">{isDemoMode ? "DEMO SIMULATION · NOT LIVE" : "RAILENGINE LIVE ANIMATION"}</span>
       </div>
 
       <div className={`train-sim-stage phase-${phase} model-${model.key}`}>
         <div className="train-sim-skyline" aria-hidden="true"><span /><span /><span /><span /><span /></div>
-        <div className="train-sim-speed" aria-live="polite"><strong>{liveSpeed === null ? "—" : liveSpeed}</strong><span>km/h</span><small>{liveSpeed === null ? "LIVE SPEED UNAVAILABLE" : "LIVE SPEED"}</small></div>
+        <div className="train-sim-speed" aria-live="polite"><strong>{displayedSpeed === null ? "—" : displayedSpeed}</strong><span>km/h</span><small>{isDemoMode ? "DEMO SPEED · NOT REAL" : liveSpeed === null ? "LIVE SPEED UNAVAILABLE" : "RAILENGINE LIVE SPEED"}</small></div>
         <div className={`train-sim-train-wrap phase-${phase}`} aria-label={`${train.number} ${model.label} ${phaseLabel.toLowerCase()}`}>
           <div className={`train-sim-train model-train-${model.key}`} aria-hidden="true">
             {model.key === "vande-bharat" ? (
@@ -99,11 +101,11 @@ export function TrainSimulation({ train }: { train: Train }) {
       <div className="train-sim-footer">
         <div className="min-w-0">
           <span className={`train-sim-state state-${phase}`}><span />{phaseLabel}</span>
-          <p>{!isLive ? `${train.name} · waiting for confirmed live station position` : phase === "stopped" ? `${train.name} · Stopped at ${currentStation?.name || train.live?.currentStation || "reported station"}` : phase === "skipping" ? `${train.name} · Passed without halt: ${crossedStationName}` : phase === "crossed" ? `${train.name} · Crossed ${crossedStationName}` : `${train.name} · Running near ${currentStation?.name || train.live?.currentStation || nextStation?.name || "station not reported"}`}</p>
+          <p>{isDemoMode ? `${train.name} · Demo movement only; RailEngine live position is unavailable` : phase === "stopped" ? `${train.name} · Stopped at ${currentStation?.name || train.live?.currentStation || "reported station"}` : phase === "skipping" ? `${train.name} · Passed without halt: ${crossedStationName}` : phase === "crossed" ? `${train.name} · Crossed ${crossedStationName}` : `${train.name} · Running near ${currentStation?.name || train.live?.currentStation || nextStation?.name || "station not reported"}`}</p>
         </div>
         {isLive && nextHalt && <p className="train-sim-next-halt">Next scheduled halt: <strong>{nextHalt.name}</strong> · {nextHalt.code}</p>}
       </div>
-      <p className="train-sim-note">{model.locomotive} · {model.rake}. Speed uses RailEngine live data only; unavailable speed is shown as —. No separate API calls or page refresh.</p>
+      <p className="train-sim-note">{model.locomotive} · {model.rake}. {isDemoMode ? "Demo animation and 80 km/h demo speed are illustrative only; no real train position or speed is being reported." : "Speed and movement status use RailEngine data only; unavailable live speed is shown as —."} No separate API calls or page refresh.</p>
     </section>
   );
 }
