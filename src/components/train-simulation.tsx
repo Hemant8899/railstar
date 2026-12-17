@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { TrainFront } from "lucide-react";
 import type { Train } from "@/lib/train-data";
 
-type SimulationPhase = "waiting" | "crossed" | "stopped";
+type SimulationPhase = "waiting" | "running" | "crossed" | "stopped";
 
 export function TrainSimulation({ train }: { train: Train }) {
   const stations = train.stations;
@@ -10,6 +10,8 @@ export function TrainSimulation({ train }: { train: Train }) {
   const isLive = train.live?.isLive === true && currentIndex >= 0 && currentIndex < stations.length;
   const locationStatus = (train.live?.locationStatus ?? "").toLowerCase().replace(/[_ ]/g, "-");
   const isActuallyAtStation = ["at-station", "stopped", "arrived", "halted", "stationary"].includes(locationStatus);
+  const liveMovementText = `${train.live?.status ?? ""} ${train.live?.statusText ?? ""} ${locationStatus}`.toLowerCase();
+  const isConfirmedMoving = /\\b(running|moving|underway|in[- ]motion|en[- ]route)\\b/.test(liveMovementText) || (typeof train.live?.speedKmph === "number" && train.live.speedKmph > 0);
   const previousIndex = useRef<number | null>(null);
   const [phase, setPhase] = useState<SimulationPhase>("waiting");
   const [crossedStationName, setCrossedStationName] = useState("");
