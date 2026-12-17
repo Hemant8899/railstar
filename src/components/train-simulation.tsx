@@ -3,13 +3,15 @@ import { Pause, Play, RotateCcw, TrainFront } from "lucide-react";
 import type { Train } from "@/lib/train-data";
 
 type SimulationPhase = "running" | "crossed" | "stopped";
+const phases: SimulationPhase[] = ["running", "crossed", "stopped"];
 
 export function TrainSimulation({ train }: { train: Train }) {
   const stations = train.stations;
   const initialIndex = Math.max(0, Math.min(train.current, Math.max(0, stations.length - 1)));
   const [active, setActive] = useState(false);
-  const [phase, setPhase] = useState<SimulationPhase>("stopped");
-  const [stationIndex, setStationIndex] = useState(initialIndex);
+  const [step, setStep] = useState(0);
+  const phase = step === 0 ? "stopped" : phases[(step - 1) % phases.length];
+  const stationIndex = stations.length ? (initialIndex + Math.floor(step / 3)) % stations.length : 0;
   const currentStation = stations[stationIndex];
   const nextStation = stations[Math.min(stationIndex + 1, stations.length - 1)];
   const phaseLabel = useMemo(() => ({
@@ -21,20 +23,14 @@ export function TrainSimulation({ train }: { train: Train }) {
   useEffect(() => {
     if (!active) return;
     const timer = window.setInterval(() => {
-      setPhase((current) => {
-        if (current === "running") return "crossed";
-        if (current === "crossed") return "stopped";
-        setStationIndex((index) => stations.length > 1 ? (index + 1) % stations.length : index);
-        return "running";
-      });
+      setStep((current) => current + 1);
     }, 2600);
     return () => window.clearInterval(timer);
   }, [active, stations.length]);
 
   function reset() {
     setActive(false);
-    setPhase("stopped");
-    setStationIndex(initialIndex);
+    setStep(0);
   }
 
   return (
