@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Train, Station } from "@/lib/train-data";
 import { trackingStations } from "@/lib/train-search";
 import {
@@ -31,22 +31,8 @@ export function StationTracking({ train }: { train: Train }) {
     ? choices.findIndex((choice) => Boolean(train.live?.currentStation?.trim()) && choice.name.toLowerCase() === train.live!.currentStation!.trim().toLowerCase())
     : -1;
 
-  const [clock, setClock] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setClock(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const speed = train.live?.speedKmph ?? 0;
-  const observedAt = train.live?.updatedAt ? Date.parse(train.live.updatedAt) : NaN;
-  const canEstimateCrossings = train.live?.isLive === true && speed > 0 && Number.isFinite(observedAt) && train.stations.length > 0;
-  const elapsedHours = canEstimateCrossings ? Math.max(0, Math.min(0.5, (clock - observedAt) / 3_600_000)) : 0;
-  const estimatedDistance = (train.live?.distanceCovered ?? 0) + speed * elapsedHours;
-  const expectedCrossingTime = (station: Station) => {
-    if (!canEstimateCrossings || !Number.isFinite(station.distance) || station.distance <= estimatedDistance) return null;
-    const etaMs = clock + ((station.distance - estimatedDistance) / speed) * 3_600_000;
-    if (!Number.isFinite(etaMs) || etaMs - clock > 12 * 3_600_000) return null;
-    return new Date(etaMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  };
+  const liveLocationStatus = (train.live?.locationStatus ?? "").toLowerCase().replace(/[_ ]/g, "-");
+  const isActuallyAtStation = ["at-station", "stopped", "arrived", "halted", "stationary"].includes(liveLocationStatus);
 
   const [from, setFrom] = useState(0);
   const [to, setTo] = useState(Math.max(1, choices.length - 1));
@@ -58,9 +44,9 @@ export function StationTracking({ train }: { train: Train }) {
   const rows = [
     { label: "Departed station", station: tracking.departed, fallback: train.live?.previousStation },
     {
-      label: train.live?.locationStatus === "at-station"
+      label: isActuallyAtStation
         ? "At station · last reported"
-        : "Crossing / near · last reported",
+        : "Live position · last reported",
       station: tracking.crossing,
       fallback: train.live?.currentStation,
     },
@@ -178,10 +164,10 @@ export function StationTracking({ train }: { train: Train }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{station.name}{station.code ? ` · ${station.code}` : ""}</span>
                     <span className="text-[10px] font-normal text-muted-foreground">
-                      {isCurrent ? "Train here · live reported" : hasPassed ? "Crossed · confirmed by live position" : expectedCrossingTime(station) ? `Expected crossing · ~${expectedCrossingTime(station)} (simulation)` : station.isHalt === false ? "Passing station" : "Upcoming station"}
+                      {isCurrent ? (isActuallyAtStation ? "At station · live confirmed" : "Live position reported · stop not confirmed") : hasPassed ? "Crossed · confirmed by later live position" : station.isHalt === false ? "Upcoming passing point" : "Upcoming station"}
                     </span>
                   </span>
-                  {isCurrent ? <span className="text-[10px] font-semibold text-primary">TRAIN</span> : !hasPassed && !isCurrent && expectedCrossingTime(station) ? <span className="text-[10px] font-semibold text-sky-600">EST.</span> : null}
+                  {isCurrent ? <span className="text-[10px] font-semibold text-primary">{isActuallyAtStation ? "AT STATION" : "LIVE"}</span> : null}
                 </li>
               );
             })}
