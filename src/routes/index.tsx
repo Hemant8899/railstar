@@ -70,7 +70,8 @@ function Index() {
   const [selected, setSelected] = useState<Train | undefined>();
   const [date, setDate] = useState("");
   const [tab, setTab] = useState<"status" | "schedule" | "details" | "stations">("status");
-  const { saved, remember, toggle, remove, storageError } = useJourneyLibrary("browser");
+  const { saved, recent, remember, toggle, remove, clearRecent, storageError } =
+    useJourneyLibrary("browser");
   const [loading, setLoading] = useState(false);
   const fetchLive = useServerFn(getLiveTrain);
   const [dialog, setDialog] = useState<"saved" | "help" | null>(null);
@@ -460,21 +461,37 @@ function Index() {
                         variant="outline"
                         size="icon"
                         title={
-                          saved.some((train) => train.number === selected.number)
+                          saved.some(
+                            (train) =>
+                              train.number === selected.number &&
+                              train.date === (selected.live?.startDate ?? date),
+                          )
                             ? "Remove saved train"
                             : "Save favourite train"
                         }
                         aria-label={
-                          saved.some((train) => train.number === selected.number)
+                          saved.some(
+                            (train) =>
+                              train.number === selected.number &&
+                              train.date === (selected.live?.startDate ?? date),
+                          )
                             ? "Remove saved train"
                             : "Save train"
                         }
-                        aria-pressed={saved.some((train) => train.number === selected.number)}
+                        aria-pressed={saved.some(
+                            (train) =>
+                              train.number === selected.number &&
+                              train.date === (selected.live?.startDate ?? date),
+                          )}
                         onClick={toggleSaved}
                       >
                         <Bookmark
                           className={
-                            saved.some((train) => train.number === selected.number)
+                            saved.some(
+                            (train) =>
+                              train.number === selected.number &&
+                              train.date === (selected.live?.startDate ?? date),
+                          )
                               ? "fill-primary text-primary"
                               : "text-muted-foreground"
                           }
@@ -657,41 +674,72 @@ function Index() {
       <Dialog open={dialog === "saved"} onOpenChange={(open) => !open && setDialog(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Saved trains</DialogTitle>
-            <DialogDescription>Quickly load a saved train journey.</DialogDescription>
+            <DialogTitle>Saved & recent journeys</DialogTitle>
+            <DialogDescription>
+              Saved journeys stay in this browser. Recent journeys are kept for quick access.
+            </DialogDescription>
           </DialogHeader>
-          {saved.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No saved trains yet.</p>
-          ) : (
-            <ul className="divide-y">
-              {saved.map((train, index) => (
-                <li
-                  key={`${train.number}-${train.date ?? index}`}
-                  className="flex items-center justify-between gap-2 py-2.5 text-xs"
-                >
-                  <button
-                    type="button"
-                    className="text-left"
-                    onClick={() => choose(train, true)}
+          <section aria-labelledby="saved-heading">
+            <h3 id="saved-heading" className="mb-2 text-sm font-semibold">Saved journeys</h3>
+            {saved.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No saved journeys yet.</p>
+            ) : (
+              <ul className="divide-y">
+                {saved.map((train, index) => (
+                  <li
+                    key={`${train.number}-${train.date ?? index}`}
+                    className="flex items-center justify-between gap-2 py-2.5 text-xs"
                   >
-                    <div className="font-semibold">
-                      {train.number} · {train.name}
-                    </div>
-                    <div className="text-[11px] text-muted-foreground">{train.date}</div>
-                  </button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Remove ${train.name}`}
-                    onClick={() => remove(train)}
-                  >
-                    <Trash2 size={14} />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
+                    <button
+                      type="button"
+                      className="min-w-0 text-left hover:text-primary"
+                      onClick={() => choose(train, true)}
+                    >
+                      <span className="block font-semibold">{train.number} · {train.name}</span>
+                      <span className="block text-[11px] text-muted-foreground">{train.date || "Date unavailable"}</span>
+                    </button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Remove ${train.name} on ${train.date || "unknown date"}`}
+                      onClick={() => remove(train)}
+                    >
+                      <Trash2 size={14} />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section aria-labelledby="recent-heading" className="mt-5">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h3 id="recent-heading" className="text-sm font-semibold">Recent journeys</h3>
+              {recent.length > 0 && (
+                <Button type="button" variant="ghost" size="sm" onClick={clearRecent}>
+                  Clear recent
+                </Button>
+              )}
+            </div>
+            {recent.length === 0 ? (
+              <p className="text-xs text-muted-foreground">Journeys you check will appear here.</p>
+            ) : (
+              <ul className="divide-y">
+                {recent.map((train, index) => (
+                  <li key={`${train.number}-${train.date ?? index}`} className="py-2.5 text-xs">
+                    <button
+                      type="button"
+                      className="text-left hover:text-primary"
+                      onClick={() => choose(train, true)}
+                    >
+                      <span className="block font-semibold">{train.number} · {train.name}</span>
+                      <span className="block text-[11px] text-muted-foreground">{train.date || "Date unavailable"}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </DialogContent>
       </Dialog>
 
