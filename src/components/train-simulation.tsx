@@ -38,7 +38,7 @@ export function TrainSimulation({ train }: { train: Train }) {
     if (priorIndex !== null && hasValidStation && currentIndex > priorIndex) {
       setCrossedStationName(stations[priorIndex]?.name ?? stations[priorIndex]?.code ?? "previous station");
       setPhase("crossed");
-      const timer = window.setTimeout(() => setPhase("waiting"), 2600);
+      const timer = window.setTimeout(() => setPhase(isConfirmedMoving ? "running" : "waiting"), 2600);
       return () => window.clearTimeout(timer);
     }
 
@@ -66,7 +66,7 @@ export function TrainSimulation({ train }: { train: Train }) {
         <span className="train-sim-demo">LIVE-TRIGGERED ANIMATION</span>
       </div>
 
-      <div className="train-sim-stage">
+      <div className={`train-sim-stage phase-${phase}`}>
         <div className="train-sim-skyline" aria-hidden="true">
           <span /><span /><span /><span /><span />
         </div>
