@@ -56,6 +56,38 @@ function findRows(value: unknown, depth = 0): unknown[] {
 function firstValue(...values: unknown[]): unknown {
   return values.find((value) => value !== undefined && value !== null && value !== "");
 }
+
+function mergeScheduleRows(routeRows: unknown[], scheduleRows: unknown[]): unknown[] {
+  if (!routeRows.length || !scheduleRows.length) return routeRows;
+  return routeRows.map((routeItem) => {
+    const routeStop = record(routeItem);
+    const routeStation = record(routeStop.station ?? routeStop.location);
+    const routeCode = text(routeStation.code ?? routeStation.stationCode ?? routeStop.stationCode ?? routeStop.station_code ?? routeStop.code).toUpperCase();
+    const routeName = text(routeStation.name ?? routeStation.stationName ?? routeStop.stationName ?? routeStop.station_name ?? routeStop.name).trim().toLowerCase();
+    const routeSequence = firstValue(routeStop.sequence, routeStop.stopSequence, routeStop.stop_sequence);
+    const scheduleItem = scheduleRows.find((item) => {
+      const stop = record(item);
+      const station = record(stop.station ?? stop.location);
+      const code = text(station.code ?? station.stationCode ?? stop.stationCode ?? stop.station_code ?? stop.code).toUpperCase();
+      const name = text(station.name ?? station.stationName ?? stop.stationName ?? stop.station_name ?? stop.name).trim().toLowerCase();
+      const sequence = firstValue(stop.sequence, stop.stopSequence, stop.stop_sequence);
+      return Boolean((routeCode && code === routeCode) || (routeSequence != null && sequence != null && String(routeSequence) === String(sequence)) || (routeName && name === routeName));
+    });
+    if (!scheduleItem) return routeItem;
+    const scheduled = record(scheduleItem);
+    const scheduledStation = record(scheduled.station ?? scheduled.location);
+    const routeTimetable = record(routeStop.timetable);
+    const scheduleTimetable = record(scheduled.timetable);
+    return {
+      ...scheduled,
+      ...routeStop,
+      station: { ...scheduledStation, ...routeStation },
+      timetable: { ...scheduleTimetable, ...routeTimetable },
+      scheduledArrival: firstValue(routeStop.scheduledArrival, routeStop.scheduled_arrival, routeStop.arrivalTime, routeStop.arrival_time, routeStop.arrival, routeTimetable.arrival, routeStation.arrival, scheduled.scheduledArrival, scheduled.scheduled_arrival, scheduled.arrivalTime, scheduled.arrival_time, scheduled.arrival, scheduleTimetable.arrival, scheduledStation.arrival),
+      scheduledDeparture: firstValue(routeStop.scheduledDeparture, routeStop.scheduled_departure, routeStop.departureTime, routeStop.departure_time, routeStop.departure, routeTimetable.departure, routeStation.departure, scheduled.scheduledDeparture, scheduled.scheduled_departure, scheduled.departureTime, scheduled.departure_time, scheduled.departure, scheduleTimetable.departure, scheduledStation.departure),
+    };
+  });
+}
 function formatTime(value: unknown): string {
   const raw = text(value);
   if (!raw) return "—";
@@ -149,11 +181,16 @@ export const getLiveTrain = createServerFn({ method: "POST" })
 
       const route = record(liveData.route);
       const scheduleRoute = record(scheduleData.route);
-      const routeCandidates: unknown[][] = [
-        directRouteRows, directScheduleRows,
-        findRows(routeData), findRows(scheduleData), findRows(liveData),
-      ].filter((rows) => rows.length > 0);
-      const stopsRaw = routeCandidates[0] ?? [];
+      const routeRows = directRouteRows.length ? directRouteRows : findRows(routeData);
+      const scheduleRows = directScheduleRows.length ? directScheduleRows : findRows(scheduleData);
+      const liveRows = findRows(liveData);
+      // Prefer the complete route (including crossing points), but enrich it
+      // with timetable fields from the schedule response station-by-station.
+      const stopsRaw = routeRows.length
+        ? mergeScheduleRows(routeRows, scheduleRows)
+        : scheduleRows.length
+          ? scheduleRows
+          : liveRows;
       const stations: Station[] = stopsRaw.map((item) => {
         const stop = record(item);
         const stationValue = stop.station ?? stop.location;
