@@ -494,19 +494,16 @@ function Index() {
                         </p>
                       </div>
                     </div>
-                    <span
-                      className={
-                        selected.delay
-                          ? "rounded bg-warning-soft px-2 py-1 text-[10px] font-semibold text-warning"
-                          : "text-[10px] font-semibold"
-                      }
-                    >
-                      {selected.delay > 0
-                        ? `${selected.delay} min late`
-                        : selected.live && !selected.live.isLive
-                          ? "Scheduled"
-                          : "On time"}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={selected.delay > 0 ? "rounded bg-warning-soft px-2.5 py-1.5 text-[10px] font-bold text-warning" : "rounded bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700"}>
+                        {selected.live && !selected.live.isLive ? "SCHEDULE ONLY" : selected.delay > 0 ? "DELAYED" : "ON TIME"}
+                      </span>
+                      {selected.live?.isLive && (
+                        <span className="rounded border px-2.5 py-1.5 text-[10px] font-semibold">
+                          {selected.delay > 0 ? `+${selected.delay} min delay` : "0 min delay"}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {selected.live && (!selected.live.isLive || selected.live.freshness === "STALE") && (
@@ -603,28 +600,34 @@ function Index() {
                     ) : tab === "schedule" ? (
                       <div className="p-6">
                         <div className="timeline-header mb-4 flex items-center justify-between gap-2">
-                          <h3 className="text-sm font-bold">Station schedule</h3>
-                          <span className="text-[11px] text-muted-foreground">
-                            {(selected.stations?.length ?? 0)} stops
-                          </span>
+                          <div>
+                            <h3 className="text-sm font-bold">Official train timetable</h3>
+                            <p className="mt-1 text-[10px] text-muted-foreground">Scheduled arrival and departure · RailEngine schedule</p>
+                          </div>
+                          <span className="text-[11px] text-muted-foreground">{selected.stations.length} stations</span>
                         </div>
-                        <ol className="divide-y">
-                          {(selected.stations ?? []).map((station, index) => (
-                            <li
-                              key={`${station.code ?? "stn"}-${station.day ?? index}-${index}`}
-                              className="flex items-center justify-between gap-3 py-2.5 text-xs"
-                            >
-                              <div>
-                                <div className="font-semibold">{station.name}</div>
-                                <div className="text-[11px] text-muted-foreground">
-                                  {station.code}
-                                  {station.day != null ? ` · Day ${station.day}` : ""}
+                        {selected.stations.length === 0 ? (
+                          <p className="rounded border border-dashed p-5 text-xs text-muted-foreground">Timetable is not available for this train yet. Try again when schedule data is available.</p>
+                        ) : (
+                          <ol className="divide-y">
+                            {selected.stations.map((station, stationIndex) => (
+                              <li key={`${station.code || "stn"}-${stationIndex}`} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-3 text-xs">
+                                <div className="min-w-0">
+                                  <div className="font-semibold">{station.name}</div>
+                                  <div className="text-[10px] text-muted-foreground">{station.code || "Station code unavailable"} · {station.isHalt === false ? "Pass-through · No halt" : "Scheduled stop"}{station.arrivalDay && station.arrivalDay > 1 ? ` · Day ${station.arrivalDay}` : ""}</div>
                                 </div>
-                              </div>
-                              <StationTime station={station} />
-                            </li>
-                          ))}
-                        </ol>
+                                <div className="text-right">
+                                  <div className="font-semibold tabular-nums">{station.arrival || "—"}</div>
+                                  <div className="text-[9px] text-muted-foreground">Arrival</div>
+                                </div>
+                                <div className="text-right">
+                                  <div className="font-semibold tabular-nums">{station.departure || "—"}</div>
+                                  <div className="text-[9px] text-muted-foreground">Departure</div>
+                                </div>
+                              </li>
+                            ))}
+                          </ol>
+                        )}
                       </div>
                     ) : null}
                   </div>
