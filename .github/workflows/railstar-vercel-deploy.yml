@@ -19,9 +19,20 @@ jobs:
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
 
+      - name: Normalize Vercel token whitespace
+        shell: bash
+        env:
+          RAW_VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          TOKEN="$(printf '%s' "$RAW_VERCEL_TOKEN" | tr -d '[:space:]')"
+          if [ -z "$TOKEN" ]; then
+            echo "VERCEL_TOKEN secret is empty. Update it in GitHub Actions secrets."
+            exit 1
+          fi
+          printf 'VERCEL_TOKEN=%s\n' "$TOKEN" >> "$GITHUB_ENV"
+
       - name: Deploy Railstar to Vercel Production
         run: vercel deploy --prod --yes --scope railstar-project
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_7LwrvvlXBL72AQsI7Awiy5rI
           VERCEL_PROJECT_ID: prj_IpAhNPiIgiKrfnblGpr8HHI9djuq
