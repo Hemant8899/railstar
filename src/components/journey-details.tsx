@@ -13,6 +13,15 @@ import { CheckCircle2, Circle, TrainFront } from "lucide-react";
 export function JourneyDetails({ train }: { train: Train }) {
   const live = train.live;
   if (!live) return null;
+  const etaTime = live.eta ? new Date(live.eta).getTime() : NaN;
+  const etaValue = Number.isFinite(etaTime)
+    ? etaTime < Date.now()
+      ? "ETA passed · awaiting refreshed update"
+      : new Date(live.eta!).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+    : "Unavailable";
+  const distanceValue = Number.isFinite(live.distanceCovered) && live.distanceCovered > 0
+    ? `${live.distanceCovered} km`
+    : "Unavailable";
   const items = [
     ["Train", `${train.number} · ${train.name}`],
     ["Category", train.category],
@@ -29,10 +38,10 @@ export function JourneyDetails({ train }: { train: Train }) {
     ["Run status", live.statusText],
     ["Tracking", live.isLive ? live.trackingMode : "Timetable only"],
     ["Reported delay", live.isLive ? `${train.delay} min` : "Unavailable"],
-    ["Distance covered", live.isLive ? `${live.distanceCovered} km` : "Unavailable"],
+    ["Distance covered", live.isLive ? distanceValue : "Unavailable"],
     ["Previous station", live.previousStation || "Unavailable"],
     ["Next station", live.nextStation || "Unavailable"],
-    ["Next station ETA", live.eta ? new Date(live.eta).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "Unavailable"],
+    ["Next station ETA", etaValue],
     ["Observed speed", live.speedKmph != null && Number.isFinite(live.speedKmph) ? `${Math.round(live.speedKmph)} km/h` : "Unavailable"],
     ["Data freshness", live.freshness || "Unknown"],
     ["Data confidence", live.confidence || "Unknown"],
