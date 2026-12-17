@@ -219,14 +219,15 @@ function Index() {
               aria-label="Download Railstar Android APK"
             >
               <Download size={14} />
-              Download App
+              <span className="header-action-label">Download App</span>
             </a>
             <Button
               variant="ghost"
               className="h-auto p-0 text-[10px]"
+              aria-label="Help & information"
               onClick={() => setDialog("help")}
             >
-              Help & information
+              <span className="header-action-label">Help & information</span>
               <ArrowUpRight size={12} />
             </Button>
           </div>
