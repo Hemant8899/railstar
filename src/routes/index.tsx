@@ -106,12 +106,15 @@ function Index() {
     setDialog(null);
 
     try {
-      const result = await fetchLive({ data: { number, date: journeyDate } });
+      const result = await fetchLive({ data: { number, date: journeyDate, liveOnly: refresh } });
       if (version !== requestVersion.current) return;
       const providerTrain = result.train?.live ? result.train : undefined;
-      if (providerTrain || !refresh) setSelected(providerTrain);
-      if (providerTrain) {
-        const reference = journeyReference(providerTrain);
+      const nextTrain = providerTrain && refresh && selected
+        ? { ...selected, ...providerTrain, stations: selected.stations, from: providerTrain.from || selected.from, to: providerTrain.to || selected.to, duration: providerTrain.duration || selected.duration, scheduledDeparture: providerTrain.scheduledDeparture || selected.scheduledDeparture, scheduledArrival: providerTrain.scheduledArrival || selected.scheduledArrival, travelClasses: providerTrain.travelClasses.length ? providerTrain.travelClasses : selected.travelClasses, runningDays: providerTrain.runningDays.length ? providerTrain.runningDays : selected.runningDays, distance: providerTrain.distance || selected.distance }
+        : providerTrain;
+      if (nextTrain || !refresh) setSelected(nextTrain);
+      if (nextTrain) {
+        const reference = journeyReference(nextTrain);
         if (reference) remember(reference);
       }
       if (!refresh) setTab("status");
