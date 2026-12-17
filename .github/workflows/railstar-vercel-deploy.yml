@@ -1,4 +1,4 @@
-name: Railstar Production Deploy
+name: Railstar CI
 
 on:
   push:
@@ -9,30 +9,27 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: railstar-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
+  build:
+    name: Install dependencies and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - name: Checkout production source
+      - name: Checkout source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
 
-      - name: Normalize Vercel token whitespace
-        shell: bash
-        env:
-          RAW_VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: |
-          TOKEN="$(printf '%s' "$RAW_VERCEL_TOKEN" | tr -d '[:space:]')"
-          if [ -z "$TOKEN" ]; then
-            echo "VERCEL_TOKEN secret is empty. Update it in GitHub Actions secrets."
-            exit 1
-          fi
-          printf 'VERCEL_TOKEN=%s\n' "$TOKEN" >> "$GITHUB_ENV"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
 
-      - name: Deploy Railstar to Vercel Production
-        run: vercel deploy --prod --yes --scope railstar-project
-        env:
-          VERCEL_ORG_ID: team_7LwrvvlXBL72AQsI7Awiy5rI
-          VERCEL_PROJECT_ID: prj_IpAhNPiIgiKrfnblGpr8HHI9djuq
+      - name: Build Railstar
+        run: npm run build
