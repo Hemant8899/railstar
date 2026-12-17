@@ -253,21 +253,22 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       const scheduleLast = scheduleStops[scheduleStops.length - 1];
       const origin = record(firstValue(liveData.origin, routeData.origin, scheduleData.origin));
       const destination = record(firstValue(liveData.destination, routeData.destination, scheduleData.destination));
-      const current = record(liveData.currentStation);
-      const previous = record(liveData.previousStation);
-      const next = record(liveData.nextStation);
-      const freshness = record(liveData.freshness);
+      const current = record(firstValue(liveData.currentStation, liveData.current_station, liveData.currentStop, liveData.current_stop, liveData.currentLocation, liveData.current_location));
+      const previous = record(firstValue(liveData.previousStation, liveData.previous_station, liveData.lastStation, liveData.last_station, liveData.previousStop, liveData.previous_stop));
+      const next = record(firstValue(liveData.nextStation, liveData.next_station, liveData.upcomingStation, liveData.upcoming_station, liveData.nextStop, liveData.next_stop));
+      const freshnessRaw = firstValue(liveData.freshness, liveData.freshnessState, liveData.freshness_state, liveData.dataFreshness, liveData.data_freshness);
+      const freshness = record(freshnessRaw);
       // RailEngine documents freshness as LIVE/RECENT/STALE (string); tolerate
       // the object form too, but never treat an unknown value as live.
-      const freshnessValue = text(liveData.freshness, text(freshness.state)).toUpperCase();
+      const freshnessValue = text(typeof freshnessRaw === "string" ? freshnessRaw : firstValue(freshness.state, freshness.status, freshness.value), "").toUpperCase();
       const delay = record(liveData.delay);
-      const progress = record(liveData.routeProgress);
-      const currentCode = text(current.code ?? liveData.currentStationCode ?? liveData.current_station_code).toUpperCase();
-      const currentName = text(current.name ?? current.stationName ?? liveData.currentStationName ?? liveData.current_station_name).trim().toLowerCase();
-      const previousCode = text(previous.code).toUpperCase();
-      const previousName = text(previous.name).trim().toLowerCase();
-      const nextCode = text(next.code ?? liveData.nextStationCode ?? liveData.next_station_code).toUpperCase();
-      const nextName = text(next.name).trim().toLowerCase();
+      const progress = record(firstValue(liveData.routeProgress, liveData.route_progress, liveData.progress, liveData.journeyProgress, liveData.journey_progress));
+      const currentCode = text(firstValue(current.code, current.stationCode, current.station_code, liveData.currentStationCode, liveData.current_station_code)).toUpperCase();
+      const currentName = text(firstValue(current.name, current.stationName, current.station_name, liveData.currentStationName, liveData.current_station_name)).trim().toLowerCase();
+      const previousCode = text(firstValue(previous.code, previous.stationCode, previous.station_code, liveData.previousStationCode, liveData.previous_station_code)).toUpperCase();
+      const previousName = text(firstValue(previous.name, previous.stationName, previous.station_name, liveData.previousStationName, liveData.previous_station_name)).trim().toLowerCase();
+      const nextCode = text(firstValue(next.code, next.stationCode, next.station_code, liveData.nextStationCode, liveData.next_station_code)).toUpperCase();
+      const nextName = text(firstValue(next.name, next.stationName, next.station_name, liveData.nextStationName, liveData.next_station_name)).trim().toLowerCase();
       const findStationIndex = (code: string, name: string) => stations.findIndex((station) =>
         (code && station.code.toUpperCase() === code) ||
         (name && station.name.trim().toLowerCase() === name)
@@ -288,15 +289,17 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           : nextIndex > 0
             ? nextIndex - 1
             : fallbackIndex;
-      const state = text(liveData.status ?? liveData.state, "UNKNOWN").toUpperCase();
+      const state = text(firstValue(liveData.status, liveData.state, liveData.runningStatus, liveData.running_status, liveData.journeyStatus, liveData.journey_status), "UNKNOWN").toUpperCase();
       const freshnessState = freshnessValue || (envelope.status === "STALE_DATA" ? "STALE" : "UNKNOWN");
-      const locationStatus = text(current.status ?? current.state, "unknown").toLowerCase();
+      const locationStatus = text(firstValue(current.status, current.state, current.locationStatus, current.location_status, liveData.locationStatus, liveData.location_status), "unknown").toLowerCase();
       const exceptions = Array.isArray(liveData.exceptions)
         ? liveData.exceptions.map((item) => typeof item === "string" ? item : text(record(item).message, JSON.stringify(item)))
         : [];
       const lastStation = stations[stations.length - 1];
       const eta = record(liveData.eta);
-      const position = record(liveData.position);
+      const position = record(firstValue(liveData.position, liveData.coordinates, liveData.location));
+      const speedRecord = record(firstValue(liveData.speed, liveData.liveSpeed, liveData.live_speed));
+      const speedValue = firstValue(liveData.speedKmph, liveData.speed_kmph, liveData.speedKMH, liveData.speed_kmh, liveData.currentSpeedKmph, liveData.current_speed_kmph, speedRecord.kmph, speedRecord.kmPerHour, speedRecord.km_per_hour, speedRecord.value);
       const train: Train = {
         number: text(liveData.trainNumber, data.number),
         name: text(liveData.trainName, "Unknown Train"),
@@ -327,12 +330,12 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           nextStation: text(next.name ?? next.code),
           nextStationCode: text(next.code),
           eta: text(eta.value),
-          speedKmph: num(liveData.speedKmph, NaN),
+          speedKmph: num(speedValue, NaN),
           freshness: freshnessState,
           confidence: text(liveData.confidence),
-          latitude: num(position.latitude, NaN),
-          longitude: num(position.longitude, NaN),
-          progressPercent: num(progress.percent, NaN),
+          latitude: num(firstValue(position.latitude, position.lat), NaN),
+          longitude: num(firstValue(position.longitude, position.lng, position.lon), NaN),
+          progressPercent: num(firstValue(progress.percent, progress.percentage, progress.progressPercent, progress.progress_percent), NaN),
         },
       };
       return { train, error: null, status: 200, code: null };
