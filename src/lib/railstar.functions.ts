@@ -322,8 +322,24 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       const lastStation = stations[stations.length - 1];
       const eta = record(liveData.eta);
       const position = record(firstValue(liveData.position, liveData.coordinates, liveData.location));
-      const speedRecord = record(firstValue(liveData.speed, liveData.liveSpeed, liveData.live_speed));
-      const speedValue = firstValue(liveData.speedKmph, liveData.speed_kmph, liveData.speedKMH, liveData.speed_kmh, liveData.currentSpeedKmph, liveData.current_speed_kmph, speedRecord.kmph, speedRecord.kmPerHour, speedRecord.km_per_hour, speedRecord.value);
+      const speedRecord = record(firstValue(liveData.speed, liveData.liveSpeed, liveData.live_speed, liveData.currentSpeed, liveData.current_speed, liveData.trainSpeed, liveData.train_speed));
+      const speedUnit = text(firstValue(speedRecord.unit, speedRecord.units, liveData.speedUnit, liveData.speed_unit), "km/h").trim().toLowerCase();
+      const rawSpeedValue = firstValue(
+        liveData.speedKmph, liveData.speed_kmph, liveData.speedKMH, liveData.speed_kmh,
+        liveData.currentSpeedKmph, liveData.current_speed_kmph, liveData.currentSpeed,
+        liveData.current_speed, liveData.trainSpeedKmph, liveData.train_speed_kmph,
+        liveData.trainSpeed, liveData.train_speed, speedRecord.kmph, speedRecord.kmh,
+        speedRecord.kmPerHour, speedRecord.km_per_hour, speedRecord.value,
+        speedRecord.speed, speedRecord.current
+      );
+      const parsedSpeed = num(rawSpeedValue, NaN);
+      const speedKmph = Number.isFinite(parsedSpeed)
+        ? speedUnit === "m/s" || speedUnit === "mps" || speedUnit === "meter/second" || speedUnit === "meters/second"
+          ? parsedSpeed * 3.6
+          : speedUnit === "mph"
+            ? parsedSpeed * 1.609344
+            : parsedSpeed
+        : NaN;
       const train: Train = {
         number: text(liveData.trainNumber, data.number),
         name: text(liveData.trainName, "Unknown Train"),
@@ -354,7 +370,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           nextStation: text(next.name ?? next.code),
           nextStationCode: text(next.code),
           eta: text(eta.value),
-          speedKmph: num(speedValue, NaN),
+          speedKmph,
           freshness: freshnessState,
           confidence: text(liveData.confidence),
           latitude: num(firstValue(position.latitude, position.lat), NaN),
