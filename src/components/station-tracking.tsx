@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { StationTime } from "./station-time";
-import { ArrowRight, MapPin } from "lucide-react";
+import { ArrowRight, MapPin, TrainFront, Check } from "lucide-react";
 
 type StationChoice = { name: string; code?: string; station?: Station };
 
@@ -122,14 +122,49 @@ export function StationTracking({ train }: { train: Train }) {
           </span>
         </div>
       )}
-      <div className="mt-3 flex max-h-28 flex-wrap gap-x-3 gap-y-2 overflow-y-auto text-[10px] text-muted-foreground">
-        {choices.slice(safeFrom + 1, safeTo).map((station, index) => (
-          <span key={`${station.code || station.name}:${index}`} className="inline-flex items-center gap-1">
-            <MapPin size={10} />
-            {station.name}
-            {station.station?.isHalt === false ? " · crossing" : " · station"}
+      <div className="mt-5 rounded-xl border p-3" aria-label="Train route station progress">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-xs font-bold">Train route · Station crossing</p>
+          <span className="text-[10px] text-muted-foreground">
+            {train.current >= 0 && train.current < train.stations.length
+              ? `Current: ${train.stations[train.current]?.name ?? "Not reported"}`
+              : "Position not reported"}
           </span>
-        ))}
+        </div>
+        {train.stations.length > 0 ? (
+          <ol className="max-h-80 space-y-1 overflow-y-auto">
+            {train.stations.map((station, index) => {
+              const isCurrent = index === train.current;
+              const hasPassed = train.current >= 0 && index < train.current;
+              return (
+                <li
+                  key={`${station.code || station.name}:${index}`}
+                  className={`flex items-center gap-3 rounded-lg px-2 py-2 text-xs ${isCurrent ? "border border-primary/40 bg-primary/10 font-semibold" : hasPassed ? "text-muted-foreground" : ""}`}
+                  aria-current={isCurrent ? "location" : undefined}
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center">
+                    {isCurrent ? (
+                      <TrainFront size={19} className="text-primary" aria-label="Train current position" />
+                    ) : hasPassed ? (
+                      <Check size={15} className="text-emerald-600" aria-label="Station crossed" />
+                    ) : (
+                      <MapPin size={15} className="text-muted-foreground" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{station.name}{station.code ? ` · ${station.code}` : ""}</span>
+                    <span className="text-[10px] font-normal text-muted-foreground">
+                      {isCurrent ? "Train here / last reported" : hasPassed ? "Crossed" : station.isHalt === false ? "Passing station" : "Upcoming station"}
+                    </span>
+                  </span>
+                  {isCurrent && <span className="text-[10px] font-semibold text-primary">TRAIN</span>}
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <p className="text-[11px] text-muted-foreground">Station-by-station route is not available from the provider yet.</p>
+        )}
       </div>
       {train.stations.length === 0 && (
         <p className="mt-3 text-[10px] text-muted-foreground">
