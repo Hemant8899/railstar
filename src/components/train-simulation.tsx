@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Pause, Play, RotateCcw, TrainFront } from "lucide-react";
+import { useEffect, useState } from "react";
+import { TrainFront } from "lucide-react";
 import type { Train } from "@/lib/train-data";
 
 type SimulationPhase = "running" | "crossed" | "stopped";
@@ -8,30 +8,23 @@ const phases: SimulationPhase[] = ["running", "crossed", "stopped"];
 export function TrainSimulation({ train }: { train: Train }) {
   const stations = train.stations;
   const initialIndex = Math.max(0, Math.min(train.current, Math.max(0, stations.length - 1)));
-  const [active, setActive] = useState(false);
   const [step, setStep] = useState(0);
-  const phase = step === 0 ? "stopped" : phases[(step - 1) % phases.length];
+  const phase = phases[step % phases.length];
   const stationIndex = stations.length ? (initialIndex + Math.floor(step / 3)) % stations.length : 0;
   const currentStation = stations[stationIndex];
   const nextStation = stations[Math.min(stationIndex + 1, stations.length - 1)];
-  const phaseLabel = useMemo(() => ({
+  const phaseLabel = ({
     running: "TRAIN RUNNING",
     crossed: "STATION CROSSED",
     stopped: "TRAIN STOPPED",
-  })[phase], [phase]);
+  })[phase];
 
   useEffect(() => {
-    if (!active) return;
     const timer = window.setInterval(() => {
       setStep((current) => current + 1);
     }, 2600);
     return () => window.clearInterval(timer);
-  }, [active, stations.length]);
-
-  function reset() {
-    setActive(false);
-    setStep(0);
-  }
+  }, [stations.length]);
 
   return (
     <section className="train-sim-panel" aria-label="Animated train demo simulation">
@@ -77,13 +70,6 @@ export function TrainSimulation({ train }: { train: Train }) {
             : phase === "crossed"
               ? `Crossed ${currentStation?.name || "the station"} · moving onward`
               : `Running towards ${nextStation?.name || train.to}`}</p>
-        </div>
-        <div className="train-sim-controls">
-          <button type="button" onClick={() => setActive((value) => !value)} aria-pressed={active}>
-            {active ? <Pause size={14} /> : <Play size={14} />}
-            {active ? "Pause" : "Start"}
-          </button>
-          <button type="button" className="train-sim-reset" onClick={reset} aria-label="Reset train simulation"><RotateCcw size={14} /></button>
         </div>
       </div>
       <p className="train-sim-note">Illustrative animation only. Live train position and station confirmations are shown separately above.</p>
