@@ -44,6 +44,7 @@ export function TrainSimulation({ train }: { train: Train }) {
 
   const currentStation = isLive ? stations[currentIndex] : undefined;
   const nextStation = isLive ? stations[Math.min(currentIndex + 1, stations.length - 1)] : undefined;
+  const liveSpeed = typeof train.live?.speedKmph === "number" && Number.isFinite(train.live.speedKmph) ? Math.round(train.live.speedKmph) : null;
   const phaseLabel = ({
     waiting: "AWAITING LIVE CROSSING",
     running: "TRAIN IN MOTION",
@@ -66,17 +67,19 @@ export function TrainSimulation({ train }: { train: Train }) {
         <div className="train-sim-skyline" aria-hidden="true">
           <span /><span /><span /><span /><span />
         </div>
+        <div className="train-sim-speed" aria-live="polite"><strong>{liveSpeed === null ? "—" : liveSpeed}</strong><span>km/h</span><small>{liveSpeed === null ? "LIVE SPEED UNAVAILABLE" : "LIVE SPEED"}</small></div>
         <div className={`train-sim-train-wrap phase-${phase}`} aria-label={`${train.number} ${phaseLabel.toLowerCase()}`}>
           <div className="train-sim-train">
-            <div className="train-sim-engine">
-              <div className="train-sim-windshield" />
-              <div className="train-sim-headlight" />
-              <span className="train-sim-number">{train.number}</span>
+            <div className="train-sim-engine wap7-engine">
+              <div className="train-sim-windshield" /><div className="train-sim-windshield second" />
+              <div className="train-sim-headlight" /><span className="train-sim-number">WAP-7</span>
+              <span className="train-sim-loco-stripe" /><span className="train-sim-loco-grille" />
             </div>
             {[0, 1, 2, 3].map((coach) => (
-              <div className="train-sim-coach" key={coach}>
+              <div className="train-sim-coach tejas-coach" key={coach}>
                 <div className="train-sim-windows"><i /><i /><i /><i /></div>
-                {coach === 1 && <span className="train-sim-coach-name">{train.name}</span>}
+                <span className="train-sim-coach-name">{coach === 0 ? "TEJAS" : train.number}</span>
+                <span className="train-sim-coach-stripe" />
               </div>
             ))}
             <span className="train-sim-wheel wheel-a" /><span className="train-sim-wheel wheel-b" />
@@ -99,7 +102,7 @@ export function TrainSimulation({ train }: { train: Train }) {
                 : `Last live position: ${currentStation?.name || train.live?.currentStation || "not reported"}`}</p>
         </div>
       </div>
-      <p className="train-sim-note">Animation runs only when live station progress confirms a crossing. No separate API calls or page refresh are used.</p>
+      <p className="train-sim-note">WAP-7 locomotive · Tejas-style coaches. Speed uses RailEngine live data only; unavailable speed is shown as —. No separate API calls or page refresh.</p>
     </section>
   );
 }
