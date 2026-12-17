@@ -228,6 +228,7 @@ function Index() {
               aria-label="Help & information"
               onClick={() => setDialog("help")}
             >
+              <span className="hidden min-[420px]:inline">Help & information</span>
               <span className="header-action-label">Help & information</span>
               <ArrowUpRight size={12} />
             </Button>
