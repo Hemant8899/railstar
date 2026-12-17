@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useTrainGps } from "@/hooks/use-train-gps";
 import {
   compassDirection,
   derivedSpeedKmh,
@@ -8,6 +10,57 @@ import {
   movementState,
   smoothSpeedKmh,
 } from "@/lib/train-gps";
+
+const originalGeolocation = Object.getOwnPropertyDescriptor(navigator, "geolocation");
+const originalSecureContext = Object.getOwnPropertyDescriptor(window, "isSecureContext");
+
+afterEach(() => {
+  if (originalGeolocation) {
+    Object.defineProperty(navigator, "geolocation", originalGeolocation);
+  } else {
+    Reflect.deleteProperty(navigator, "geolocation");
+  }
+  if (originalSecureContext) {
+    Object.defineProperty(window, "isSecureContext", originalSecureContext);
+  } else {
+    Reflect.deleteProperty(window, "isSecureContext");
+  }
+});
+
+function mockGpsWatch() {
+  let onSuccess: PositionCallback | undefined;
+  let onError: PositionErrorCallback | undefined;
+  const clearWatch = vi.fn();
+  Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
+  Object.defineProperty(navigator, "geolocation", {
+    configurable: true,
+    value: {
+      watchPosition: vi.fn((success: PositionCallback, error?: PositionErrorCallback) => {
+        onSuccess = success;
+        onError = error;
+        return 17;
+      }),
+      clearWatch,
+    },
+  });
+  return {
+    clearWatch,
+    sendFix: () =>
+      onSuccess?.({
+        coords: {
+          latitude: 19.076,
+          longitude: 72.8777,
+          speed: 3,
+          accuracy: 8,
+          heading: 90,
+          altitude: null,
+          altitudeAccuracy: null,
+        },
+        timestamp: Date.now(),
+      } as GeolocationPosition),
+    deny: () => onError?.({ code: 1, message: "Permission denied" } as GeolocationPositionError),
+  };
+}
 
 describe("Onboard GPS calculations", () => {
   it("converts device speed from metres per second to kilometres per hour", () => {
@@ -63,5 +116,36 @@ describe("Onboard GPS calculations", () => {
     expect(compassDirection(225)).toBe("SW");
     expect(compassDirection(360)).toBe("N");
     expect(compassDirection(null)).toBe("Unavailable");
+  });
+
+  it("clears readings and ignores queued fixes after tracking stops", () => {
+    const gps = mockGpsWatch();
+    const { result } = renderHook(() => useTrainGps());
+
+    act(() => result.current.start());
+    act(() => gps.sendFix());
+    expect(result.current.status).toBe("tracking");
+    expect(result.current.reading?.speedKmh).toBe(10.8);
+
+    act(() => result.current.stop());
+    act(() => gps.sendFix());
+    expect(result.current.status).toBe("idle");
+    expect(result.current.reading).toBeNull();
+    expect(result.current.peakSpeedKmh).toBe(0);
+    expect(gps.clearWatch).toHaveBeenCalledWith(17);
+  });
+
+  it("keeps a permission error when a late fix arrives", () => {
+    const gps = mockGpsWatch();
+    const { result } = renderHook(() => useTrainGps());
+
+    act(() => result.current.start());
+    act(() => gps.deny());
+    expect(result.current.status).toBe("error");
+    expect(result.current.error).toContain("permission was denied");
+
+    act(() => gps.sendFix());
+    expect(result.current.status).toBe("error");
+    expect(result.current.reading).toBeNull();
   });
 });

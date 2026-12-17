@@ -26,6 +26,25 @@ export function addRecent(
     ...previous.filter((item) => item.number !== journey.number || item.date !== journey.date),
   ].slice(0, 10);
 }
+
+export function toggleSaved(
+  previous: JourneyReference[],
+  journey: JourneyReference,
+): JourneyReference[] {
+  const exists = previous.some(
+    (item) => item.number === journey.number && item.date === journey.date,
+  );
+  return exists
+    ? previous.filter((item) => item.number !== journey.number || item.date !== journey.date)
+    : [journey, ...previous];
+}
+
+export function removeSaved(
+  previous: JourneyReference[],
+  journey: JourneyReference,
+): JourneyReference[] {
+  return previous.filter((item) => item.number !== journey.number || item.date !== journey.date);
+}
 export function readJourneys(value: string | null): JourneyReference[] {
   try {
     const parsed = z.array(journeyReferenceSchema).safeParse(JSON.parse(value ?? "[]"));

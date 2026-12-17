@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { addRecent, readJourneys, type JourneyReference } from "@/lib/journey-library";
+import {
+  addRecent,
+  readJourneys,
+  removeSaved,
+  toggleSaved as toggleSavedJourney,
+  type JourneyReference,
+} from "@/lib/journey-library";
 
 export function useJourneyLibrary(userId: string | undefined) {
   const [library, setLibrary] = useState<{
@@ -23,7 +29,7 @@ export function useJourneyLibrary(userId: string | undefined) {
     } catch {
       setLibrary({ owner: userId, saved: [], recent: [] });
       setStorageError(
-        "Browser storage is unavailable; favourites will last only while this page stays open.",
+        "Browser storage is unavailable; journey lists will last only while this page stays open.",
       );
     }
   }, [userId]);
@@ -34,6 +40,7 @@ export function useJourneyLibrary(userId: string | undefined) {
     setLibrary({ ...visible, [kind]: values });
     try {
       localStorage.setItem(`railtrack:${userId}:${kind}`, JSON.stringify(values));
+      setStorageError("");
     } catch {
       setStorageError(
         "Unable to save on this browser. Your list is available until you leave this page.",
@@ -46,17 +53,8 @@ export function useJourneyLibrary(userId: string | undefined) {
     storageError,
     remember: (journey: JourneyReference) => update("recent", addRecent(visible.recent, journey)),
     toggle: (journey: JourneyReference) =>
-      update(
-        "saved",
-        visible.saved.some((item) => item.number === journey.number)
-          ? visible.saved.filter((item) => item.number !== journey.number)
-          : [...visible.saved, journey],
-      ),
-    remove: (number: string) =>
-      update(
-        "saved",
-        visible.saved.filter((item) => item.number !== number),
-      ),
+      update("saved", toggleSavedJourney(visible.saved, journey)),
+    remove: (journey: JourneyReference) => update("saved", removeSaved(visible.saved, journey)),
     clearRecent: () => update("recent", []),
   };
 }
