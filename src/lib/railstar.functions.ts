@@ -32,6 +32,9 @@ function num(value: unknown, fallback = 0): number {
   const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
   return Number.isFinite(parsed) ? parsed : fallback;
 }
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.map((item) => text(item)).filter(Boolean) : [];
+}
 function formatTime(value: unknown): string {
   const raw = text(value);
   if (!raw) return "—";
@@ -212,12 +215,8 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         duration: text(scheduleData.travelTime ?? scheduleData.duration ?? routeData.travelTime ?? routeData.duration, "Unavailable"),
         scheduledDeparture: text(scheduleData.departureTime ?? scheduleData.departure_time ?? scheduleData.scheduledDeparture ?? scheduleData.scheduled_departure),
         scheduledArrival: text(scheduleData.arrivalTime ?? scheduleData.arrival_time ?? scheduleData.scheduledArrival ?? scheduleData.scheduled_arrival),
-        travelClasses: Array.isArray(scheduleData.classes ?? scheduleData.travelClasses ?? scheduleData.travel_classes)
-          ? (scheduleData.classes ?? scheduleData.travelClasses ?? scheduleData.travel_classes as unknown[] as unknown[]).map((item) => text(item)).filter(Boolean)
-          : [],
-        runningDays: Array.isArray(scheduleData.runningDays ?? scheduleData.running_days)
-          ? (scheduleData.runningDays ?? scheduleData.running_days as unknown[] as unknown[]).map((item) => text(item)).filter(Boolean)
-          : [],
+        travelClasses: stringArray(scheduleData.classes ?? scheduleData.travelClasses ?? scheduleData.travel_classes),
+        runningDays: stringArray(scheduleData.runningDays ?? scheduleData.running_days),
         distance: num(lastStation?.distance, num(routeData.totalDistanceKm ?? routeData.total_distance_km ?? routeData.distanceKm ?? routeData.distance ?? scheduleData.totalDistanceKm ?? scheduleData.total_distance_km ?? liveData.totalDistanceKm ?? liveData.total_distance_km)),
         stations,
         current: resolvedIndex,
