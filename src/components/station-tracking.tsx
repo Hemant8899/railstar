@@ -164,10 +164,10 @@ export function StationTracking({ train }: { train: Train }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{station.name}{station.code ? ` · ${station.code}` : ""}</span>
                     <span className="text-[10px] font-normal text-muted-foreground">
-                      {isCurrent ? (isActuallyAtStation ? "At station · live confirmed" : "Live position reported · stop not confirmed") : hasPassed ? "Crossed · confirmed by later live position" : station.isHalt === false ? "Upcoming passing point" : "Upcoming station"}
+                      {isCurrent ? (isActuallyAtStation ? "At station · live confirmed" : "Live position reported · stop not confirmed") : hasPassed ? (station.isHalt === false ? "Passed without halt · confirmed by later live position" : "Crossed · confirmed by later live position") : station.isHalt === false ? "Upcoming passing point · no scheduled halt" : "Upcoming station"}
                     </span>
                   </span>
-                  {isCurrent ? <span className="text-[10px] font-semibold text-primary">{isActuallyAtStation ? "AT STATION" : "LIVE"}</span> : null}
+                  {isCurrent ? <span className="text-[10px] font-semibold text-primary">{isActuallyAtStation ? "AT STATION" : "LIVE"}</span> : hasPassed && station.isHalt === false ? <span className="text-[10px] font-semibold text-emerald-600">SKIPPED</span> : null}
                 </li>
               );
             })}
