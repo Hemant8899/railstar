@@ -35,6 +35,27 @@ function num(value: unknown, fallback = 0): number {
 function stringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.map((item) => text(item)).filter(Boolean) : [];
 }
+function findRows(value: unknown, depth = 0): unknown[] {
+  if (depth > 5 || !value || typeof value !== "object") return [];
+  if (Array.isArray(value)) {
+    if (value.length && value.some((item) => {
+      const row = record(item);
+      return Boolean(row.station || row.location || row.stationName || row.station_name || row.name || row.stationCode || row.station_code);
+    })) return value;
+    return [];
+  }
+  const obj = record(value);
+  for (const key of ["stations", "stops", "stationList", "station_list", "stopList", "stop_list", "route", "schedule", "data", "train", "timetable"]) {
+    if (obj[key] !== undefined) {
+      const found = findRows(obj[key], depth + 1);
+      if (found.length) return found;
+    }
+  }
+  return [];
+}
+function firstValue(...values: unknown[]): unknown {
+  return values.find((value) => value !== undefined && value !== null && value !== "");
+}
 function formatTime(value: unknown): string {
   const raw = text(value);
   if (!raw) return "—";
@@ -128,33 +149,24 @@ export const getLiveTrain = createServerFn({ method: "POST" })
 
       const route = record(liveData.route);
       const scheduleRoute = record(scheduleData.route);
-      const nestedRouteData = record(routeData.route);
-      const nestedScheduleRoute = record(scheduleData.route);
       const routeCandidates: unknown[][] = [
         directRouteRows, directScheduleRows,
-        routeData.stops, routeData.stations, routeData.route,
-        nestedRouteData.stops, nestedRouteData.stations,
-        route.stops, route.stations,
-        liveData.stops, liveData.stations,
-        scheduleData.stops, scheduleData.stations,
-        scheduleRoute.stops, scheduleRoute.stations,
-        nestedScheduleRoute.stops, nestedScheduleRoute.stations,
-        scheduleData.route,
-      ].filter((value): value is unknown[] => Array.isArray(value));
-      const stopsRaw = routeCandidates.find((rows) => rows.length > 0) ?? [];
+        findRows(routeData), findRows(scheduleData), findRows(liveData),
+      ].filter((rows) => rows.length > 0);
+      const stopsRaw = routeCandidates[0] ?? [];
       const stations: Station[] = stopsRaw.map((item) => {
         const stop = record(item);
         const stationValue = stop.station ?? stop.location;
         const station = record(stationValue);
         const timetable = record(stop.timetable);
-        const scheduledArrival = stop.scheduledArrival ?? stop.scheduled_arrival ?? stop.arrivalTime ?? stop.arrival_time ?? timetable.arrival;
-        const scheduledDeparture = stop.scheduledDeparture ?? stop.scheduled_departure ?? stop.departureTime ?? stop.departure_time ?? timetable.departure;
-        const actualArrival = stop.actualArrival ?? stop.actual_arrival ?? stop.actualArrivalTime ?? stop.actual_arrival_time;
-        const actualDeparture = stop.actualDeparture ?? stop.actual_departure ?? stop.actualDepartureTime ?? stop.actual_departure_time;
-        const stopDate = stop.date ?? scheduledArrival ?? scheduledDeparture;
+        const scheduledArrival = firstValue(stop.scheduledArrival, stop.scheduled_arrival, stop.arrivalTime, stop.arrival_time, stop.arrival, timetable.arrival, station.arrival, station.arrivalTime, station.arrival_time);
+        const scheduledDeparture = firstValue(stop.scheduledDeparture, stop.scheduled_departure, stop.departureTime, stop.departure_time, stop.departure, timetable.departure, station.departure, station.departureTime, station.departure_time);
+        const actualArrival = firstValue(stop.actualArrival, stop.actual_arrival, stop.actualArrivalTime, stop.actual_arrival_time, timetable.actualArrival, timetable.actual_arrival);
+        const actualDeparture = firstValue(stop.actualDeparture, stop.actual_departure, stop.actualDepartureTime, stop.actual_departure_time, timetable.actualDeparture, timetable.actual_departure);
+        const stopDate = firstValue(stop.date, stop.arrivalDate, stop.arrival_date, scheduledArrival, scheduledDeparture);
         const day = num(stop.journeyDay ?? stop.journey_day ?? stop.day, journeyDay(stopDate, data.date) ?? 1);
         const platform = stop.platform ?? stop.platformNumber ?? stop.platform_number;
-        const distance = num(stop.distanceKm ?? stop.distance_km ?? stop.distanceFromOriginKm ?? stop.distance_from_origin_km ?? stop.distance);
+        const distance = num(firstValue(stop.distanceKm, stop.distance_km, stop.distanceFromOriginKm, stop.distance_from_origin_km, stop.distance, station.distanceKm, station.distance_km));
         return {
           name: text(station.name ?? station.stationName ?? stop.stationName ?? stop.station_name ?? stop.name ?? (typeof stationValue === "string" ? stationValue : undefined), "Unknown station"),
           code: text(station.code ?? station.stationCode ?? stop.stationCode ?? stop.station_code ?? stop.code).toUpperCase(),
@@ -172,8 +184,11 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         };
       }).filter((station) => station.name !== "Unknown station");
 
-      const origin = record(liveData.origin);
-      const destination = record(liveData.destination);
+      const scheduleStops = stations;
+      const scheduleFirst = scheduleStops[0];
+      const scheduleLast = scheduleStops[scheduleStops.length - 1];
+      const origin = record(firstValue(liveData.origin, routeData.origin, scheduleData.origin));
+      const destination = record(firstValue(liveData.destination, routeData.destination, scheduleData.destination));
       const current = record(liveData.currentStation);
       const previous = record(liveData.previousStation);
       const next = record(liveData.nextStation);
@@ -224,12 +239,12 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         category: "Indian Railways",
         from: text(origin.name ?? origin.code, stations[0]?.name ?? ""),
         to: text(destination.name ?? destination.code, lastStation?.name ?? ""),
-        duration: text(scheduleData.travelTime ?? scheduleData.duration ?? routeData.travelTime ?? routeData.duration, "Unavailable"),
-        scheduledDeparture: text(scheduleData.departureTime ?? scheduleData.departure_time ?? scheduleData.scheduledDeparture ?? scheduleData.scheduled_departure),
-        scheduledArrival: text(scheduleData.arrivalTime ?? scheduleData.arrival_time ?? scheduleData.scheduledArrival ?? scheduleData.scheduled_arrival),
+        duration: text(firstValue(scheduleData.travelTime, scheduleData.travel_time, scheduleData.duration, routeData.travelTime, routeData.travel_time, routeData.duration), "Unavailable"),
+        scheduledDeparture: text(firstValue(scheduleData.departureTime, scheduleData.departure_time, scheduleData.scheduledDeparture, scheduleData.scheduled_departure, routeData.departureTime, routeData.departure_time, scheduleFirst?.departure)),
+        scheduledArrival: text(firstValue(scheduleData.arrivalTime, scheduleData.arrival_time, scheduleData.scheduledArrival, scheduleData.scheduled_arrival, routeData.arrivalTime, routeData.arrival_time, scheduleLast?.arrival)),
         travelClasses: stringArray(scheduleData.classes ?? scheduleData.travelClasses ?? scheduleData.travel_classes),
         runningDays: stringArray(scheduleData.runningDays ?? scheduleData.running_days),
-        distance: num(lastStation?.distance, num(routeData.totalDistanceKm ?? routeData.total_distance_km ?? routeData.distanceKm ?? routeData.distance ?? scheduleData.totalDistanceKm ?? scheduleData.total_distance_km ?? liveData.totalDistanceKm ?? liveData.total_distance_km)),
+        distance: num(lastStation?.distance, num(firstValue(routeData.totalDistanceKm, routeData.total_distance_km, routeData.distanceKm, routeData.distance, scheduleData.totalDistanceKm, scheduleData.total_distance_km, liveData.totalDistanceKm, liveData.total_distance_km))),
         stations,
         current: resolvedIndex,
         delay: num(delay.minutes, num(liveData.delayMinutes)),
