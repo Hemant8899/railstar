@@ -1246,3 +1246,151 @@
   border-color: #40515a;
   background: linear-gradient(180deg, #f4f5f2 0 12%, #e8ece9 13% 76%, #2e7780 77% 88%, #50585b 89%);
 }
+
+
+/* Higher-detail rail simulator finish: steel wheels, bogies, ballast and realistic motion. */
+.train-sim-stage {
+  height: 196px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, #9fc3d2 0%, #d5e0df 48%, #b5b9a9 49%, #858b7c 72%, #555d58 100%);
+}
+.train-sim-stage::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 0; right: 0; bottom: 24px; height: 25px;
+  background: repeating-linear-gradient(90deg, #777b76 0 3px, #a7a79a 3px 8px, #656b66 8px 14px);
+  opacity: .8;
+}
+.train-sim-track {
+  z-index: 2;
+  bottom: 17px;
+  height: 13px;
+  background:
+    linear-gradient(180deg, #c4c9c5 0 2px, transparent 2px 8px, #343b3e 8px 10px, transparent 10px),
+    repeating-linear-gradient(90deg, transparent 0 12px, #4a5050 12px 17px, transparent 17px 30px);
+  border-top: 2px solid #41484a;
+}
+.train-sim-train-wrap {
+  z-index: 3;
+  bottom: 28px;
+  height: 105px;
+  align-items: flex-end;
+}
+.train-sim-train {
+  transform: scale(1.22);
+  transform-origin: left bottom;
+  filter: drop-shadow(0 7px 4px rgba(10, 18, 22, .48));
+}
+.train-sim-coach,
+.train-sim-engine {
+  position: relative;
+  box-shadow: inset 0 2px 3px rgba(255,255,255,.72), inset 0 -7px 8px rgba(0,0,0,.28), 0 2px 2px rgba(0,0,0,.24);
+}
+.train-sim-coach::after,
+.train-sim-engine::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 7px;
+  height: 2px;
+  background: rgba(20, 28, 33, .65);
+}
+.train-sim-bogie {
+  height: 13px !important;
+  bottom: -12px !important;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #68747a, #222b31 60%, #11181c) !important;
+  box-shadow: 0 2px 2px rgba(0,0,0,.45);
+}
+.train-sim-bogie i {
+  position: absolute;
+  bottom: -7px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #1d252a;
+  border-radius: 50%;
+  background: radial-gradient(circle, #c3c8c8 0 17%, #69747a 19% 36%, #20282d 39% 100%);
+  box-shadow: 0 1px 2px #111;
+}
+.train-sim-bogie i:first-child { left: 3px; }
+.train-sim-bogie i:last-child { right: 3px; }
+.train-sim-stage.phase-running .train-sim-bogie i,
+.train-sim-stage.phase-crossed .train-sim-bogie i,
+.train-sim-stage.phase-skipping .train-sim-bogie i {
+  animation: train-sim-wheel-spin .55s linear infinite;
+}
+.train-sim-stage.phase-running .train-sim-track,
+.train-sim-stage.phase-crossed .train-sim-track,
+.train-sim-stage.phase-skipping .train-sim-track {
+  animation: train-sim-track-flow .48s linear infinite;
+}
+.train-sim-stage.phase-running .train-sim-skyline,
+.train-sim-stage.phase-crossed .train-sim-skyline,
+.train-sim-stage.phase-skipping .train-sim-skyline {
+  animation: train-sim-sky-flow 5.5s linear infinite;
+}
+.train-sim-stage.phase-stopped .train-sim-bogie i { animation: none; }
+.train-sim-stage.phase-stopped .train-sim-track { animation: none; }
+.train-sim-station {
+  bottom: 37px;
+  height: 78px;
+  border-left: 4px solid #66716d;
+}
+.train-sim-platform {
+  bottom: -12px;
+  height: 11px;
+  background: linear-gradient(180deg, #d2d1c8, #8c918b);
+  box-shadow: 0 3px 4px rgba(0,0,0,.24);
+}
+.train-sim-station-sign {
+  font-size: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.22);
+}
+.train-sim-speed {
+  top: 10px;
+  right: 10px;
+  min-width: 92px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: rgba(8, 25, 34, .92);
+  border: 1px solid rgba(255,255,255,.35);
+  backdrop-filter: blur(5px);
+}
+.train-sim-speed strong { font-size: 27px; }
+.train-sim-speed small { font-size: 7px; }
+.train-sim-next-halt {
+  margin-left: auto;
+  align-self: center;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.train-sim-next-halt strong { color: var(--foreground); }
+.train-sim-state.state-skipping { color: #b7791f; }
+.train-sim-state.state-skipping > span { background: #d69e2e; }
+.train-sim-stage.phase-skipping .train-sim-station {
+  animation: train-sim-station-pass .9s ease-in forwards;
+}
+@keyframes train-sim-station-pass {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(-110px); opacity: .25; }
+}
+@media (max-width: 520px) {
+  .train-sim-stage { height: 178px; }
+  .train-sim-train { transform: scale(.98); }
+  .train-sim-train-wrap { bottom: 28px; height: 100px; }
+  .train-sim-next-halt { margin: 8px 12px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .train-sim-stage.phase-running .train-sim-bogie i,
+  .train-sim-stage.phase-crossed .train-sim-bogie i,
+  .train-sim-stage.phase-skipping .train-sim-bogie i,
+  .train-sim-stage.phase-skipping .train-sim-station {
+    animation: none;
+  }
+}
