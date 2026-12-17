@@ -97,12 +97,12 @@ export function TrainSimulation({ train }: { train: Train }) {
         <div className="min-w-0">
           <span className={`train-sim-state state-${phase}`}><span />{phaseLabel}</span>
           <p>{!isLive
-            ? "Waiting for confirmed live station position."
+            ? `${train.name} · waiting for confirmed live station position`
             : phase === "stopped"
-              ? `Stopped at ${currentStation?.name || train.live?.currentStation || "reported station"}`
+              ? `${train.name} · Stopped at ${currentStation?.name || train.live?.currentStation || "reported station"}`
               : phase === "crossed"
-                ? `Live position advanced · crossed ${crossedStationName}`
-                : `Last live position: ${currentStation?.name || train.live?.currentStation || "not reported"}`}</p>
+                ? `${train.name} · Crossed ${crossedStationName}`
+                : `${train.name} · Running near ${currentStation?.name || train.live?.currentStation || nextStation?.name || "station not reported"}`}</p>
         </div>
       </div>
       <p className="train-sim-note">WAP-7 locomotive · Tejas-style coaches. Speed uses RailEngine live data only; unavailable speed is shown as —. No separate API calls or page refresh.</p>
