@@ -5,7 +5,7 @@ import type { Train, Station } from "./train-data";
 import { trainNumberSchema } from "./train-search";
 
 const API_BASE = "https://railway-engine.apkscope.workers.dev";
-const inputSchema = z.object({ number: trainNumberSchema, date: z.iso.date() });
+const inputSchema = z.object({ number: trainNumberSchema, date: z.iso.date(), liveOnly: z.boolean().optional() });
 
 export type LiveResult = {
   train: Train | null;
@@ -178,31 +178,34 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         return { train: null, error: mapped.message, status: liveResult.response.status || mapped.status, code };
       }
 
-      // Route provides the complete stop-by-stop timetable. Keep live status usable
-      // even when this optional endpoint is temporarily unavailable.
+      // Initial searches fetch the complete route and timetable. Automatic refreshes
+      // request only live status; the browser retains the previously loaded stations.
       let routeData: JsonRecord = {};
       let directRouteRows: unknown[] = [];
-      try {
-        const routeResult = await railRequest(`/v1/train/${number}/route?date=${date}`, apiKey);
-        if (routeResult.response.ok && routeResult.body.status === "SUCCESS") {
-          if (Array.isArray(routeResult.body.data)) directRouteRows = routeResult.body.data;
-          else routeData = record(routeResult.body.data);
+      if (!data.liveOnly) {
+        try {
+          const routeResult = await railRequest(`/v1/train/${number}/route?date=${date}`, apiKey);
+          if (routeResult.response.ok && routeResult.body.status === "SUCCESS") {
+            if (Array.isArray(routeResult.body.data)) directRouteRows = routeResult.body.data;
+            else routeData = record(routeResult.body.data);
+          }
+        } catch (routeError) {
+          console.warn("RailEngine route request unavailable; live status will be shown without route:", routeError);
         }
-      } catch (routeError) {
-        console.warn("RailEngine route request unavailable; live status will be shown without route:", routeError);
-      }
-
-      let scheduleData: JsonRecord = {};
-      let directScheduleRows: unknown[] = [];
-      try {
-        const scheduleResult = await railRequest(`/v1/train/${number}/schedule?date=${date}`, apiKey);
-        if (scheduleResult.response.ok && scheduleResult.body.status === "SUCCESS") {
-          if (Array.isArray(scheduleResult.body.data)) directScheduleRows = scheduleResult.body.data;
-          else scheduleData = record(scheduleResult.body.data);
+  
+        let scheduleData: JsonRecord = {};
+        let directScheduleRows: unknown[] = [];
+        try {
+          const scheduleResult = await railRequest(`/v1/train/${number}/schedule?date=${date}`, apiKey);
+          if (scheduleResult.response.ok && scheduleResult.body.status === "SUCCESS") {
+            if (Array.isArray(scheduleResult.body.data)) directScheduleRows = scheduleResult.body.data;
+            else scheduleData = record(scheduleResult.body.data);
+          }
+        } catch (scheduleError) {
+          console.warn("RailEngine schedule request unavailable; continuing with route data:", scheduleError);
         }
-      } catch (scheduleError) {
-        console.warn("RailEngine schedule request unavailable; continuing with route data:", scheduleError);
-      }
+  
+        }
 
       const route = record(liveData.route);
       const scheduleRoute = record(scheduleData.route);
