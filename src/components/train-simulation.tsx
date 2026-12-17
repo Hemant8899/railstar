@@ -72,21 +72,12 @@ export function TrainSimulation({ train }: { train: Train }) {
         </div>
         <div className="train-sim-speed" aria-live="polite"><strong>{liveSpeed === null ? "—" : liveSpeed}</strong><span>km/h</span><small>{liveSpeed === null ? "LIVE SPEED UNAVAILABLE" : "LIVE SPEED"}</small></div>
         <div className={`train-sim-train-wrap phase-${phase}`} aria-label={`${train.number} ${phaseLabel.toLowerCase()}`}>
-          <div className="train-sim-train">
-            <div className="train-sim-engine wap7-engine">
-              <div className="train-sim-windshield" /><div className="train-sim-windshield second" />
-              <div className="train-sim-headlight" /><span className="train-sim-number">WAP-7</span>
-              <span className="train-sim-loco-stripe" /><span className="train-sim-loco-grille" />
-            </div>
-            {[0, 1, 2, 3].map((coach) => (
-              <div className="train-sim-coach tejas-coach" key={coach}>
-                <div className="train-sim-windows"><i /><i /><i /><i /></div>
-                <span className="train-sim-coach-name">{coach === 0 ? "TEJAS" : train.number}</span>
-                <span className="train-sim-coach-stripe" />
-              </div>
-            ))}
-            <span className="train-sim-wheel wheel-a" /><span className="train-sim-wheel wheel-b" />
-            <span className="train-sim-wheel wheel-c" /><span className="train-sim-wheel wheel-d" />
+          <img
+            className="train-sim-realistic"
+            src="/train-sim-realistic.png"
+            alt={`WAP-7 locomotive leading Tejas coaches, train ${train.number}`}
+            draggable={false}
+          />
           </div>
         </div>
         <div className="train-sim-track" aria-hidden="true"><span /><span /></div>
