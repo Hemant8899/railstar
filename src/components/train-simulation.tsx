@@ -7,7 +7,10 @@ type SimulationPhase = "waiting" | "running" | "crossed" | "stopped";
 export function TrainSimulation({ train }: { train: Train }) {
   const stations = train.stations;
   const currentIndex = train.current;
-  const isLive = train.live?.isLive === true && currentIndex >= 0 && currentIndex < stations.length;
+  // Live movement can be confirmed even when RailEngine has not resolved a station index yet.
+  // Do not suppress the train animation just because the station marker is temporarily unavailable.
+  const isLive = train.live?.isLive === true;
+  const hasValidStation = currentIndex >= 0 && currentIndex < stations.length;
   const locationStatus = (train.live?.locationStatus ?? "").toLowerCase().replace(/[_ ]/g, "-");
   const isActuallyAtStation = ["at-station", "stopped", "arrived", "halted", "stationary"].includes(locationStatus);
   const liveMovementText = `${train.live?.status ?? ""} ${train.live?.statusText ?? ""} ${locationStatus}`.toLowerCase();
@@ -27,12 +30,12 @@ export function TrainSimulation({ train }: { train: Train }) {
     const priorIndex = previousIndex.current;
     previousIndex.current = currentIndex;
 
-    if (isActuallyAtStation) {
+    if (hasValidStation && isActuallyAtStation) {
       setPhase("stopped");
       return;
     }
 
-    if (priorIndex !== null && currentIndex > priorIndex) {
+    if (priorIndex !== null && hasValidStation && currentIndex > priorIndex) {
       setCrossedStationName(stations[priorIndex]?.name ?? stations[priorIndex]?.code ?? "previous station");
       setPhase("crossed");
       const timer = window.setTimeout(() => setPhase("waiting"), 2600);
@@ -40,7 +43,7 @@ export function TrainSimulation({ train }: { train: Train }) {
     }
 
     setPhase(isConfirmedMoving ? "running" : "waiting");
-  }, [currentIndex, isLive, isActuallyAtStation, isConfirmedMoving, stations]);
+  }, [currentIndex, isLive, hasValidStation, isActuallyAtStation, isConfirmedMoving, stations]);
 
   const currentStation = isLive ? stations[currentIndex] : undefined;
   const nextStation = isLive ? stations[Math.min(currentIndex + 1, stations.length - 1)] : undefined;
