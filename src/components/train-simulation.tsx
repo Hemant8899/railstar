@@ -1,40 +1,62 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TrainFront } from "lucide-react";
 import type { Train } from "@/lib/train-data";
 
-type SimulationPhase = "running" | "crossed" | "stopped";
-const phases: SimulationPhase[] = ["running", "crossed", "stopped"];
+type SimulationPhase = "waiting" | "crossed" | "stopped";
 
 export function TrainSimulation({ train }: { train: Train }) {
   const stations = train.stations;
-  const initialIndex = Math.max(0, Math.min(train.current, Math.max(0, stations.length - 1)));
-  const [step, setStep] = useState(0);
-  const phase = phases[step % phases.length];
-  const stationIndex = stations.length ? (initialIndex + Math.floor(step / 3)) % stations.length : 0;
-  const currentStation = stations[stationIndex];
-  const nextStation = stations[Math.min(stationIndex + 1, stations.length - 1)];
+  const currentIndex = train.current;
+  const isLive = train.live?.isLive === true && currentIndex >= 0 && currentIndex < stations.length;
+  const locationStatus = (train.live?.locationStatus ?? "").toLowerCase().replace(/[_ ]/g, "-");
+  const isActuallyAtStation = ["at-station", "stopped", "arrived", "halted", "stationary"].includes(locationStatus);
+  const previousIndex = useRef<number | null>(null);
+  const [phase, setPhase] = useState<SimulationPhase>("waiting");
+  const [crossedStationName, setCrossedStationName] = useState("");
+
+  useEffect(() => {
+    if (!isLive) {
+      previousIndex.current = null;
+      setPhase("waiting");
+      setCrossedStationName("");
+      return;
+    }
+
+    const priorIndex = previousIndex.current;
+    previousIndex.current = currentIndex;
+
+    if (isActuallyAtStation) {
+      setPhase("stopped");
+      return;
+    }
+
+    if (priorIndex !== null && currentIndex > priorIndex) {
+      setCrossedStationName(stations[priorIndex]?.name ?? stations[priorIndex]?.code ?? "previous station");
+      setPhase("crossed");
+      const timer = window.setTimeout(() => setPhase("waiting"), 2600);
+      return () => window.clearTimeout(timer);
+    }
+
+    setPhase("waiting");
+  }, [currentIndex, isLive, isActuallyAtStation, stations]);
+
+  const currentStation = isLive ? stations[currentIndex] : undefined;
+  const nextStation = isLive ? stations[Math.min(currentIndex + 1, stations.length - 1)] : undefined;
   const phaseLabel = ({
-    running: "TRAIN RUNNING",
+    waiting: "AWAITING LIVE CROSSING",
     crossed: "STATION CROSSED",
     stopped: "TRAIN STOPPED",
   })[phase];
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setStep((current) => current + 1);
-    }, 2600);
-    return () => window.clearInterval(timer);
-  }, [stations.length]);
-
   return (
-    <section className="train-sim-panel" aria-label="Animated train demo simulation">
+    <section className="train-sim-panel" aria-label="Live-triggered train movement animation">
       <div className="train-sim-header">
         <div>
-          <div className="train-sim-kicker"><TrainFront size={13} /> TRAIN MOVEMENT PREVIEW</div>
+          <div className="train-sim-kicker"><TrainFront size={13} /> TRAIN MOVEMENT</div>
           <h3>{train.number} · {train.name}</h3>
           <p>{train.from} <span aria-hidden="true">→</span> {train.to}</p>
         </div>
-        <span className="train-sim-demo">DEMO SIMULATION</span>
+        <span className="train-sim-demo">LIVE-TRIGGERED ANIMATION</span>
       </div>
 
       <div className="train-sim-stage">
@@ -65,14 +87,16 @@ export function TrainSimulation({ train }: { train: Train }) {
       <div className="train-sim-footer">
         <div className="min-w-0">
           <span className={`train-sim-state state-${phase}`}><span />{phaseLabel}</span>
-          <p>{phase === "stopped"
-            ? `Stopped at ${currentStation?.name || train.live?.currentStation || "reported station"}`
-            : phase === "crossed"
-              ? `Crossed ${currentStation?.name || "the station"} · moving onward`
-              : `Running towards ${nextStation?.name || train.to}`}</p>
+          <p>{!isLive
+            ? "Waiting for confirmed live station position."
+            : phase === "stopped"
+              ? `Stopped at ${currentStation?.name || train.live?.currentStation || "reported station"}`
+              : phase === "crossed"
+                ? `Live position advanced · crossed ${crossedStationName}`
+                : `Last live position: ${currentStation?.name || train.live?.currentStation || "not reported"}`}</p>
         </div>
       </div>
-      <p className="train-sim-note">Illustrative animation only. Live train position and station confirmations are shown separately above.</p>
+      <p className="train-sim-note">Animation runs only when live station progress confirms a crossing. No separate API calls or page refresh are used.</p>
     </section>
   );
 }
