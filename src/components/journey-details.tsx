@@ -58,7 +58,7 @@ export function JourneyDetails({ train }: { train: Train }) {
 
 function stationState(train: Train, station: Station, index: number) {
   if (train.live?.isLive && train.current >= 0) {
-    if (index < train.current) return "Crossed";
+    if (index < train.current) return station.isHalt === false ? "Skipped" : "Crossed";
     if (index === train.current) return "Running";
     return "Upcoming";
   }
@@ -72,7 +72,7 @@ function stationState(train: Train, station: Station, index: number) {
 }
 
 function StateIcon({ state }: { state: string }) {
-  if (state === "Crossed") return <CheckCircle2 size={15} className="shrink-0 text-emerald-600" aria-label="Crossed" />;
+  if (state === "Crossed" || state === "Skipped") return <CheckCircle2 size={15} className="shrink-0 text-emerald-600" aria-label={state} />;
   if (state === "Running") return <TrainFront size={15} className="shrink-0 text-primary" aria-label="Running" />;
   return <Circle size={15} className="shrink-0 text-muted-foreground" aria-label={state} />;
 }
