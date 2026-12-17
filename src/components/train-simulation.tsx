@@ -39,13 +39,14 @@ export function TrainSimulation({ train }: { train: Train }) {
       return () => window.clearTimeout(timer);
     }
 
-    setPhase("waiting");
-  }, [currentIndex, isLive, isActuallyAtStation, stations]);
+    setPhase(isConfirmedMoving ? "running" : "waiting");
+  }, [currentIndex, isLive, isActuallyAtStation, isConfirmedMoving, stations]);
 
   const currentStation = isLive ? stations[currentIndex] : undefined;
   const nextStation = isLive ? stations[Math.min(currentIndex + 1, stations.length - 1)] : undefined;
   const phaseLabel = ({
     waiting: "AWAITING LIVE CROSSING",
+    running: "TRAIN IN MOTION",
     crossed: "STATION CROSSED",
     stopped: "TRAIN STOPPED",
   })[phase];
