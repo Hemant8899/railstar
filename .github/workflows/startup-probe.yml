@@ -1,0 +1,13 @@
+name: Startup Probe
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm hosted runner starts
+        run: echo "GitHub Actions runner started successfully"
