@@ -118,32 +118,44 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       }
 
       const route = record(liveData.route);
-      const stopsRaw = Array.isArray(routeData.stops) ? routeData.stops : Array.isArray(route.stops) ? route.stops : [];
+      const scheduleRoute = record(scheduleData.route);
+      const routeCandidates: unknown[][] = [
+        routeData.stops, routeData.stations, routeData.route,
+        route.stops, route.stations,
+        liveData.stops, liveData.stations,
+        scheduleData.stops, scheduleData.stations,
+        scheduleRoute.stops, scheduleRoute.stations,
+        scheduleData.route,
+      ].filter((value): value is unknown[] => Array.isArray(value));
+      const stopsRaw = routeCandidates.find((rows) => rows.length > 0) ?? [];
       const stations: Station[] = stopsRaw.map((item) => {
         const stop = record(item);
-        const station = record(stop.station);
-        const scheduledArrival = stop.scheduledArrival ?? stop.scheduled_arrival;
-        const scheduledDeparture = stop.scheduledDeparture ?? stop.scheduled_departure;
-        const actualArrival = stop.actualArrival ?? stop.actual_arrival;
-        const actualDeparture = stop.actualDeparture ?? stop.actual_departure;
-        const stopDate = stop.date ?? stop.scheduledArrival ?? stop.scheduledDeparture;
-        const day = num(stop.journeyDay ?? stop.journey_day, journeyDay(stopDate, data.date) ?? 1);
+        const station = record(stop.station ?? stop.location);
+        const timetable = record(stop.timetable);
+        const scheduledArrival = stop.scheduledArrival ?? stop.scheduled_arrival ?? stop.arrivalTime ?? stop.arrival_time ?? timetable.arrival;
+        const scheduledDeparture = stop.scheduledDeparture ?? stop.scheduled_departure ?? stop.departureTime ?? stop.departure_time ?? timetable.departure;
+        const actualArrival = stop.actualArrival ?? stop.actual_arrival ?? stop.actualArrivalTime ?? stop.actual_arrival_time;
+        const actualDeparture = stop.actualDeparture ?? stop.actual_departure ?? stop.actualDepartureTime ?? stop.actual_departure_time;
+        const stopDate = stop.date ?? scheduledArrival ?? scheduledDeparture;
+        const day = num(stop.journeyDay ?? stop.journey_day ?? stop.day, journeyDay(stopDate, data.date) ?? 1);
         const platform = stop.platform ?? stop.platformNumber ?? stop.platform_number;
+        const distance = num(stop.distanceKm ?? stop.distance_km ?? stop.distanceFromOriginKm ?? stop.distance_from_origin_km ?? stop.distance);
         return {
-          name: text(station.name ?? stop.stationName ?? stop.station_name, "Unknown station"),
-          code: text(station.code ?? stop.stationCode ?? stop.station_code),
+          name: text(station.name ?? station.stationName ?? stop.stationName ?? stop.station_name ?? stop.name, "Unknown station"),
+          code: text(station.code ?? station.stationCode ?? stop.stationCode ?? stop.station_code ?? stop.code).toUpperCase(),
           isHalt: typeof stop.isHalt === "boolean" ? stop.isHalt : typeof stop.is_halt === "boolean" ? stop.is_halt : undefined,
           arrival: formatTime(scheduledArrival),
           departure: formatTime(scheduledDeparture),
           actualArrival: actualArrival ? formatTime(actualArrival) : undefined,
           actualDeparture: actualDeparture ? formatTime(actualDeparture) : undefined,
-          distance: num(stop.distanceKm ?? stop.distance_km),
+          distance,
           platform: platform == null || platform === "" ? "—" : text(platform),
           arrivalDay: day,
           departureDay: day,
           provenance: actualArrival || actualDeparture ? "observed" : undefined,
+          status: text(stop.status ?? stop.state) || undefined,
         };
-      });
+      }).filter((station) => station.name !== "Unknown station" && station.code);
 
       const origin = record(liveData.origin);
       const destination = record(liveData.destination);
@@ -156,13 +168,32 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       const freshnessValue = text(liveData.freshness, text(freshness.state)).toUpperCase();
       const delay = record(liveData.delay);
       const progress = record(liveData.routeProgress);
-      const currentCode = text(current.code);
-      const currentIndex = stations.findIndex((station) => station.code.toUpperCase() === currentCode.toUpperCase());
-      const completedStops = num(progress.completedStops, 0);
+      const currentCode = text(current.code ?? liveData.currentStationCode ?? liveData.current_station_code).toUpperCase();
+      const currentName = text(current.name ?? current.stationName ?? liveData.currentStationName ?? liveData.current_station_name).trim().toLowerCase();
+      const previousCode = text(previous.code).toUpperCase();
+      const previousName = text(previous.name).trim().toLowerCase();
+      const nextCode = text(next.code ?? liveData.nextStationCode ?? liveData.next_station_code).toUpperCase();
+      const nextName = text(next.name).trim().toLowerCase();
+      const findStationIndex = (code: string, name: string) => stations.findIndex((station) =>
+        (code && station.code.toUpperCase() === code) ||
+        (name && station.name.trim().toLowerCase() === name)
+      );
+      const currentIndex = findStationIndex(currentCode, currentName);
+      const previousIndex = findStationIndex(previousCode, previousName);
+      const nextIndex = findStationIndex(nextCode, nextName);
+      const completedStops = num(progress.completedStops ?? progress.completed_stops, 0);
       const fallbackIndex = stations.length > 0 && completedStops > 0
         ? Math.min(completedStops - 1, stations.length - 1)
         : -1;
-      const resolvedIndex = currentIndex >= 0 ? currentIndex : fallbackIndex;
+      // When RailEngine reports the last crossed stop and the next stop (but no
+      // explicit current station), keep the train marker at the last confirmed stop.
+      const resolvedIndex = currentIndex >= 0
+        ? currentIndex
+        : previousIndex >= 0
+          ? previousIndex
+          : nextIndex > 0
+            ? nextIndex - 1
+            : fallbackIndex;
       const state = text(liveData.status ?? liveData.state, "UNKNOWN").toUpperCase();
       const freshnessState = freshnessValue || (envelope.status === "STALE_DATA" ? "STALE" : "UNKNOWN");
       const locationStatus = text(current.status ?? current.state, "unknown").toLowerCase();
@@ -178,12 +209,16 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         category: "Indian Railways",
         from: text(origin.name ?? origin.code, stations[0]?.name ?? ""),
         to: text(destination.name ?? destination.code, lastStation?.name ?? ""),
-        duration: text(scheduleData.travelTime, text(routeData.travelTime, "Unavailable")),
-        scheduledDeparture: text(scheduleData.departureTime),
-        scheduledArrival: text(scheduleData.arrivalTime),
-        travelClasses: Array.isArray(scheduleData.classes) ? scheduleData.classes.map((item) => text(item)).filter(Boolean) : [],
-        runningDays: Array.isArray(scheduleData.runningDays) ? scheduleData.runningDays.map((item) => text(item)).filter(Boolean) : [],
-        distance: num(lastStation?.distance),
+        duration: text(scheduleData.travelTime ?? scheduleData.duration ?? routeData.travelTime ?? routeData.duration, "Unavailable"),
+        scheduledDeparture: text(scheduleData.departureTime ?? scheduleData.departure_time ?? scheduleData.scheduledDeparture ?? scheduleData.scheduled_departure),
+        scheduledArrival: text(scheduleData.arrivalTime ?? scheduleData.arrival_time ?? scheduleData.scheduledArrival ?? scheduleData.scheduled_arrival),
+        travelClasses: Array.isArray(scheduleData.classes ?? scheduleData.travelClasses ?? scheduleData.travel_classes)
+          ? (scheduleData.classes ?? scheduleData.travelClasses ?? scheduleData.travel_classes as unknown[] as unknown[]).map((item) => text(item)).filter(Boolean)
+          : [],
+        runningDays: Array.isArray(scheduleData.runningDays ?? scheduleData.running_days)
+          ? (scheduleData.runningDays ?? scheduleData.running_days as unknown[] as unknown[]).map((item) => text(item)).filter(Boolean)
+          : [],
+        distance: num(lastStation?.distance, num(routeData.totalDistanceKm ?? routeData.total_distance_km ?? routeData.distanceKm ?? routeData.distance ?? scheduleData.totalDistanceKm ?? scheduleData.total_distance_km ?? liveData.totalDistanceKm ?? liveData.total_distance_km)),
         stations,
         current: resolvedIndex,
         delay: num(delay.minutes, num(liveData.delayMinutes)),
@@ -195,7 +230,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           status: state.toLowerCase(),
           statusText: state === "RUNNING" ? "Running" : state === "COMPLETED" ? "Journey completed" : state === "NOT_STARTED" ? "Not started" : state === "CANCELLED" ? "Cancelled" : state,
           trackingMode: "RailEngine",
-          distanceCovered: num(stations[resolvedIndex]?.distance),
+          distanceCovered: num(liveData.distanceCoveredKm ?? liveData.distance_covered_km ?? liveData.distanceCovered ?? liveData.distance_covered, num(stations[resolvedIndex]?.distance)),
           exceptions,
           previousStation: text(previous.name ?? previous.code),
           currentStation: text(current.name ?? current.code),
