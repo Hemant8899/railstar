@@ -1189,3 +1189,60 @@
   .train-sim-train-wrap { left:1%; bottom:34px; }
   .train-sim-train { transform:scale(.98); transform-origin:left bottom; }
 }
+
+
+/* Train-name-specific coach liveries. The existing locomotive markup and styling are intentionally unchanged. */
+.train-sim-coach.coach-rajdhani {
+  border-color: #6f2428;
+  background: linear-gradient(180deg, #f4eee5 0 12%, #9f2029 13% 76%, #eee7dc 77% 88%, #55585a 89%);
+}
+.coach-rajdhani .train-sim-windows i {
+  border-color: #5d2529;
+  background: #b9d7e3;
+}
+.coach-rajdhani .train-sim-coach-name {
+  color: #fff4e8;
+  text-shadow: 0 1px 2px #48151a;
+}
+.train-sim-coach.coach-tejas {
+  width: 62px;
+  height: 43px;
+  border-color: #42464a;
+  border-left-width: 1px;
+  background: linear-gradient(180deg, #f4eee3 0 12%, #e87827 13% 76%, #3d454b 77% 88%, #e7e2d8 89%);
+}
+.coach-tejas .train-sim-windows i {
+  width: 9px;
+  height: 11px;
+  border-color: #40474c;
+  background: #b7d9e4;
+}
+.coach-tejas .train-sim-coach-name {
+  color: #fff;
+  font-size: 6px;
+  letter-spacing: .07em;
+  text-shadow: 0 1px 2px #44210d;
+}
+.train-sim-coach.coach-shatabdi {
+  border-color: #344d61;
+  background: linear-gradient(180deg, #f2f4f4 0 12%, #176b9b 13% 76%, #e9edf0 77% 88%, #4c555c 89%);
+}
+.coach-shatabdi .train-sim-windows i { border-color: #29485e; }
+.train-sim-coach.coach-duronto {
+  border-color: #425b32;
+  background: linear-gradient(180deg, #f0eee0 0 12%, #397d36 13% 76%, #e4c94b 77% 88%, #50564b 89%);
+}
+.coach-duronto .train-sim-windows i { border-color: #34502d; }
+.train-sim-coach.coach-humsafar {
+  border-color: #245d5d;
+  background: linear-gradient(180deg, #e9eee8 0 12%, #087d79 13% 76%, #d9e4df 77% 88%, #485653 89%);
+}
+.coach-humsafar .train-sim-windows i { border-color: #205a58; }
+.train-sim-coach.coach-express {
+  border-color: #344b61;
+  background: linear-gradient(180deg, #e9edf0 0 12%, #315e83 13% 76%, #e2e5e5 77% 88%, #50575c 89%);
+}
+.train-sim-coach.coach-vande-bharat {
+  border-color: #40515a;
+  background: linear-gradient(180deg, #f4f5f2 0 12%, #e8ece9 13% 76%, #2e7780 77% 88%, #50585b 89%);
+}
