@@ -44,6 +44,7 @@ function findRows(value: unknown, depth = 0): unknown[] {
       row.station || row.location || row.stop ||
       row.stationName || row.station_name || row.stationCode || row.station_code ||
       row.stopName || row.stop_name || row.stopCode || row.stop_code ||
+      (row.name && (row.code || row.stationCode || row.station_code)) ||
       station.name || station.code || station.stationName || station.stationCode
     );
   };
