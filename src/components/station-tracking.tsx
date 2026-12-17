@@ -167,7 +167,7 @@ export function StationTracking({ train }: { train: Train }) {
                       {isCurrent ? (isActuallyAtStation ? "At station · live confirmed" : "Live position reported · stop not confirmed") : hasPassed ? (station.isHalt === false ? "Passed without halt · confirmed by later live position" : "Crossed · confirmed by later live position") : station.isHalt === false ? "Upcoming passing point · no scheduled halt" : "Upcoming station"}
                     </span>
                   </span>
-                  {isCurrent ? <span className="text-[10px] font-semibold text-primary">{isActuallyAtStation ? "AT STATION" : "LIVE"}</span> : hasPassed && station.isHalt === false ? <span className="text-[10px] font-semibold text-emerald-600">SKIPPED</span> : null}
+                  {isCurrent ? <span className="text-[10px] font-semibold text-primary">{isActuallyAtStation ? "AT STATION" : "LIVE"}</span> : hasPassed && station.isHalt === false ? <span className="text-[10px] font-semibold text-emerald-600">SKIPPED STATION</span> : null}
                 </li>
               );
             })}
