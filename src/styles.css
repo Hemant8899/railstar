@@ -1071,3 +1071,121 @@
   .train-sim-train-wrap { left: 1%; bottom: 34px; }
   .train-sim-train { transform: scale(.98); transform-origin: left bottom; }
 }
+
+
+/* Train-specific liveries: each rake is selected from the train name/category. */
+.train-sim-stage[class*="model-"] .train-sim-train { gap: 1px; }
+.train-sim-stage[class*="model-"] .train-sim-coach {
+  height: 51px; width: clamp(46px, 14vw, 62px); flex: 0 0 auto;
+  border: 1px solid #aab3ba; border-bottom: 5px solid #303a40;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg,#dfe4e7 0 10%,#a71925 11% 75%,#e5e8e9 76% 100%);
+  box-shadow: inset 0 3px 4px rgba(255,255,255,.48), inset 0 -5px 5px rgba(0,0,0,.2);
+}
+.train-sim-stage[class*="model-"] .train-sim-windows { display:flex; gap:3px; padding:8px 3px 0; }
+.train-sim-stage[class*="model-"] .train-sim-windows i {
+  flex:1; width:auto; height:14px; border:1px solid #26333b; border-radius:2px;
+  background:linear-gradient(135deg,#132838,#607c8d 48%,#172a38);
+}
+.train-sim-stage[class*="model-"] .train-sim-coach-name {
+  bottom:7px; color:#f7d77b; font-size:6px; letter-spacing:.06em;
+  text-shadow:0 1px 2px #260b0b;
+}
+.train-sim-stage[class*="model-"] .train-sim-coach-stripe {
+  position:absolute; left:0; right:0; bottom:4px; height:2px; background:#e6e9e9;
+}
+.train-sim-stage[class*="model-"] .train-sim-roof-detail {
+  position:absolute; left:8px; right:8px; top:-4px; height:3px;
+  border-radius:3px; background:linear-gradient(90deg,#5e6870,#e0e5e8,#59636b);
+}
+.train-sim-stage[class*="model-"] .train-sim-bogie {
+  position:absolute; left:8px; right:8px; bottom:-8px; height:7px;
+  border:1px solid #202a30; border-radius:2px;
+  background:repeating-linear-gradient(90deg,#303b42 0 5px,#78838a 5px 7px);
+}
+.train-sim-stage[class*="model-"] .train-sim-engine {
+  height:61px; width:67px; flex:0 0 67px; position:relative;
+  border:1px solid #9ca7af; border-bottom:6px solid #343d43;
+  border-radius:8px 13px 2px 2px;
+  background:linear-gradient(180deg,#dce2e5 0 12%,#f3f4f2 13% 52%,#d71926 53% 64%,#f0f1ef 65% 100%);
+  clip-path:polygon(0 0,75% 0,100% 30%,100% 100%,0 100%);
+}
+.train-sim-stage[class*="model-"] .train-sim-windshield {
+  top:8px; right:7px; width:17px; height:13px; border:2px solid #293943;
+  border-radius:3px; background:linear-gradient(135deg,#172d3d,#6b8796 55%,#192d3b);
+}
+.train-sim-stage[class*="model-"] .train-sim-windshield.second { right:27px; }
+.train-sim-stage[class*="model-"] .train-sim-headlight {
+  right:2px; bottom:10px; width:6px; height:6px; border:1px solid #fff;
+  background:#fff5bf; box-shadow:0 0 7px 2px rgba(255,239,157,.75);
+}
+.train-sim-stage[class*="model-"] .train-sim-number {
+  left:5px; bottom:8px; font-size:6px; color:#25313a; text-shadow:none;
+}
+.train-sim-stage[class*="model-"] .train-sim-loco-stripe {
+  position:absolute; left:0; right:0; top:34px; height:4px; background:#d71926;
+}
+.train-sim-stage[class*="model-"] .train-sim-loco-grille {
+  position:absolute; left:5px; top:19px; width:9px; height:15px;
+  border:1px solid #56636c;
+  background:repeating-linear-gradient(180deg,#303a40 0 2px,#aeb8be 2px 3px);
+}
+.train-sim-stage[class*="model-"] .train-sim-pantograph {
+  position:absolute; top:-17px; right:15px; width:25px; height:15px;
+  border-top:2px solid #424c52; border-left:2px solid #424c52; transform:skew(-28deg);
+}
+.train-sim-stage[class*="model-"] .train-sim-engine .train-sim-bogie { bottom:-9px; }
+
+/* Rajdhani: cream/red LHB; Shatabdi: blue/silver; other branded express rakes. */
+.train-sim-stage.model-shatabdi .train-sim-coach {
+  background:linear-gradient(180deg,#e5e9eb 0 12%,#1e5a91 13% 70%,#d9e0e4 71% 100%);
+}
+.train-sim-stage.model-shatabdi .train-sim-coach-name { color:#f2f6fa; }
+.train-sim-stage.model-duronto .train-sim-coach {
+  background:linear-gradient(180deg,#e8e9df 0 10%,#18824f 11% 73%,#f0c34d 74% 100%);
+}
+.train-sim-stage.model-duronto .train-sim-coach-name { color:#fff1a8; }
+.train-sim-stage.model-tejas .train-sim-coach {
+  background:linear-gradient(180deg,#e8e4d8 0 9%,#d97816 10% 38%,#efb62b 39% 75%,#a72d20 76% 100%);
+}
+.train-sim-stage.model-tejas .train-sim-coach-name { color:#fff3c0; }
+.train-sim-stage.model-humsafar .train-sim-coach {
+  background:linear-gradient(180deg,#e2e6e7 0 10%,#087e83 11% 72%,#384d8b 73% 100%);
+}
+.train-sim-stage.model-humsafar .train-sim-coach-name { color:#f4f6fa; }
+.train-sim-stage.model-express .train-sim-coach {
+  background:linear-gradient(180deg,#d9e1e6 0 10%,#245a9a 11% 75%,#dce4e8 76% 100%);
+}
+.train-sim-stage.model-express .train-sim-coach-name { color:#fff; }
+
+/* Vande Bharat is a self-propelled set with a streamlined nose, not a separate loco. */
+.train-sim-stage.model-vande-bharat .train-sim-train { gap:1px; }
+.train-sim-stage.model-vande-bharat .train-sim-coach {
+  background:linear-gradient(180deg,#e8ecee 0 12%,#d9e0e3 13% 78%,#e9edef 79% 100%);
+  border-color:#a6b1b8;
+}
+.train-sim-stage.model-vande-bharat .train-sim-coach-name { color:#263f59; }
+.train-sim-vb-nose {
+  position:relative; width:72px; height:59px; flex:0 0 72px;
+  border:1px solid #8e9ba5; border-bottom:6px solid #303a40;
+  border-radius:30px 13px 3px 3px;
+  clip-path:polygon(0 0,65% 0,100% 42%,100% 100%,0 100%);
+  background:linear-gradient(180deg,#e9edef 0 15%,#273d56 16% 49%,#d9e0e4 50% 72%,#e87526 73% 82%,#dce2e5 83%);
+  box-shadow:inset 0 3px 5px rgba(255,255,255,.55);
+}
+.train-sim-vb-windshield {
+  position:absolute; right:8px; top:8px; width:34px; height:17px;
+  border:2px solid #1c2a39; border-radius:7px 7px 3px 3px;
+  background:linear-gradient(135deg,#101d2b,#668091 55%,#172636);
+}
+.train-sim-vb-light {
+  position:absolute; right:5px; bottom:10px; width:7px; height:5px;
+  border-radius:3px; background:#fff4c2; box-shadow:0 0 7px #fff2b0;
+}
+.train-sim-vb-mark {
+  position:absolute; left:8px; bottom:10px; color:#253c54; font-size:7px; font-weight:900;
+}
+@media (max-width:520px) {
+  .train-sim-train-wrap { left:1%; bottom:34px; }
+  .train-sim-train { transform:scale(.98); transform-origin:left bottom; }
+}
