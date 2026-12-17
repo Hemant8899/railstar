@@ -182,6 +182,8 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       // request only live status; the browser retains the previously loaded stations.
       let routeData: JsonRecord = {};
       let directRouteRows: unknown[] = [];
+      let scheduleData: JsonRecord = {};
+      let directScheduleRows: unknown[] = [];
       if (!data.liveOnly) {
         try {
           const routeResult = await railRequest(`/v1/train/${number}/route?date=${date}`, apiKey);
@@ -192,9 +194,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         } catch (routeError) {
           console.warn("RailEngine route request unavailable; live status will be shown without route:", routeError);
         }
-  
-        let scheduleData: JsonRecord = {};
-        let directScheduleRows: unknown[] = [];
+
         try {
           const scheduleResult = await railRequest(`/v1/train/${number}/schedule?date=${date}`, apiKey);
           if (scheduleResult.response.ok && scheduleResult.body.status === "SUCCESS") {
