@@ -768,11 +768,25 @@
 .train-sim-track span + span { top: 7px; }
 .train-sim-train-wrap {
   position: absolute; z-index: 2; left: 5%; bottom: 33px;
-  transform: translateX(0); transition: transform 1.5s ease-in-out;
+  transform: translateX(0);
 }
-.train-sim-train-wrap.phase-running { animation: train-sim-move 3.8s linear infinite; }
-.train-sim-train-wrap.phase-crossed { transform: translateX(48%); }
-.train-sim-train-wrap.phase-stopped { transform: translateX(0); }
+/* Keep the locomotive in a steady forward-facing position; move the world beneath it. */
+.train-sim-stage.phase-running .train-sim-track,
+.train-sim-stage.phase-crossed .train-sim-track {
+  animation: train-sim-track-flow .75s linear infinite;
+}
+.train-sim-stage.phase-running .train-sim-station,
+.train-sim-stage.phase-crossed .train-sim-station {
+  animation: train-sim-landscape-flow 2.8s linear infinite;
+}
+.train-sim-stage.phase-running .train-sim-skyline,
+.train-sim-stage.phase-crossed .train-sim-skyline {
+  animation: train-sim-sky-flow 9s linear infinite;
+}
+.train-sim-stage.phase-running .train-sim-wheel,
+.train-sim-stage.phase-crossed .train-sim-wheel {
+  animation: train-sim-wheel-spin .55s linear infinite;
+}
 .train-sim-train { position: relative; display: flex; align-items: end; height: 52px; filter: drop-shadow(0 3px 2px #26352c44); }
 .train-sim-engine, .train-sim-coach {
   position: relative; height: 43px; border: 2px solid #174d42;
@@ -819,7 +833,22 @@
 }
 .train-sim-controls .train-sim-reset { width: 32px; padding: 0; background: var(--secondary); color: var(--foreground); }
 .train-sim-note { padding: 0 16px 12px; color: var(--muted-foreground); font-size: 9px; }
-@keyframes train-sim-move { from { transform: translateX(0); } to { transform: translateX(48%); } }
+@keyframes train-sim-track-flow {
+  from { background-position-x: 0; }
+  to { background-position-x: -44px; }
+}
+@keyframes train-sim-landscape-flow {
+  from { transform: translateX(0); }
+  to { transform: translateX(-155%); }
+}
+@keyframes train-sim-sky-flow {
+  from { transform: translateX(0); }
+  to { transform: translateX(-18%); }
+}
+@keyframes train-sim-wheel-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
 @media (max-width: 520px) {
   .train-sim-header, .train-sim-footer { padding-inline: 12px; }
   .train-sim-stage { height: 112px; }
@@ -829,7 +858,16 @@
   .train-sim-footer { align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .train-sim-train-wrap.phase-running { animation: none; transform: translateX(15%); }
+  .train-sim-stage.phase-running .train-sim-track,
+  .train-sim-stage.phase-crossed .train-sim-track,
+  .train-sim-stage.phase-running .train-sim-station,
+  .train-sim-stage.phase-crossed .train-sim-station,
+  .train-sim-stage.phase-running .train-sim-skyline,
+  .train-sim-stage.phase-crossed .train-sim-skyline,
+  .train-sim-stage.phase-running .train-sim-wheel,
+  .train-sim-stage.phase-crossed .train-sim-wheel {
+    animation: none;
+  }
 }
 
 
@@ -897,8 +935,13 @@
   position: absolute; left: 0; right: 0; top: 28px; height: 2px;
   background: #f6d7a6;
 }
-.train-sim-train-wrap.phase-running { animation-duration: 3.8s; animation-timing-function: linear; animation-iteration-count: infinite; }
-.train-sim-train-wrap.phase-crossed { transform: translateX(52%); }
+/* Running and crossed states share the same continuous forward-motion effect. */
+.train-sim-stage.phase-running .train-sim-track,
+.train-sim-stage.phase-crossed .train-sim-track {
+  animation-duration: .75s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
 @media (max-width: 520px) {
   .train-sim-train { transform: scale(.78); }
   .train-sim-speed { top: 7px; right: 7px; }
