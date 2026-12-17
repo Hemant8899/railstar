@@ -75,12 +75,12 @@ export function TrainSimulation({ train }: { train: Train }) {
           <div className={`train-sim-train model-train-${model.key}`} aria-hidden="true">
             {model.key === "vande-bharat" ? (
               <>
-                {[0, 1, 2, 3].map((coach) => <div className="train-sim-coach" key={coach}><div className="train-sim-roof-detail" /><div className="train-sim-windows"><i /><i /><i /><i /><i /></div><span className="train-sim-coach-name">{model.label}</span><span className="train-sim-bogie" /></div>)}
+                {[0, 1, 2, 3].map((coach) => <div className={`train-sim-coach coach-${model.key}`} key={coach}><div className="train-sim-roof-detail" /><div className="train-sim-windows"><i /><i /><i /><i /><i /></div><span className="train-sim-coach-name">{model.label}</span><span className="train-sim-bogie" /></div>)}
                 <div className="train-sim-vb-nose"><span className="train-sim-vb-windshield" /><span className="train-sim-vb-light" /><span className="train-sim-vb-mark">VB</span></div>
               </>
             ) : (
               <>
-                {[0, 1, 2, 3].map((coach) => <div className="train-sim-coach" key={coach}><div className="train-sim-roof-detail" /><div className="train-sim-windows"><i /><i /><i /><i /><i /></div><span className="train-sim-coach-name">{coach === 0 ? model.label : train.number}</span><span className="train-sim-coach-stripe" /><span className="train-sim-bogie" /></div>)}
+                {[0, 1, 2, 3].map((coach) => <div className={`train-sim-coach coach-${model.key}`} key={coach}><div className="train-sim-roof-detail" /><div className="train-sim-windows"><i /><i /><i /><i /><i /></div><span className="train-sim-coach-name">{coach === 0 ? model.label : train.number}</span><span className="train-sim-coach-stripe" /><span className="train-sim-bogie" /></div>)}
                 <div className="train-sim-engine"><span className="train-sim-pantograph" /><div className="train-sim-windshield" /><div className="train-sim-windshield second" /><div className="train-sim-headlight" /><span className="train-sim-number">{model.locomotive}</span><span className="train-sim-loco-stripe" /><span className="train-sim-loco-grille" /><span className="train-sim-bogie" /></div>
               </>
             )}
