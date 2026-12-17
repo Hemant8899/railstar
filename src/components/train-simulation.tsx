@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { TrainFront } from "lucide-react";
 import type { Train } from "@/lib/train-data";
 
-type SimulationPhase = "waiting" | "running" | "crossed" | "stopped";
+type SimulationPhase = "waiting" | "running" | "crossed" | "skipping" | "stopped";
 type TrainModelKey = "rajdhani" | "shatabdi" | "vande-bharat" | "duronto" | "tejas" | "humsafar" | "express";
 
 function resolveTrainModel(train: Train): { key: TrainModelKey; locomotive: string; coach: string; label: string; rake: string } {
@@ -44,8 +44,13 @@ export function TrainSimulation({ train }: { train: Train }) {
       return;
     }
     if (priorIndex !== null && hasValidStation && currentIndex > priorIndex) {
-      setCrossedStationName(stations[priorIndex]?.name ?? stations[priorIndex]?.code ?? "previous station");
-      setPhase("crossed");
+      const passedStops = stations.slice(priorIndex + 1, currentIndex + 1);
+      const skippedStops = passedStops.filter((station) => station.isHalt === false);
+      const passedNames = (skippedStops.length ? skippedStops : [stations[priorIndex]])
+        .map((station) => station?.name ?? station?.code)
+        .filter(Boolean);
+      setCrossedStationName(passedNames.join(" · ") || "previous station");
+      setPhase(skippedStops.length ? "skipping" : "crossed");
       const timer = window.setTimeout(() => setPhase(isConfirmedMoving ? "running" : "waiting"), 2600);
       return () => window.clearTimeout(timer);
     }
@@ -55,7 +60,8 @@ export function TrainSimulation({ train }: { train: Train }) {
   const currentStation = isLive ? stations[currentIndex] : undefined;
   const nextStation = isLive ? stations[Math.min(currentIndex + 1, stations.length - 1)] : undefined;
   const liveSpeed = typeof train.live?.speedKmph === "number" && Number.isFinite(train.live.speedKmph) ? Math.round(train.live.speedKmph) : null;
-  const phaseLabel = ({ waiting: "AWAITING LIVE CROSSING", running: "TRAIN IN MOTION", crossed: "STATION CROSSED", stopped: "TRAIN STOPPED" })[phase];
+  const phaseLabel = ({ waiting: "AWAITING LIVE POSITION", running: "TRAIN IN MOTION", crossed: "STATION CROSSED", skipping: "PASSING · NO HALT", stopped: "TRAIN STOPPED" })[phase];
+  const nextHalt = isLive && hasValidStation ? stations.slice(currentIndex + 1).find((station) => station.isHalt !== false) : undefined;
 
   return (
     <section className="train-sim-panel" aria-label="Live-triggered train movement animation">
@@ -75,12 +81,12 @@ export function TrainSimulation({ train }: { train: Train }) {
           <div className={`train-sim-train model-train-${model.key}`} aria-hidden="true">
             {model.key === "vande-bharat" ? (
               <>
-                {[0, 1, 2, 3].map((coach) => <div className={`train-sim-coach coach-${model.key}`} key={coach}><div className="train-sim-roof-detail" /><div className="train-sim-windows"><i /><i /><i /><i /><i /></div><span className="train-sim-coach-name">{model.label}</span><span className="train-sim-bogie" /></div>)}
+                {[0, 1, 2, 3].map((coach) => <div className={`train-sim-coach coach-${model.key}`} key={coach}><div className="train-sim-roof-detail" /><div className="train-sim-windows"><i /><i /><i /><i /><i /></div><span className="train-sim-coach-name">{model.label}</span><span className="train-sim-bogie"><i /><i /></span></div>)}
                 <div className="train-sim-vb-nose"><span className="train-sim-vb-windshield" /><span className="train-sim-vb-light" /><span className="train-sim-vb-mark">VB</span></div>
               </>
             ) : (
               <>
-                {[0, 1, 2, 3].map((coach) => <div className={`train-sim-coach coach-${model.key}`} key={coach}><div className="train-sim-roof-detail" /><div className="train-sim-windows"><i /><i /><i /><i /><i /></div><span className="train-sim-coach-name">{coach === 0 ? model.label : train.number}</span><span className="train-sim-coach-stripe" /><span className="train-sim-bogie" /></div>)}
+                {[0, 1, 2, 3].map((coach) => <div className={`train-sim-coach coach-${model.key}`} key={coach}><div className="train-sim-roof-detail" /><div className="train-sim-windows"><i /><i /><i /><i /><i /></div><span className="train-sim-coach-name">{coach === 0 ? model.label : train.number}</span><span className="train-sim-coach-stripe" /><span className="train-sim-bogie"><i /><i /></span></div>)}
                 <div className="train-sim-engine"><span className="train-sim-pantograph" /><div className="train-sim-windshield" /><div className="train-sim-windshield second" /><div className="train-sim-headlight" /><span className="train-sim-number">{model.locomotive}</span><span className="train-sim-loco-stripe" /><span className="train-sim-loco-grille" /><span className="train-sim-bogie" /></div>
               </>
             )}
@@ -93,8 +99,9 @@ export function TrainSimulation({ train }: { train: Train }) {
       <div className="train-sim-footer">
         <div className="min-w-0">
           <span className={`train-sim-state state-${phase}`}><span />{phaseLabel}</span>
-          <p>{!isLive ? `${train.name} · waiting for confirmed live station position` : phase === "stopped" ? `${train.name} · Stopped at ${currentStation?.name || train.live?.currentStation || "reported station"}` : phase === "crossed" ? `${train.name} · Crossed ${crossedStationName}` : `${train.name} · Running near ${currentStation?.name || train.live?.currentStation || nextStation?.name || "station not reported"}`}</p>
+          <p>{!isLive ? `${train.name} · waiting for confirmed live station position` : phase === "stopped" ? `${train.name} · Stopped at ${currentStation?.name || train.live?.currentStation || "reported station"}` : phase === "skipping" ? `${train.name} · Passed without halt: ${crossedStationName}` : phase === "crossed" ? `${train.name} · Crossed ${crossedStationName}` : `${train.name} · Running near ${currentStation?.name || train.live?.currentStation || nextStation?.name || "station not reported"}`}</p>
         </div>
+        {isLive && nextHalt && <p className="train-sim-next-halt">Next scheduled halt: <strong>{nextHalt.name}</strong> · {nextHalt.code}</p>}
       </div>
       <p className="train-sim-note">{model.locomotive} · {model.rake}. Speed uses RailEngine live data only; unavailable speed is shown as —. No separate API calls or page refresh.</p>
     </section>
