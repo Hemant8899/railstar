@@ -36,20 +36,45 @@ function stringArray(value: unknown): string[] {
   return Array.isArray(value) ? value.map((item) => text(item)).filter(Boolean) : [];
 }
 function findRows(value: unknown, depth = 0): unknown[] {
-  if (depth > 5 || !value || typeof value !== "object") return [];
+  if (depth > 8 || !value || typeof value !== "object") return [];
+  const looksLikeStop = (item: unknown) => {
+    const row = record(item);
+    const station = record(row.station ?? row.location ?? row.stop);
+    return Boolean(
+      row.station || row.location || row.stop ||
+      row.stationName || row.station_name || row.stationCode || row.station_code ||
+      row.stopName || row.stop_name || row.stopCode || row.stop_code ||
+      station.name || station.code || station.stationName || station.stationCode
+    );
+  };
   if (Array.isArray(value)) {
-    if (value.length && value.some((item) => {
-      const row = record(item);
-      return Boolean(row.station || row.location || row.stationName || row.station_name || row.name || row.stationCode || row.station_code);
-    })) return value;
+    if (value.length && value.some(looksLikeStop)) return value;
+    for (const item of value) {
+      const found = findRows(item, depth + 1);
+      if (found.length) return found;
+    }
     return [];
   }
+
   const obj = record(value);
-  for (const key of ["stations", "stops", "stationList", "station_list", "stopList", "stop_list", "route", "schedule", "data", "train", "timetable"]) {
+  // Check common provider envelopes first so unrelated nested arrays are not selected.
+  const preferredKeys = [
+    "stations", "stops", "stationList", "station_list", "stopList", "stop_list",
+    "route", "schedule", "timetable", "train", "data", "result", "results",
+    "items", "records", "response", "payload",
+  ];
+  for (const key of preferredKeys) {
     if (obj[key] !== undefined) {
       const found = findRows(obj[key], depth + 1);
       if (found.length) return found;
     }
+  }
+  // Provider versions may wrap route data under an undocumented envelope key.
+  // Search remaining nested values as a safe fallback.
+  for (const [key, nested] of Object.entries(obj)) {
+    if (preferredKeys.includes(key)) continue;
+    const found = findRows(nested, depth + 1);
+    if (found.length) return found;
   }
   return [];
 }
