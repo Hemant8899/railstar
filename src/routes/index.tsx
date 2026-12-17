@@ -18,7 +18,6 @@ import {
   ShieldCheck,
   TrainFront,
   Ticket,
-  Armchair,
   RefreshCw,
   Trash2,
 } from "lucide-react";
@@ -79,11 +78,6 @@ function Index() {
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
   const [pnr, setPnr] = useState("");
-  const [availabilityTrain, setAvailabilityTrain] = useState("");
-  const [availabilityFrom, setAvailabilityFrom] = useState("");
-  const [availabilityTo, setAvailabilityTo] = useState("");
-  const [availabilityClass, setAvailabilityClass] = useState("SL");
-  const [availabilityDate, setAvailabilityDate] = useState("");
 
   useEffect(() => {
     setDate(
@@ -219,7 +213,7 @@ function Index() {
               Running status
             </a>
             <a href="#pnr-tools" className="flex h-full items-center gap-2 text-xs text-muted-foreground hover:text-primary">
-              <Ticket size={15} /> PNR & Seat Availability
+              <Ticket size={15} /> PNR Status
             </a>
             <Button
               variant="ghost"
@@ -357,13 +351,13 @@ function Index() {
           </div>
         </section>
 
-        <section id="pnr-tools" className="page-width py-7" aria-label="PNR status and seat availability">
+        <section id="pnr-tools" className="page-width py-7" aria-label="PNR status">
           <div className="mb-5">
-            <p className="eyebrow text-primary">Passenger tools</p>
-            <h2 className="text-2xl font-extrabold">PNR status & seat availability<span className="text-primary">.</span></h2>
-            <p className="mt-2 max-w-2xl text-xs text-muted-foreground">Check your reservation status or look for available seats. Live railway data connection is not enabled yet.</p>
+            <p className="eyebrow text-primary">Passenger tool</p>
+            <h2 className="text-2xl font-extrabold">PNR status<span className="text-primary">.</span></h2>
+            <p className="mt-2 max-w-2xl text-xs text-muted-foreground">Check your reservation status using your 10-digit PNR number.</p>
           </div>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid gap-5">
             <section className="status-panel p-5" aria-labelledby="pnr-heading">
               <div className="mb-4 flex items-center gap-3">
                 <span className="brand-icon"><Ticket size={20} /></span>
@@ -381,54 +375,8 @@ function Index() {
                 <p className="text-[10px] text-muted-foreground">IRCTC redirect has been removed. In-app PNR results will be enabled when an authorized PNR data API is connected.</p>
               </form>
             </section>
-            <section className="status-panel p-5" aria-labelledby="availability-heading">
-              <div className="mb-4 flex items-center gap-3">
-                <span className="brand-icon"><Armchair size={20} /></span>
-                <div>
-                  <h3 id="availability-heading" className="text-base font-bold">Seat Availability</h3>
-                  <p className="text-[11px] text-muted-foreground">Search by train, route, date and class</p>
-                </div>
-              </div>
-              <form onSubmit={(event) => event.preventDefault()} className="grid gap-3 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <label htmlFor="availability-train" className="field-label">Train number</label>
-                  <input id="availability-train" inputMode="numeric" maxLength={5} value={availabilityTrain} onChange={(event) => setAvailabilityTrain(event.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="e.g. 12951" className="w-full rounded-md border bg-background px-3 py-3 text-sm" />
-                </div>
-                <div>
-                  <label htmlFor="availability-from" className="field-label">From station code</label>
-                  <input id="availability-from" value={availabilityFrom} onChange={(event) => setAvailabilityFrom(event.target.value.toUpperCase().slice(0, 5))} placeholder="MMCT" className="w-full rounded-md border bg-background px-3 py-3 text-sm" />
-                </div>
-                <div>
-                  <label htmlFor="availability-to" className="field-label">To station code</label>
-                  <input id="availability-to" value={availabilityTo} onChange={(event) => setAvailabilityTo(event.target.value.toUpperCase().slice(0, 5))} placeholder="NDLS" className="w-full rounded-md border bg-background px-3 py-3 text-sm" />
-                </div>
-                <div>
-                  <label htmlFor="availability-date" className="field-label">Journey date</label>
-                  <input id="availability-date" type="date" value={availabilityDate} onChange={(event) => setAvailabilityDate(event.target.value)} className="w-full rounded-md border bg-background px-3 py-3 text-sm" />
-                </div>
-                <div>
-                  <label htmlFor="availability-class" className="field-label">Class</label>
-                  <select id="availability-class" value={availabilityClass} onChange={(event) => setAvailabilityClass(event.target.value)} className="w-full rounded-md border bg-background px-3 py-3 text-sm">
-                    <option value="1A">1A - First AC</option>
-                    <option value="2A">2A - AC 2 Tier</option>
-                    <option value="3A">3A - AC 3 Tier</option>
-                    <option value="3E">3E - AC 3 Economy</option>
-                    <option value="SL">SL - Sleeper</option>
-                    <option value="CC">CC - Chair Car</option>
-                    <option value="2S">2S - Second Sitting</option>
-                    <option value="EV">EV - Vistadome</option>
-                  </select>
-                </div>
-                <div className="sm:col-span-2">
-                  <Button type="button" disabled={!availabilityTrain || availabilityTrain.length !== 5 || !availabilityFrom || !availabilityTo || !availabilityDate} className="w-full" onClick={() => window.open("https://www.irctc.co.in/nget/train-search", "_blank", "noopener,noreferrer")}>
-                    Check availability on IRCTC <ArrowUpRight size={15} />
-                  </Button>
-                </div>
-                <p className="sm:col-span-2 text-[10px] text-muted-foreground">This opens the official IRCTC search. Live seat counts inside RailTrack require an authorized availability API.</p>
-              </form>
-            </section>
           </div>
-          <p className="mt-4 rounded-md border border-dashed p-3 text-[11px] text-muted-foreground"><Info size={13} className="mr-1 inline" /> No booking or payment is available in RailTrack. We do not display estimated or fabricated seat counts.</p>
+          <p className="mt-4 rounded-md border border-dashed p-3 text-[11px] text-muted-foreground"><Info size={13} className="mr-1 inline" /> Ticket booking and payment are handled by the official railway booking service.</p>
         </section>
 
         <div className="page-width py-7">
