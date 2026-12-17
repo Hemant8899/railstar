@@ -31,8 +31,10 @@ jobs:
       - name: Build Cloudflare Worker
         run: bun run build
 
-      - name: Verify generated Cloudflare Worker config
-        run: test -f .output/server/wrangler.json
+      - name: Verify and name the new Cloudflare Worker
+        run: |
+          test -f .output/server/wrangler.json
+          node --input-type=module -e 'import fs from "node:fs"; const p = ".output/server/wrangler.json"; const c = JSON.parse(fs.readFileSync(p, "utf8")); c.name = "railtrack"; fs.writeFileSync(p, JSON.stringify(c, null, 2)); console.log(`Deploy target: ${c.name}`);'
 
       - name: Configure RailEngine runtime secret
         run: |
