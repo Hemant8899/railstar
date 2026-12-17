@@ -414,6 +414,11 @@
     gap: 12px;
   }
 }
+@media (max-width: 420px) {
+  .header-action-label {
+    display: none;
+  }
+}
 @media (max-width: 680px) {
   .page-width {
     padding-inline: 20px;

@@ -24,6 +24,7 @@ export function useTrainGps() {
   const latestReading = useRef<OnboardReading | null>(null);
   const lastPaint = useRef(0);
   const mounted = useRef(true);
+  const session = useRef(0);
 
   const clearWatch = useCallback(() => {
     if (watchId.current !== null && typeof navigator !== "undefined") {
@@ -36,11 +37,13 @@ export function useTrainGps() {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      session.current += 1;
       clearWatch();
     };
   }, [clearWatch]);
 
   const stop = useCallback(() => {
+    session.current += 1;
     clearWatch();
     previousFix.current = null;
     recentSpeeds.current = [];
@@ -72,6 +75,7 @@ export function useTrainGps() {
     if (watchId.current !== null) return;
 
     clearWatch();
+    const activeSession = ++session.current;
     previousFix.current = null;
     recentSpeeds.current = [];
     latestReading.current = null;
@@ -84,6 +88,7 @@ export function useTrainGps() {
     setStatus("requesting");
 
     const onSuccess = (position: GeolocationPosition) => {
+      if (session.current !== activeSession) return;
       const coordinates = position.coords;
       const fix: GpsFix = {
         latitude: coordinates.latitude,
@@ -127,6 +132,8 @@ export function useTrainGps() {
     };
 
     const onError = (positionError: GeolocationPositionError) => {
+      if (session.current !== activeSession) return;
+      session.current += 1;
       clearWatch();
       previousFix.current = null;
       recentSpeeds.current = [];
