@@ -81,18 +81,42 @@ function findRows(value: unknown, depth = 0): unknown[] {
 function firstValue(...values: unknown[]): unknown {
   return values.find((value) => value !== undefined && value !== null && value !== "");
 }
+function stationRecord(stop: JsonRecord): JsonRecord {
+  return record(firstValue(stop.station, stop.location, stop.stop));
+}
+function haltValue(stop: JsonRecord, station: JsonRecord): boolean | undefined {
+  const timetable = record(stop.timetable);
+  const candidates: unknown[] = [
+    stop.isHalt, stop.is_halt, stop.isStop, stop.is_stop,
+    stop.stopsHere, stop.stops_here, stop.halt, stop.haltStatus, stop.halt_status,
+    station.isHalt, station.is_halt, station.isStop, station.is_stop,
+    station.stopsHere, station.stops_here, station.halt, station.haltStatus, station.halt_status,
+    timetable.isHalt, timetable.is_halt, timetable.isStop, timetable.is_stop,
+    timetable.halt, timetable.haltStatus, timetable.halt_status,
+  ];
+  for (const value of candidates) {
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number" && (value === 0 || value === 1)) return value === 1;
+    if (typeof value === "string") {
+      const normalized = value.trim().toUpperCase().replace(/[\\s-]+/g, "_");
+      if (["TRUE", "YES", "1", "HALT", "STOP", "STOPPING", "SCHEDULED_STOP"].includes(normalized)) return true;
+      if (["FALSE", "NO", "0", "PASS", "PASSING", "NON_STOP", "NO_HALT", "SKIP", "SKIPPED"].includes(normalized)) return false;
+    }
+  }
+  return undefined;
+}
 
 function mergeScheduleRows(routeRows: unknown[], scheduleRows: unknown[]): unknown[] {
   if (!routeRows.length || !scheduleRows.length) return routeRows;
   return routeRows.map((routeItem) => {
     const routeStop = record(routeItem);
-    const routeStation = record(routeStop.station ?? routeStop.location);
+    const routeStation = stationRecord(routeStop);
     const routeCode = text(routeStation.code ?? routeStation.stationCode ?? routeStop.stationCode ?? routeStop.station_code ?? routeStop.code).toUpperCase();
     const routeName = text(routeStation.name ?? routeStation.stationName ?? routeStop.stationName ?? routeStop.station_name ?? routeStop.name).trim().toLowerCase();
     const routeSequence = firstValue(routeStop.sequence, routeStop.stopSequence, routeStop.stop_sequence);
     const scheduleItem = scheduleRows.find((item) => {
       const stop = record(item);
-      const station = record(stop.station ?? stop.location);
+      const station = stationRecord(stop);
       const code = text(station.code ?? station.stationCode ?? stop.stationCode ?? stop.station_code ?? stop.code).toUpperCase();
       const name = text(station.name ?? station.stationName ?? stop.stationName ?? stop.station_name ?? stop.name).trim().toLowerCase();
       const sequence = firstValue(stop.sequence, stop.stopSequence, stop.stop_sequence);
@@ -100,7 +124,7 @@ function mergeScheduleRows(routeRows: unknown[], scheduleRows: unknown[]): unkno
     });
     if (!scheduleItem) return routeItem;
     const scheduled = record(scheduleItem);
-    const scheduledStation = record(scheduled.station ?? scheduled.location);
+    const scheduledStation = stationRecord(scheduled);
     const routeTimetable = record(routeStop.timetable);
     const scheduleTimetable = record(scheduled.timetable);
     return {
@@ -220,8 +244,8 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           : liveRows;
       const stations: Station[] = stopsRaw.map((item) => {
         const stop = record(item);
-        const stationValue = stop.station ?? stop.location;
-        const station = record(stationValue);
+        const stationValue = firstValue(stop.station, stop.location, stop.stop);
+        const station = stationRecord(stop);
         const timetable = record(stop.timetable);
         const scheduledArrival = firstValue(stop.scheduledArrival, stop.scheduled_arrival, stop.arrivalTime, stop.arrival_time, stop.arrival, timetable.arrival, station.arrival, station.arrivalTime, station.arrival_time);
         const scheduledDeparture = firstValue(stop.scheduledDeparture, stop.scheduled_departure, stop.departureTime, stop.departure_time, stop.departure, timetable.departure, station.departure, station.departureTime, station.departure_time);
@@ -234,7 +258,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         return {
           name: text(station.name ?? station.stationName ?? stop.stationName ?? stop.station_name ?? stop.name ?? (typeof stationValue === "string" ? stationValue : undefined), "Unknown station"),
           code: text(station.code ?? station.stationCode ?? stop.stationCode ?? stop.station_code ?? stop.code).toUpperCase(),
-          isHalt: typeof stop.isHalt === "boolean" ? stop.isHalt : typeof stop.is_halt === "boolean" ? stop.is_halt : undefined,
+          isHalt: haltValue(stop, station),
           arrival: formatTime(scheduledArrival),
           departure: formatTime(scheduledDeparture),
           actualArrival: actualArrival ? formatTime(actualArrival) : undefined,
