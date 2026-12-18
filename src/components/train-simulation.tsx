@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { TrainFront } from "lucide-react";
 import type { Train } from "@/lib/train-data";
+import { Train3DViewer } from "@/components/train-3d-viewer";
 
 type SimulationPhase = "waiting" | "running" | "crossed" | "skipping" | "stopped";
 type TrainModelKey = "rajdhani" | "shatabdi" | "vande-bharat" | "duronto" | "tejas" | "humsafar" | "express";
@@ -31,6 +32,7 @@ export function TrainSimulation({ train }: { train: Train }) {
   const previousIndex = useRef<number | null>(null);
   const [phase, setPhase] = useState<SimulationPhase>(isDemoMode ? "running" : "waiting");
   const [crossedStationName, setCrossedStationName] = useState("");
+  const [viewMode, setViewMode] = useState<"animation" | "3d">("animation");
 
   useEffect(() => {
     if (!isLive) {
@@ -77,10 +79,10 @@ export function TrainSimulation({ train }: { train: Train }) {
           <h3>{train.number} · {train.name}</h3>
           <p>{train.from} <span aria-hidden="true">→</span> {train.to}</p>
         </div>
-        <span className="train-sim-demo">{isDemoMode ? "3D DEMO · NOT LIVE" : "RAILENGINE LIVE ANIMATION"}</span>
+        <div className="flex flex-wrap items-center gap-2"><button type="button" className="rounded-md border border-primary/40 px-3 py-2 text-[10px] font-bold text-primary" aria-pressed={viewMode === "3d"} onClick={() => setViewMode(viewMode === "3d" ? "animation" : "3d")}>{viewMode === "3d" ? "BACK TO ANIMATION" : "3D MODE · FREE CAMERA"}</button><span className="train-sim-demo">{isDemoMode ? "3D DEMO · NOT LIVE" : "RAILENGINE LIVE ANIMATION"}</span></div>
       </div>
 
-      <div className={`rail-3d-scene rail-3d-${model.key} phase-${phase}`}>
+      {viewMode === "3d" ? <Train3DViewer train={train} /> : <div className={`rail-3d-scene rail-3d-${model.key} phase-${phase}`}>
         <div className="rail-3d-sky"><span className="rail-3d-sun" /><span className="rail-3d-cloud cloud-a" /><span className="rail-3d-cloud cloud-b" /></div>
         <div className="rail-3d-speed"><strong>{liveSpeed === null ? "—" : liveSpeed}</strong><span>km/h</span><small>{liveSpeed === null ? "LIVE SPEED UNAVAILABLE" : "RAILENGINE LIVE SPEED"}</small></div>
         <div className="rail-3d-landscape"><i /><i /><i /><i /><i /></div>
@@ -101,7 +103,7 @@ export function TrainSimulation({ train }: { train: Train }) {
         </div>
         <div className="rail-3d-track"><div className="rail-3d-sleepers" /><div className="rail-3d-rail rail-a" /><div className="rail-3d-rail rail-b" /></div>
         <div className="rail-3d-station-sign">{train.live?.nextStationCode || nextHalt?.code || "INDIAN RAILWAYS"}</div>
-      </div>
+      </div>}
 
       <div className="train-sim-footer">
         <div className="min-w-0">
@@ -114,7 +116,7 @@ export function TrainSimulation({ train }: { train: Train }) {
         </div>
         {isLive && nextHalt && <p className="train-sim-next-halt">Next scheduled halt: <strong>{nextHalt.name}</strong> · {nextHalt.code}</p>}
       </div>
-      <p className="train-sim-note">{model.locomotive} · {model.rake}. {liveSpeed === null ? "Actual speed is shown only when RailEngine reports it." : "Speed from RailEngine live data."} 3D visual movement is illustrative and does not create a separate API request.</p>
+      <p className="train-sim-note">{viewMode === "3d" ? "Interactive 3D model preview. Live movement synchronization and station environment are the next development step." : `${model.locomotive} · ${model.rake}. ${liveSpeed === null ? "Actual speed is shown only when RailEngine reports it." : "Speed from RailEngine live data."} The animation is illustrative and does not create a separate API request.`}</p>
     </section>
   );
 }
