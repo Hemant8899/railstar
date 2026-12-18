@@ -396,7 +396,6 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       let directRouteRows: unknown[] = [];
       let scheduleData: JsonRecord = {};
       let directScheduleRows: unknown[] = [];
-      const scheduleWarnings: string[] = [];
       if (!data.liveOnly) {
         try {
           const routeResult = await railRequest(`/v1/train/${number}/route?date=${date}`, apiKey);
@@ -416,12 +415,9 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           } else {
             const code = scheduleResult.body.error?.code ?? `HTTP_${scheduleResult.response.status}`;
             const detail = scheduleResult.body.error?.message;
-            scheduleWarnings.push(`Schedule API: ${code}${detail ? ` — ${detail.slice(0, 140)}` : ""}`);
             console.warn("RailEngine schedule API returned an unsuccessful response:", code, detail);
           }
         } catch (scheduleError) {
-          const detail = scheduleError instanceof Error ? scheduleError.message : "Unknown request error";
-          scheduleWarnings.push("Schedule API request failed; check Vercel function logs for details.");
           console.warn("RailEngine schedule request unavailable; continuing with route data:", scheduleError);
         }
       }
@@ -431,9 +427,18 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       const routeRows = directRouteRows.length ? directRouteRows : findRows(routeData);
       const scheduleRows = directScheduleRows.length ? directScheduleRows : findRows(scheduleData);
       if (scheduleRows.length === 0 && routeRows.length === 0) {
-        scheduleWarnings.push("RailEngine returned no station rows from either the schedule or route endpoint.");
+        console.warn("RailEngine timetable unavailable; keeping live status available.", {
+          trainNumber: data.number,
+          journeyDate: data.date,
+          routeRows: routeRows.length,
+          scheduleRows: scheduleRows.length,
+        });
       } else if (scheduleRows.length === 0) {
-        scheduleWarnings.push("RailEngine route data is available, but the schedule endpoint returned no timetable rows.");
+        console.warn("RailEngine route data is available without timetable rows.", {
+          trainNumber: data.number,
+          journeyDate: data.date,
+          routeRows: routeRows.length,
+        });
       }
       const liveRows = findRows(liveData);
       // Prefer the complete route (including crossing points), but enrich it
@@ -517,12 +522,9 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       const state = text(firstValue(liveData.status, liveData.state, liveData.runningStatus, liveData.running_status, liveData.journeyStatus, liveData.journey_status), "UNKNOWN").toUpperCase();
       const freshnessState = freshnessValue || (envelope.status === "STALE_DATA" ? "STALE" : "UNKNOWN");
       const locationStatus = text(firstValue(current.status, current.state, current.locationStatus, current.location_status, liveData.locationStatus, liveData.location_status), "unknown").toLowerCase();
-      const exceptions = [
-        ...(Array.isArray(liveData.exceptions)
-          ? liveData.exceptions.map((item) => typeof item === "string" ? item : text(record(item).message, JSON.stringify(item)))
-          : []),
-        ...scheduleWarnings,
-      ];
+      const exceptions = Array.isArray(liveData.exceptions)
+        ? liveData.exceptions.map((item) => typeof item === "string" ? item : text(record(item).message, JSON.stringify(item)))
+        : [];
       const lastStation = stations[stations.length - 1];
       const eta = record(liveData.eta);
       const position = record(firstValue(liveData.position, liveData.coordinates, liveData.location));
