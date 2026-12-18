@@ -24,8 +24,10 @@ type GuardRequest = {
 };
 
 const COOLDOWN_KEY = "provider:cooldown-until";
+const COOLDOWN_FAILURES_KEY = "provider:cooldown-failures";
 const LOCK_TTL_MS = 25_000;
-const COOLDOWN_TTL_MS = 90_000;
+const COOLDOWN_BASE_MS = 90_000;
+const COOLDOWN_MAX_MS = 15 * 60 * 1000;
 
 export class RailstarRateGuard {
   private state: DurableObjectStateLike;
@@ -91,7 +93,9 @@ export class RailstarRateGuard {
             retainUntil: now + retainTtlMs,
           });
         }
-        if (input.rateLimited) await txn.put(COOLDOWN_KEY, now + COOLDOWN_TTL_MS);
+        // A successful upstream response resets the shared provider backoff.
+        await txn.delete(COOLDOWN_KEY);
+        await txn.delete(COOLDOWN_FAILURES_KEY);
         await txn.delete(lockKey);
       });
       return Response.json({ stored: true });
@@ -100,7 +104,13 @@ export class RailstarRateGuard {
     if (input.action === "release") {
       await this.state.storage.transaction(async (txn) => {
         await txn.delete(lockKey);
-        if (input.rateLimited) await txn.put(COOLDOWN_KEY, now + COOLDOWN_TTL_MS);
+        if (input.rateLimited) {
+          const failures = (await txn.get<number>(COOLDOWN_FAILURES_KEY)) ?? 0;
+          const nextFailures = Math.min(failures + 1, 10);
+          const cooldownMs = Math.min(COOLDOWN_BASE_MS * (2 ** (nextFailures - 1)), COOLDOWN_MAX_MS);
+          await txn.put(COOLDOWN_FAILURES_KEY, nextFailures);
+          await txn.put(COOLDOWN_KEY, now + cooldownMs);
+        }
       });
       return Response.json({ released: true });
     }
