@@ -10,7 +10,7 @@ function resolveTrainModel(train: Train): { key: TrainModelKey; locomotive: stri
   const identity = `${train.category} ${train.name}`.toLowerCase().replace(/[_-]+/g, " ");
   if (/vande\s*bharat/.test(identity)) return { key: "vande-bharat", locomotive: "VANDE BHARAT TRAINSET", label: "VANDE BHARAT", rake: "Vande Bharat trainset" };
   if (/tejas/.test(identity)) return { key: "tejas", locomotive: "WAP-7", label: "TEJAS", rake: "Tejas orange patterned LHB rake" };
-  if (/rajdhani/.test(identity)) return { key: "rajdhani", locomotive: "WAP-7", label: "RAJDHANI", rake: "Red and grey LHB rake" };
+  if (/rajdhani/.test(identity)) return { key: "rajdhani", locomotive: "WAP-7", label: "RAJDHANI", rake: "Tejas orange patterned LHB rake" };
   if (/superfast|super fast|\bsf\b/.test(identity)) return { key: "superfast", locomotive: "WAP-7", label: "SUPERFAST", rake: "Red and grey LHB rake" };
   if (/shatabdi/.test(identity)) return { key: "shatabdi", locomotive: "WAP-5", label: "SHATABDI", rake: "Blue LHB rake" };
   if (/duronto/.test(identity)) return { key: "duronto", locomotive: "WAP-7", label: "DURONTO", rake: "Green LHB rake" };
