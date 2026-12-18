@@ -212,7 +212,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       if (!data.liveOnly) {
         try {
           const routeResult = await railRequest(`/v1/train/${number}/route?date=${date}`, apiKey);
-          if (routeResult.response.ok && routeResult.body.status === "SUCCESS") {
+          if (routeResult.response.ok && (routeResult.body.status === "SUCCESS" || routeResult.body.status === "STALE_DATA")) {
             if (Array.isArray(routeResult.body.data)) directRouteRows = routeResult.body.data;
             else routeData = record(routeResult.body.data);
           }
@@ -222,7 +222,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
 
         try {
           const scheduleResult = await railRequest(`/v1/train/${number}/schedule?date=${date}`, apiKey);
-          if (scheduleResult.response.ok && scheduleResult.body.status === "SUCCESS") {
+          if (scheduleResult.response.ok && (scheduleResult.body.status === "SUCCESS" || scheduleResult.body.status === "STALE_DATA")) {
             if (Array.isArray(scheduleResult.body.data)) directScheduleRows = scheduleResult.body.data;
             else scheduleData = record(scheduleResult.body.data);
           }
