@@ -21,6 +21,7 @@ type GuardRequest = {
   freshTtlMs?: number;
   retainTtlMs?: number;
   rateLimited?: boolean;
+  resetProviderCooldown?: boolean;
 };
 
 const COOLDOWN_KEY = "provider:cooldown-until";
@@ -93,9 +94,10 @@ export class RailstarRateGuard {
             retainUntil: now + retainTtlMs,
           });
         }
-        // A successful upstream response resets the shared provider backoff.
-        await txn.delete(COOLDOWN_KEY);
-        await txn.delete(COOLDOWN_FAILURES_KEY);
+        if (input.resetProviderCooldown) {
+          await txn.delete(COOLDOWN_KEY);
+          await txn.delete(COOLDOWN_FAILURES_KEY);
+        }
         await txn.delete(lockKey);
       });
       return Response.json({ stored: true });
