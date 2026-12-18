@@ -1,7 +1,10 @@
-type DurableStorageLike = {
+type DurableStorageTransactionLike = {
   get<T = unknown>(key: string): Promise<T | undefined>;
   put<T = unknown>(key: string, value: T): Promise<void>;
   delete(key: string): Promise<boolean>;
+};
+type DurableStorageLike = DurableStorageTransactionLike & {
+  transaction<T>(closure: (txn: DurableStorageTransactionLike) => Promise<T>): Promise<T>;
 };
 type DurableObjectStateLike = { storage: DurableStorageLike };
 
@@ -58,42 +61,47 @@ export class RailstarRateGuard {
     }
 
     if (input.action === "claim") {
-      const [entry, cooldownUntil, lockUntil] = await Promise.all([
-        this.state.storage.get<CacheEntry>(cacheKey),
-        this.state.storage.get<number>(COOLDOWN_KEY),
-        this.state.storage.get<number>(lockKey),
-      ]);
-      const usableEntry = entry && entry.retainUntil > now ? entry : null;
-      if (cooldownUntil && cooldownUntil > now) {
-        return Response.json({ allowed: false, reason: "cooldown", retryAfterMs: cooldownUntil - now, entry: usableEntry });
-      }
-      if (lockUntil && lockUntil > now) {
-        return Response.json({ allowed: false, reason: "inflight", retryAfterMs: lockUntil - now, entry: usableEntry });
-      }
-      await this.state.storage.put(lockKey, now + LOCK_TTL_MS);
-      return Response.json({ allowed: true, entry: usableEntry });
+      const outcome = await this.state.storage.transaction(async (txn) => {
+        const [entry, cooldownUntil, lockUntil] = await Promise.all([
+          txn.get<CacheEntry>(cacheKey),
+          txn.get<number>(COOLDOWN_KEY),
+          txn.get<number>(lockKey),
+        ]);
+        const usableEntry = entry && entry.retainUntil > now ? entry : null;
+        if (cooldownUntil && cooldownUntil > now) {
+          return { allowed: false, reason: "cooldown" as const, retryAfterMs: cooldownUntil - now, entry: usableEntry };
+        }
+        if (lockUntil && lockUntil > now) {
+          return { allowed: false, reason: "inflight" as const, retryAfterMs: lockUntil - now, entry: usableEntry };
+        }
+        await txn.put(lockKey, now + LOCK_TTL_MS);
+        return { allowed: true, entry: usableEntry };
+      });
+      return Response.json(outcome);
     }
 
     if (input.action === "store") {
       const freshTtlMs = Math.max(0, Math.min(Number(input.freshTtlMs) || 0, 7 * 24 * 60 * 60 * 1000));
       const retainTtlMs = Math.max(freshTtlMs, Math.min(Number(input.retainTtlMs) || freshTtlMs, 7 * 24 * 60 * 60 * 1000));
-      if (input.result !== undefined && retainTtlMs > 0) {
-        await this.state.storage.put<CacheEntry>(cacheKey, {
-          result: input.result,
-          freshUntil: now + freshTtlMs,
-          retainUntil: now + retainTtlMs,
-        });
-      }
-      if (input.rateLimited) {
-        await this.state.storage.put(COOLDOWN_KEY, now + COOLDOWN_TTL_MS);
-      }
-      await this.state.storage.delete(lockKey);
+      await this.state.storage.transaction(async (txn) => {
+        if (input.result !== undefined && retainTtlMs > 0) {
+          await txn.put<CacheEntry>(cacheKey, {
+            result: input.result,
+            freshUntil: now + freshTtlMs,
+            retainUntil: now + retainTtlMs,
+          });
+        }
+        if (input.rateLimited) await txn.put(COOLDOWN_KEY, now + COOLDOWN_TTL_MS);
+        await txn.delete(lockKey);
+      });
       return Response.json({ stored: true });
     }
 
     if (input.action === "release") {
-      await this.state.storage.delete(lockKey);
-      if (input.rateLimited) await this.state.storage.put(COOLDOWN_KEY, now + COOLDOWN_TTL_MS);
+      await this.state.storage.transaction(async (txn) => {
+        await txn.delete(lockKey);
+        if (input.rateLimited) await txn.put(COOLDOWN_KEY, now + COOLDOWN_TTL_MS);
+      });
       return Response.json({ released: true });
     }
 
