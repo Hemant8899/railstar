@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fix/provider-rate-limited-cache
+      - fix/cloudflare-worker-entrypoint
   workflow_dispatch:
 
 permissions:
@@ -40,7 +41,13 @@ jobs:
           const p = ".output/server/wrangler.json";
           const c = JSON.parse(fs.readFileSync(p, "utf8"));
           c.name = "railtrack";
-          c.main = "../../railstar-worker.ts";
+          c.main = "railstar-worker.mjs";
+          fs.writeFileSync(".output/server/railstar-worker.mjs", [
+            'import worker from "./index.mjs";',
+            'export default worker;',
+            'export { RailstarRateGuard } from "../../src/lib/railstar-rate-guard.ts";',
+            "",
+          ].join("\n"));
           c.durable_objects ??= {};
           c.durable_objects.bindings ??= [];
           if (!c.durable_objects.bindings.some((binding) => binding.name === "RAILSTAR_RATE_GUARD")) {
