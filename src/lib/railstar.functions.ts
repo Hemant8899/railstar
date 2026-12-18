@@ -291,8 +291,13 @@ async function railRequest(path: string, apiKey: string): Promise<RailRequestRes
 
       const hasStationRows = findRows(parsed.data.data).length > 0;
       const successful = response.ok && (parsed.data.status === "SUCCESS" || parsed.data.status === "STALE_DATA");
-      const errorCode = parsed.data.error?.code ?? "";
-      const isRateLimited = response.status === 429 || errorCode === "RATE_LIMITED" || errorCode === "PROVIDER_RATE_LIMITED";
+      const errorCode = (parsed.data.error?.code ?? "").toUpperCase();
+      const providerStatus = parsed.data.status.toUpperCase();
+      const isRateLimited = response.status === 429
+        || errorCode === "RATE_LIMITED"
+        || errorCode === "PROVIDER_RATE_LIMITED"
+        || providerStatus === "RATE_LIMITED"
+        || providerStatus === "PROVIDER_RATE_LIMITED";
 
       if (shouldCache && guard && guardClaimed) {
         if (isRateLimited) {
