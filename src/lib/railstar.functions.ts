@@ -240,7 +240,7 @@ async function railRequest(path: string, apiKey: string): Promise<RailRequestRes
   }
 
   const request = (async (): Promise<RailRequestResult> => {
-    let guard: Awaited<ReturnType<typeof getRailstarRateGuard>>;
+    let guard: Awaited<ReturnType<typeof getRailstarRateGuard>> = undefined;
     let staleResult: RailRequestResult | undefined;
     let guardClaimed = false;
 
