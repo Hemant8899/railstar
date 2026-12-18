@@ -1452,7 +1452,7 @@
 .rail-3d-scene.phase-skipping .rail-3d-track {animation:rail3d-track .5s linear infinite;}
 .rail-3d-train-motion.is-moving {will-change:transform;}
 .rail-3d-tejas .rail-3d-side,.rail-3d-tejas .rail-3d-loco-side {background:repeating-linear-gradient(165deg,transparent 0 13px,#a85b20 14px 16px,transparent 17px 28px),linear-gradient(180deg,#eee9dd 0 12%,#e87525 13% 43%,#f0b52d 44% 74%,#a72b20 75% 100%);}
-.rail-3d-rajdhani .rail-3d-side,.rail-3d-rajdhani .rail-3d-loco-side {background:linear-gradient(180deg,#d7dce0 0 12%,#d72c22 13% 68%,#b9c4cb 69% 100%);}
+.rail-3d-rajdhani .rail-3d-side,.rail-3d-rajdhani .rail-3d-loco-side {background:repeating-linear-gradient(165deg,transparent 0 13px,#a85b20 14px 16px,transparent 17px 28px),linear-gradient(180deg,#eee9dd 0 12%,#e87525 13% 43%,#f0b52d 44% 74%,#a72b20 75% 100%);}
 .rail-3d-superfast .rail-3d-side,.rail-3d-superfast .rail-3d-loco-side {background:linear-gradient(180deg,#d7dce0 0 12%,#d72c22 13% 68%,#b9c4cb 69% 100%);}
 .rail-3d-utkrisht .rail-3d-side,.rail-3d-utkrisht .rail-3d-loco-side {background:linear-gradient(180deg,#e8d7a5 0 12%,#d8b96b 13% 73%,#7d342d 74% 82%,#d9c28c 83% 100%);}
 .rail-3d-shatabdi .rail-3d-side {background:linear-gradient(180deg,#e8ecee 0 12%,#176b9b 13% 76%,#e5e9eb 77% 100%);}
