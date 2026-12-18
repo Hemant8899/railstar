@@ -213,13 +213,22 @@ async function railRequest(path: string, apiKey: string): Promise<RailRequestRes
       body: parsed.data,
     };
 
-    // Never cache provider errors or empty station lists: a later retry can
-    // recover as soon as the upstream provider's rate limit clears.
     const hasStationRows = findRows(parsed.data.data).length > 0;
     const successful = response.ok && (parsed.data.status === "SUCCESS" || parsed.data.status === "STALE_DATA");
-    if (shouldCache && successful && hasStationRows) {
+    const errorCode = parsed.data.error?.code ?? "";
+    const isRateLimited = response.status === 429 || errorCode === "RATE_LIMITED" || errorCode === "PROVIDER_RATE_LIMITED";
+    // Briefly cool down rate-limited/empty responses to prevent repeated searches
+    // from hammering the provider, while allowing recovery checks shortly after.
+    const cacheTtl = isRateLimited
+      ? 45_000
+      : successful && !hasStationRows
+        ? 90_000
+        : successful
+          ? (isSchedule ? SCHEDULE_CACHE_TTL_MS : ROUTE_CACHE_TTL_MS)
+          : 0;
+    if (shouldCache && cacheTtl > 0) {
       routeScheduleCache.set(cacheKey, {
-        expiresAt: Date.now() + (isSchedule ? SCHEDULE_CACHE_TTL_MS : ROUTE_CACHE_TTL_MS),
+        expiresAt: Date.now() + cacheTtl,
         result,
       });
     }
