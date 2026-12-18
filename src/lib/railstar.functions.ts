@@ -234,7 +234,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           }
         } catch (scheduleError) {
           const detail = scheduleError instanceof Error ? scheduleError.message : "Unknown request error";
-          scheduleWarnings.push(`Schedule API request failed: ${detail.replace(/https?:\\/\\/[^\\s]+/g, "[provider URL]").slice(0, 140)}`);
+          scheduleWarnings.push("Schedule API request failed; check Vercel function logs for details.");
           console.warn("RailEngine schedule request unavailable; continuing with route data:", scheduleError);
         }
       }
