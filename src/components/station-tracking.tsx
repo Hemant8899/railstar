@@ -204,12 +204,12 @@ export function StationTracking({ train }: { train: Train }) {
             })}
           </ol>
         ) : (
-          <p className="text-[11px] text-muted-foreground">Station-by-station route is not available from the provider yet.</p>
+          <p className="text-[11px] text-muted-foreground">Station-by-station details are temporarily unavailable.</p>
         )}
       </div>
       {train.stations.length === 0 && (
         <p className="mt-3 text-[10px] text-muted-foreground">
-          Showing available live-reported stations only. Full timetable and timings are not available from the current train data.
+          Only available live-reported stations are shown. Timetable details will appear when available.
         </p>
       )}
     </section>
