@@ -300,6 +300,10 @@ async function railRequest(path: string, apiKey: string): Promise<RailRequestRes
           // Preserve and serve an older route/timetable while the provider cools down.
           return staleResult ?? result;
         }
+        if (!successful && staleResult) {
+          await callRateGuard(guard, { action: "release", key: cacheKey });
+          return staleResult;
+        }
 
         const cacheTtl = successful
           ? hasStationRows
