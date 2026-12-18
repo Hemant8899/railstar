@@ -1477,3 +1477,56 @@
 @media(prefers-reduced-motion:reduce){
  .rail-3d-scene .rail-3d-train-motion,.rail-3d-scene .rail-3d-wheels i,.rail-3d-scene .rail-3d-track{animation:none!important}
 }
+
+
+/* Shared Indian railway station environment for every train livery. */
+.rail-3d-station-building {
+  position:absolute; z-index:1; left:3%; bottom:83px; width:29%; height:45px;
+  border:1px solid #6d7770; border-bottom:0; border-radius:3px 3px 0 0;
+  background:linear-gradient(180deg,#d8d1b7 0 18%,#b8b19b 19% 100%);
+  box-shadow:inset 0 5px 0 #eee5c8, 0 2px 5px #26352c55;
+}
+.rail-3d-station-building span {
+  position:absolute; left:8%; top:5px; padding:2px 5px; border-radius:2px;
+  background:#176b50; color:#fff; font-size:6px; font-weight:900; letter-spacing:.08em;
+}
+.rail-3d-station-building i {
+  position:relative; display:inline-block; width:13%; height:17px; margin:24px 4% 0 5%;
+  border:2px solid #6b716b; border-bottom:0; background:#526c70;
+}
+.rail-3d-platform {
+  position:absolute; z-index:2; left:0; right:0; bottom:34px; height:23px;
+  background:linear-gradient(180deg,#b9b7aa 0%,#85877e 100%);
+  transform:perspective(150px) rotateX(8deg); transform-origin:bottom;
+  box-shadow:0 -3px 0 #ded8c6;
+}
+.rail-3d-platform-edge {
+  position:absolute; left:0; right:0; top:3px; height:3px;
+  background:repeating-linear-gradient(90deg,#e6c84f 0 18px,#3b4543 18px 21px);
+}
+.rail-3d-platform-marking {
+  position:absolute; left:0; right:0; bottom:4px; height:2px;
+  background:repeating-linear-gradient(90deg,#e6e1cc 0 25px,transparent 25px 42px);
+}
+.rail-3d-canopy {
+  position:absolute; z-index:2; right:3%; bottom:103px; width:37%; height:7px;
+  background:linear-gradient(180deg,#d9dedb,#707d7d);
+  transform:skewX(-18deg); box-shadow:0 3px 4px #1d292b66;
+}
+.rail-3d-canopy span {
+  position:relative; display:inline-block; width:3px; height:67px; margin-left:24%;
+  background:linear-gradient(90deg,#687777,#c5c9c2,#596665);
+  transform:skewX(18deg); transform-origin:top;
+}
+.rail-3d-overhead-wire {
+  position:absolute; z-index:2; left:0; right:0; top:42px; height:1px;
+  background:#394a4b; opacity:.75; box-shadow:0 8px 0 #52605d;
+}
+.rail-3d-icf .rail-3d-side {
+  background:linear-gradient(180deg,#dce4e8 0 12%,#1768a2 13% 73%,#dce4e8 74% 100%);
+}
+.rail-3d-icf .rail-3d-side b { color:#f5f8fa; }
+.rail-3d-icf .rail-3d-loco-side {
+  background:linear-gradient(180deg,#e5e9e9 0 14%,#1e5d91 15% 61%,#dce3e6 62% 100%);
+}
+.rail-3d-icf .rail-3d-loco-stripe { background:#e8e8e2; }
