@@ -338,6 +338,7 @@ async function railRequest(path: string, apiKey: string): Promise<RailRequestRes
           retainTtlMs: staleResult && successful && !isLiveStatus && !hasCacheableData
             ? (isSchedule ? SCHEDULE_STALE_RETENTION_MS : ROUTE_STALE_RETENTION_MS)
             : retainTtl,
+          resetProviderCooldown: successful,
         });
         if (successful && !isLiveStatus && !hasCacheableData && staleResult) return staleResult;
       } else if (shouldCache) {
