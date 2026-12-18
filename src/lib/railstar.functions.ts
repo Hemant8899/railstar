@@ -172,16 +172,67 @@ function mapError(code: string, message?: string): { message: string; status: nu
   };
   return errors[code] ?? { message: message || "Unable to fetch train information from RailEngine.", status: 503 };
 }
-async function railRequest(path: string, apiKey: string) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: "GET",
-    headers: { "x-api-key": apiKey, Accept: "application/json" },
-    signal: AbortSignal.timeout(20000),
-  });
-  const raw: unknown = await response.json().catch(() => null);
-  const parsed = envelopeSchema.safeParse(raw);
-  if (!parsed.success) throw new Error("RailEngine returned an unsupported response format.");
-  return { response, body: parsed.data };
+type RailRequestResult = {
+  response: { ok: boolean; status: number };
+  body: z.infer<typeof envelopeSchema>;
+};
+
+// Route and timetable data changes infrequently. Cache successful responses per
+// warm server instance and coalesce simultaneous requests for the same train/date.
+const routeScheduleCache = new Map<string, { expiresAt: number; result: RailRequestResult }>();
+const routeScheduleInFlight = new Map<string, Promise<RailRequestResult>>();
+const ROUTE_CACHE_TTL_MS = 60 * 60 * 1000;
+const SCHEDULE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
+async function railRequest(path: string, apiKey: string): Promise<RailRequestResult> {
+  const isSchedule = path.includes("/schedule");
+  const isRoute = path.includes("/route");
+  const shouldCache = isSchedule || isRoute;
+  const cacheKey = `${path}:${apiKey}`;
+  const now = Date.now();
+
+  if (shouldCache) {
+    const cached = routeScheduleCache.get(cacheKey);
+    if (cached && cached.expiresAt > now) return cached.result;
+    if (cached) routeScheduleCache.delete(cacheKey);
+    const pending = routeScheduleInFlight.get(cacheKey);
+    if (pending) return pending;
+  }
+
+  const request = (async (): Promise<RailRequestResult> => {
+    const response = await fetch(`${API_BASE}${path}`, {
+      method: "GET",
+      headers: { "x-api-key": apiKey, Accept: "application/json" },
+      signal: AbortSignal.timeout(20000),
+    });
+    const raw: unknown = await response.json().catch(() => null);
+    const parsed = envelopeSchema.safeParse(raw);
+    if (!parsed.success) throw new Error("RailEngine returned an unsupported response format.");
+    const result: RailRequestResult = {
+      response: { ok: response.ok, status: response.status },
+      body: parsed.data,
+    };
+
+    // Never cache provider errors or empty station lists: a later retry can
+    // recover as soon as the upstream provider's rate limit clears.
+    const hasStationRows = findRows(parsed.data.data).length > 0;
+    const successful = response.ok && (parsed.data.status === "SUCCESS" || parsed.data.status === "STALE_DATA");
+    if (shouldCache && successful && hasStationRows) {
+      routeScheduleCache.set(cacheKey, {
+        expiresAt: Date.now() + (isSchedule ? SCHEDULE_CACHE_TTL_MS : ROUTE_CACHE_TTL_MS),
+        result,
+      });
+    }
+    return result;
+  })();
+
+  if (!shouldCache) return request;
+  routeScheduleInFlight.set(cacheKey, request);
+  try {
+    return await request;
+  } finally {
+    routeScheduleInFlight.delete(cacheKey);
+  }
 }
 
 export const getLiveTrain = createServerFn({ method: "POST" })
