@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fix/provider-rate-limited-cache
+      - fix/cloudflare-worker-compress
   workflow_dispatch:
 
 permissions:
