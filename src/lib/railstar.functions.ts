@@ -382,7 +382,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       // prevents a missing Worker secret from causing a proxy loop.
       if (!data.viaCloudflare) {
         try {
-          const proxyUrl = new URL(`https://railtrack.h-gavali64.workers.dev/api/native/train/${encodeURIComponent(data.number)}`);
+          const proxyUrl = new URL(`https://hemant8899-railtracktrain.h-gavali64.workers.dev/api/native/train/${encodeURIComponent(data.number)}`);
           proxyUrl.searchParams.set("date", data.date);
           if (data.liveOnly) proxyUrl.searchParams.set("liveOnly", "1");
           proxyUrl.searchParams.set("viaCloudflare", "1");
