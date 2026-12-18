@@ -6,6 +6,26 @@
  * process.env. Keep the Cloudflare-only module as a runtime-optional import so
  * Vite can also build this project for Node-based hosts.
  */
+type RateGuardStub = { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
+type RateGuardNamespace = {
+  idFromName(name: string): unknown;
+  get(id: unknown): RateGuardStub;
+};
+
+export async function getRailstarRateGuard(): Promise<RateGuardStub | undefined> {
+  try {
+    const moduleName = "cloudflare:workers";
+    const workerModule = await import(/* @vite-ignore */ moduleName) as {
+      env?: Record<string, unknown>;
+    };
+    const binding = workerModule.env?.["RAILSTAR_RATE_GUARD"] as RateGuardNamespace | undefined;
+    if (!binding) return undefined;
+    return binding.get(binding.idFromName("railstar-global"));
+  } catch {
+    return undefined;
+  }
+}
+
 export async function getRailstarApiKey(): Promise<string | undefined> {
   let workerEnv: Record<string, string | undefined> = {};
 

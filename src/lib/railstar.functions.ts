@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRailstarApiKey } from "./railstar-runtime-env";
+import { getRailstarApiKey, getRailstarRateGuard } from "./railstar-runtime-env";
 import { z } from "zod";
 import type { Train, Station } from "./train-data";
 import { trainNumberSchema } from "./train-search";
@@ -177,18 +177,58 @@ type RailRequestResult = {
   body: z.infer<typeof envelopeSchema>;
 };
 
-// Route and timetable data changes infrequently. Cache successful responses per
-// warm server instance and coalesce simultaneous requests for the same train/date.
+// Route and timetable data is cached in a Durable Object so every Worker isolate
+// shares the same provider cooldown and cached train data. Live status bypasses this cache.
 const routeScheduleCache = new Map<string, { expiresAt: number; result: RailRequestResult }>();
 const routeScheduleInFlight = new Map<string, Promise<RailRequestResult>>();
 const ROUTE_CACHE_TTL_MS = 60 * 60 * 1000;
 const SCHEDULE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const EMPTY_CACHE_TTL_MS = 10 * 60 * 1000;
+const RATE_LIMIT_COOLDOWN_MS = 90 * 1000;
+const ROUTE_STALE_RETENTION_MS = 24 * 60 * 60 * 1000;
+const SCHEDULE_STALE_RETENTION_MS = 48 * 60 * 60 * 1000;
+
+type GuardCacheEntry = { result: RailRequestResult; freshUntil: number; retainUntil: number };
+type GuardReply = {
+  entry: GuardCacheEntry | null;
+  fresh?: boolean;
+  allowed?: boolean;
+  reason?: "cooldown" | "inflight";
+  retryAfterMs?: number;
+};
+
+async function callRateGuard(
+  guard: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> },
+  payload: Record<string, unknown>,
+): Promise<GuardReply> {
+  const response = await guard.fetch("https://railstar-rate-guard.internal", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw new Error(`RailEngine shared cache returned HTTP ${response.status}`);
+  return await response.json() as GuardReply;
+}
+
+function providerLimitedResult(): RailRequestResult {
+  return {
+    response: { ok: false, status: 429 },
+    body: {
+      status: "ERROR",
+      data: null,
+      error: {
+        code: "PROVIDER_RATE_LIMITED",
+        message: "RailEngine provider cooldown is active. Cached timetable data will be used when available.",
+      },
+    },
+  };
+}
 
 async function railRequest(path: string, apiKey: string): Promise<RailRequestResult> {
   const isSchedule = path.includes("/schedule");
   const isRoute = path.includes("/route");
   const shouldCache = isSchedule || isRoute;
-  const cacheKey = `${path}:${apiKey}`;
+  const cacheKey = path;
   const now = Date.now();
 
   if (shouldCache) {
@@ -200,39 +240,115 @@ async function railRequest(path: string, apiKey: string): Promise<RailRequestRes
   }
 
   const request = (async (): Promise<RailRequestResult> => {
-    const response = await fetch(`${API_BASE}${path}`, {
-      method: "GET",
-      headers: { "x-api-key": apiKey, Accept: "application/json" },
-      signal: AbortSignal.timeout(20000),
-    });
-    const raw: unknown = await response.json().catch(() => null);
-    const parsed = envelopeSchema.safeParse(raw);
-    if (!parsed.success) throw new Error("RailEngine returned an unsupported response format.");
-    const result: RailRequestResult = {
-      response: { ok: response.ok, status: response.status },
-      body: parsed.data,
-    };
+    let guard: Awaited<ReturnType<typeof getRailstarRateGuard>> = undefined;
+    let staleResult: RailRequestResult | undefined;
+    let guardClaimed = false;
 
-    const hasStationRows = findRows(parsed.data.data).length > 0;
-    const successful = response.ok && (parsed.data.status === "SUCCESS" || parsed.data.status === "STALE_DATA");
-    const errorCode = parsed.data.error?.code ?? "";
-    const isRateLimited = response.status === 429 || errorCode === "RATE_LIMITED" || errorCode === "PROVIDER_RATE_LIMITED";
-    // Briefly cool down rate-limited/empty responses to prevent repeated searches
-    // from hammering the provider, while allowing recovery checks shortly after.
-    const cacheTtl = isRateLimited
-      ? 45_000
-      : successful && !hasStationRows
-        ? 90_000
-        : successful
-          ? (isSchedule ? SCHEDULE_CACHE_TTL_MS : ROUTE_CACHE_TTL_MS)
-          : 0;
-    if (shouldCache && cacheTtl > 0) {
-      routeScheduleCache.set(cacheKey, {
-        expiresAt: Date.now() + cacheTtl,
-        result,
-      });
+    if (shouldCache) {
+      try {
+        guard = await getRailstarRateGuard();
+        if (guard) {
+          const cached = await callRateGuard(guard, { action: "get", key: cacheKey });
+          if (cached.entry?.result && cached.fresh) return cached.entry.result;
+          staleResult = cached.entry?.result;
+
+          const claim = await callRateGuard(guard, { action: "claim", key: cacheKey });
+          staleResult = claim.entry?.result ?? staleResult;
+          if (!claim.allowed) {
+            if (staleResult) return staleResult;
+            return claim.reason === "inflight"
+              ? {
+                  response: { ok: false, status: 503 },
+                  body: { status: "ERROR", data: null, error: { code: "PROVIDER_BUSY", message: "RailEngine timetable refresh is already in progress. Please retry shortly." } },
+                }
+              : providerLimitedResult();
+          }
+          guardClaimed = true;
+        }
+      } catch (error) {
+        console.warn("RailEngine shared cache unavailable; using per-isolate fallback:", error);
+        guard = undefined;
+        guardClaimed = false;
+      }
     }
-    return result;
+
+    const fallbackCached = shouldCache ? routeScheduleCache.get(cacheKey) : undefined;
+    if (!guard && fallbackCached && fallbackCached.expiresAt > Date.now()) return fallbackCached.result;
+
+    try {
+      const response = await fetch(`${API_BASE}${path}`, {
+        method: "GET",
+        headers: { "x-api-key": apiKey, Accept: "application/json" },
+        signal: AbortSignal.timeout(20000),
+      });
+      const raw: unknown = await response.json().catch(() => null);
+      const parsed = envelopeSchema.safeParse(raw);
+      if (!parsed.success) throw new Error("RailEngine returned an unsupported response format.");
+      const result: RailRequestResult = {
+        response: { ok: response.ok, status: response.status },
+        body: parsed.data,
+      };
+
+      const hasStationRows = findRows(parsed.data.data).length > 0;
+      const successful = response.ok && (parsed.data.status === "SUCCESS" || parsed.data.status === "STALE_DATA");
+      const errorCode = (parsed.data.error?.code ?? "").toUpperCase();
+      const providerStatus = parsed.data.status.toUpperCase();
+      const isRateLimited = response.status === 429
+        || errorCode === "RATE_LIMITED"
+        || errorCode === "PROVIDER_RATE_LIMITED"
+        || providerStatus === "RATE_LIMITED"
+        || providerStatus === "PROVIDER_RATE_LIMITED";
+
+      if (shouldCache && guard && guardClaimed) {
+        if (isRateLimited) {
+          await callRateGuard(guard, { action: "release", key: cacheKey, rateLimited: true });
+          // Preserve and serve an older route/timetable while the provider cools down.
+          return staleResult ?? result;
+        }
+        if (!successful && staleResult) {
+          await callRateGuard(guard, { action: "release", key: cacheKey });
+          return staleResult;
+        }
+
+        const cacheTtl = successful
+          ? hasStationRows
+            ? (isSchedule ? SCHEDULE_CACHE_TTL_MS : ROUTE_CACHE_TTL_MS)
+            : EMPTY_CACHE_TTL_MS
+          : 0;
+        const retainTtl = successful && hasStationRows
+          ? (isSchedule ? SCHEDULE_STALE_RETENTION_MS : ROUTE_STALE_RETENTION_MS)
+          : cacheTtl;
+        // An empty provider response must not erase a previously populated timetable.
+        const cacheResult = successful && !hasStationRows && staleResult ? staleResult : result;
+        await callRateGuard(guard, {
+          action: "store",
+          key: cacheKey,
+          result: cacheTtl > 0 ? cacheResult : undefined,
+          freshTtlMs: cacheTtl,
+          retainTtlMs: staleResult && successful && !hasStationRows
+            ? (isSchedule ? SCHEDULE_STALE_RETENTION_MS : ROUTE_STALE_RETENTION_MS)
+            : retainTtl,
+        });
+        if (successful && !hasStationRows && staleResult) return staleResult;
+      } else if (shouldCache) {
+        const cacheTtl = isRateLimited
+          ? RATE_LIMIT_COOLDOWN_MS
+          : successful && !hasStationRows
+            ? EMPTY_CACHE_TTL_MS
+            : successful
+              ? (isSchedule ? SCHEDULE_CACHE_TTL_MS : ROUTE_CACHE_TTL_MS)
+              : 0;
+        if (cacheTtl > 0) {
+          routeScheduleCache.set(cacheKey, { expiresAt: Date.now() + cacheTtl, result });
+        }
+      }
+      return result;
+    } catch (error) {
+      if (guard && guardClaimed) {
+        await callRateGuard(guard, { action: "release", key: cacheKey }).catch(() => undefined);
+      }
+      throw error;
+    }
   })();
 
   if (!shouldCache) return request;

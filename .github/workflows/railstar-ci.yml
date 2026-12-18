@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/provider-rate-limited-cache
   workflow_dispatch:
 
 permissions:
@@ -30,3 +31,25 @@ jobs:
 
       - name: Build Railstar
         run: bun run build
+
+      - name: Validate Cloudflare Worker and Durable Object bundle
+        run: |
+          test -f .output/server/index.mjs
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const p = ".output/server/wrangler.json";
+          const c = JSON.parse(fs.readFileSync(p, "utf8"));
+          c.name = "railtrack";
+          c.main = "../../railstar-worker.ts";
+          c.durable_objects ??= {};
+          c.durable_objects.bindings ??= [];
+          if (!c.durable_objects.bindings.some((binding) => binding.name === "RAILSTAR_RATE_GUARD")) {
+            c.durable_objects.bindings.push({ name: "RAILSTAR_RATE_GUARD", class_name: "RailstarRateGuard" });
+          }
+          c.migrations ??= [];
+          if (!c.migrations.some((migration) => (migration.new_sqlite_classes ?? []).includes("RailstarRateGuard") || (migration.new_classes ?? []).includes("RailstarRateGuard"))) {
+            c.migrations.push({ tag: "railstar-rate-guard-v1", new_sqlite_classes: ["RailstarRateGuard"] });
+          }
+          fs.writeFileSync(p, JSON.stringify(c, null, 2));
+          NODE
+          bunx --yes wrangler@4 deploy --dry-run --config .output/server/wrangler.json

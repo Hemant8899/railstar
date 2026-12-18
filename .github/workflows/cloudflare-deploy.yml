@@ -34,7 +34,26 @@ jobs:
       - name: Verify and name the new Cloudflare Worker
         run: |
           test -f .output/server/wrangler.json
-          node --input-type=module -e 'import fs from "node:fs"; const p = ".output/server/wrangler.json"; const c = JSON.parse(fs.readFileSync(p, "utf8")); c.name = "railtrack"; fs.writeFileSync(p, JSON.stringify(c, null, 2)); console.log(`Deploy target: ${c.name}`);'
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const p = ".output/server/wrangler.json";
+          const c = JSON.parse(fs.readFileSync(p, "utf8"));
+          c.name = "railtrack";
+          // Use a thin wrapper so the app and its Durable Object class are exported
+          // from the same Worker module. The generated Nitro app remains unchanged.
+          c.main = "../../railstar-worker.ts";
+          c.durable_objects ??= {};
+          c.durable_objects.bindings ??= [];
+          if (!c.durable_objects.bindings.some((binding) => binding.name === "RAILSTAR_RATE_GUARD")) {
+            c.durable_objects.bindings.push({ name: "RAILSTAR_RATE_GUARD", class_name: "RailstarRateGuard" });
+          }
+          c.migrations ??= [];
+          if (!c.migrations.some((migration) => (migration.new_sqlite_classes ?? []).includes("RailstarRateGuard") || (migration.new_classes ?? []).includes("RailstarRateGuard"))) {
+            c.migrations.push({ tag: "railstar-rate-guard-v1", new_sqlite_classes: ["RailstarRateGuard"] });
+          }
+          fs.writeFileSync(p, JSON.stringify(c, null, 2));
+          console.log(`Deploy target: ${c.name}; Durable Object binding: RAILSTAR_RATE_GUARD`);
+          NODE
 
       - name: Configure RailEngine runtime secret
         run: |
