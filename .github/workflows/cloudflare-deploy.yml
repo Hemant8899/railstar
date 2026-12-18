@@ -31,17 +31,26 @@ jobs:
       - name: Build Cloudflare Worker
         run: bun run build
 
-      - name: Verify and name the new Cloudflare Worker
+      - name: Prepare self-contained Cloudflare Worker entry
         run: |
           test -f .output/server/wrangler.json
+          test -f .output/server/index.mjs
+          # Compile the Durable Object separately into Nitro output. The Worker
+          # entry must not import TypeScript from the repository root, because
+          # Wrangler then traverses the root dependency tree during upload.
+          bun build src/lib/railstar-rate-guard.ts --target=browser --format=esm --outfile=.output/server/railstar-rate-guard.mjs
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           const p = ".output/server/wrangler.json";
           const c = JSON.parse(fs.readFileSync(p, "utf8"));
           c.name = "railtrack";
-          // Use a thin wrapper so the app and its Durable Object class are exported
-          // from the same Worker module. The generated Nitro app remains unchanged.
-          c.main = "../../railstar-worker.ts";
+          c.main = "railstar-worker.mjs";
+          fs.writeFileSync(".output/server/railstar-worker.mjs", [
+            'import worker from "./index.mjs";',
+            'export default worker;',
+            'export { RailstarRateGuard } from "./railstar-rate-guard.mjs";',
+            "",
+          ].join("\n"));
           c.durable_objects ??= {};
           c.durable_objects.bindings ??= [];
           if (!c.durable_objects.bindings.some((binding) => binding.name === "RAILSTAR_RATE_GUARD")) {
@@ -52,8 +61,9 @@ jobs:
             c.migrations.push({ tag: "railstar-rate-guard-v1", new_sqlite_classes: ["RailstarRateGuard"] });
           }
           fs.writeFileSync(p, JSON.stringify(c, null, 2));
-          console.log(`Deploy target: ${c.name}; Durable Object binding: RAILSTAR_RATE_GUARD`);
+          console.log(`Deploy target: ${c.name}; entry: ${c.main}; Durable Object binding: RAILSTAR_RATE_GUARD`);
           NODE
+          bunx --yes wrangler@4 deploy --dry-run --config .output/server/wrangler.json
 
       - name: Configure RailEngine runtime secret
         run: |
