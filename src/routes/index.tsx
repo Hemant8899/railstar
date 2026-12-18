@@ -605,7 +605,7 @@ function Index() {
                           <span className="text-[11px] text-muted-foreground">{selected.stations.length} stations</span>
                         </div>
                         {selected.stations.length === 0 ? (
-                          <p className="rounded border border-dashed p-5 text-xs text-muted-foreground">Timetable is not available for this train yet. Try again when schedule data is available.</p>
+                          <p className="rounded border border-dashed p-5 text-xs text-muted-foreground">Timetable temporarily unavailable. Live tracking is active.</p>
                         ) : (
                           <ol className="divide-y">
                             {selected.stations.map((station, stationIndex) => (

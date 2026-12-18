@@ -115,11 +115,11 @@ export function StationArrivals({ train }: { train: Train }) {
           </ol>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Route stations are not available from RailEngine for this train yet.
+            Timetable temporarily unavailable. Live tracking is active.
           </p>
         )}
         <p className="mt-3 text-[10px] text-muted-foreground">
-          Showing live-reported stations only. Full timetable appears when route data is available.
+          Only confirmed live-reported stations are shown. Timetable details will appear when available.
         </p>
       </div>
     );
