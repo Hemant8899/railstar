@@ -309,13 +309,18 @@ async function railRequest(path: string, apiKey: string): Promise<RailRequestRes
         const retainTtl = successful && hasStationRows
           ? (isSchedule ? SCHEDULE_STALE_RETENTION_MS : ROUTE_STALE_RETENTION_MS)
           : cacheTtl;
+        // An empty provider response must not erase a previously populated timetable.
+        const cacheResult = successful && !hasStationRows && staleResult ? staleResult : result;
         await callRateGuard(guard, {
           action: "store",
           key: cacheKey,
-          result: cacheTtl > 0 ? result : undefined,
+          result: cacheTtl > 0 ? cacheResult : undefined,
           freshTtlMs: cacheTtl,
-          retainTtlMs: retainTtl,
+          retainTtlMs: staleResult && successful && !hasStationRows
+            ? (isSchedule ? SCHEDULE_STALE_RETENTION_MS : ROUTE_STALE_RETENTION_MS)
+            : retainTtl,
         });
+        if (successful && !hasStationRows && staleResult) return staleResult;
       } else if (shouldCache) {
         const cacheTtl = isRateLimited
           ? RATE_LIMIT_COOLDOWN_MS
