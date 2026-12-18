@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fix/provider-rate-limited-cache
+      - fix/cloudflare-worker-bundle-size
   workflow_dispatch:
 
 permissions:
@@ -31,6 +32,17 @@ jobs:
 
       - name: Build Railstar
         run: bun run build
+
+      - name: Report Cloudflare bundle size breakdown
+        run: |
+          echo "=== Output directory sizes ==="
+          du -sh .output .output/server .output/public 2>/dev/null || true
+          echo "=== Largest generated files (bytes) ==="
+          find .output/server .output/public -type f -printf '%s %p\\n' 2>/dev/null | sort -nr | head -40 || true
+          echo "=== Source maps ==="
+          find .output -type f \\( -name '*.map' -o -name '*.js.map' \\) -printf '%s %p\\n' 2>/dev/null | sort -nr | head -20 || true
+          echo "=== Entry gzip estimate ==="
+          if [ -f .output/server/index.mjs ]; then gzip -c .output/server/index.mjs | wc -c; fi
 
       - name: Validate Cloudflare Worker and Durable Object bundle
         run: |
