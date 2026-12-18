@@ -55,11 +55,6 @@ jobs:
           files.sort((a, b) => b.bytes - a.bytes);
           console.log("=== Largest generated files (bytes) ===");
           for (const f of files.slice(0, 40)) console.log(f.bytes + " " + f.file);
-          console.log("=== Source maps ===");
-          for (const f of files.filter((f) => f.file.endsWith(".map")).slice(0, 20)) console.log(f.bytes + " " + f.file);
-          for (const file of [".output/server/index.mjs", ".output/server/index.mjs.map"]) {
-            if (fs.existsSync(file)) console.log("GZIP " + file + " " + fs.statSync(file).size);
-          }
           NODE
 
       - name: Validate Cloudflare Worker and Durable Object bundle
@@ -70,7 +65,14 @@ jobs:
           const p = ".output/server/wrangler.json";
           const c = JSON.parse(fs.readFileSync(p, "utf8"));
           c.name = "railtrack";
-          c.main = "../../railstar-worker.ts";
+          // Mirror the deployment entrypoint while keeping it inside .output/server.
+          c.main = "railstar-worker.mjs";
+          fs.writeFileSync(".output/server/railstar-worker.mjs", [
+            'import worker from "./index.mjs";',
+            'export default worker;',
+            'export { RailstarRateGuard } from "../../src/lib/railstar-rate-guard.ts";',
+            "",
+          ].join("\n"));
           c.durable_objects ??= {};
           c.durable_objects.bindings ??= [];
           if (!c.durable_objects.bindings.some((binding) => binding.name === "RAILSTAR_RATE_GUARD")) {
