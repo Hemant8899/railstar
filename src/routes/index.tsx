@@ -37,7 +37,6 @@ import { JourneyDetails, StationArrivals } from "@/components/journey-details";
 import { OnboardSpeedometer } from "@/components/onboard-speedometer";
 import { TrainBrowser } from "@/components/train-browser";
 import { StationTracking } from "@/components/station-tracking";
-import { TrainSimulation } from "@/components/train-simulation";
 import { trainNumberSchema } from "@/lib/train-search";
 
 export const Route = createFileRoute("/")({
@@ -525,7 +524,6 @@ function Index() {
                   ))}
 
                   <StationTracking key={`${selected.number}:${resultDate}`} train={selected} />
-                  <div className="px-6 pt-5"><TrainSimulation key={selected.number} train={selected} /></div>
 
                   <div className="panel-tabs" role="tablist" aria-label="Journey view">
                     <Button
