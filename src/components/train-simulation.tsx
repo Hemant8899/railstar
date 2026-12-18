@@ -4,17 +4,18 @@ import type { Train } from "@/lib/train-data";
 import { Train3DViewer } from "@/components/train-3d-viewer";
 
 type SimulationPhase = "waiting" | "running" | "crossed" | "skipping" | "stopped";
-type TrainModelKey = "rajdhani" | "shatabdi" | "vande-bharat" | "duronto" | "tejas" | "humsafar" | "express";
+type TrainModelKey = "rajdhani" | "shatabdi" | "vande-bharat" | "duronto" | "tejas" | "humsafar" | "express" | "superfast" | "utkrisht";
 
 function resolveTrainModel(train: Train): { key: TrainModelKey; locomotive: string; label: string; rake: string } {
-  const identity = `${train.category} ${train.name}`.toLowerCase();
-  if (/vande\\s*bharat/.test(identity)) return { key: "vande-bharat", locomotive: "VANDE BHARAT TRAINSET", label: "VANDE BHARAT", rake: "Aerodynamic EMU trainset" };
-  if (/rajdhani/.test(identity)) return { key: "rajdhani", locomotive: "WAP-7", label: "RAJDHANI", rake: "Red LHB rake" };
+  const identity = `${train.category} ${train.name}`.toLowerCase().replace(/[_-]+/g, " ");
+  if (/vande\s*bharat/.test(identity)) return { key: "vande-bharat", locomotive: "VANDE BHARAT TRAINSET", label: "VANDE BHARAT", rake: "Vande Bharat trainset" };
+  if (/tejas/.test(identity)) return { key: "tejas", locomotive: "WAP-7", label: "TEJAS", rake: "Tejas orange patterned LHB rake" };
+  if (/rajdhani/.test(identity)) return { key: "rajdhani", locomotive: "WAP-7", label: "RAJDHANI", rake: "Yellow patterned Tejas-style LHB rake" };
+  if (/superfast|super fast|\bsf\b/.test(identity)) return { key: "superfast", locomotive: "WAP-7", label: "SUPERFAST", rake: "Red and grey LHB rake" };
   if (/shatabdi/.test(identity)) return { key: "shatabdi", locomotive: "WAP-5", label: "SHATABDI", rake: "Blue LHB rake" };
   if (/duronto/.test(identity)) return { key: "duronto", locomotive: "WAP-7", label: "DURONTO", rake: "Green LHB rake" };
-  if (/tejas/.test(identity)) return { key: "tejas", locomotive: "WAP-7", label: "TEJAS", rake: "Tejas LHB rake" };
   if (/humsafar/.test(identity)) return { key: "humsafar", locomotive: "WAP-7", label: "HUMSAFAR", rake: "Teal LHB rake" };
-  return { key: "express", locomotive: "WAP-7", label: "EXPRESS", rake: "Passenger rake" };
+  return { key: "utkrisht", locomotive: "WAP-7", label: "EXPRESS", rake: "Utkrisht cream-yellow rake with maroon stripe" };
 }
 
 export function TrainSimulation({ train }: { train: Train }) {
