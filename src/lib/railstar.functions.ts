@@ -177,10 +177,12 @@ type RailRequestResult = {
   body: z.infer<typeof envelopeSchema>;
 };
 
-// Route and timetable data is cached in a Durable Object so every Worker isolate
-// shares the same provider cooldown and cached train data. Live status bypasses this cache.
+// All RailEngine endpoints share one Durable Object cooldown so a provider 429
+// stops status, route, and schedule traffic across every Worker isolate.
 const routeScheduleCache = new Map<string, { expiresAt: number; result: RailRequestResult }>();
 const routeScheduleInFlight = new Map<string, Promise<RailRequestResult>>();
+const LIVE_STATUS_CACHE_TTL_MS = 15 * 1000;
+const LIVE_STATUS_STALE_RETENTION_MS = 30 * 1000;
 const ROUTE_CACHE_TTL_MS = 60 * 60 * 1000;
 const SCHEDULE_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const EMPTY_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -227,7 +229,9 @@ function providerLimitedResult(): RailRequestResult {
 async function railRequest(path: string, apiKey: string): Promise<RailRequestResult> {
   const isSchedule = path.includes("/schedule");
   const isRoute = path.includes("/route");
-  const shouldCache = isSchedule || isRoute;
+  const isLiveStatus = !isSchedule && !isRoute;
+  // Status gets a very short shared cache; timetable endpoints keep their longer TTLs.
+  const shouldCache = true;
   const cacheKey = path;
   const now = Date.now();
 
@@ -310,34 +314,41 @@ async function railRequest(path: string, apiKey: string): Promise<RailRequestRes
           return staleResult;
         }
 
+        const hasCacheableData = isLiveStatus ? parsed.data.data != null : hasStationRows;
         const cacheTtl = successful
-          ? hasStationRows
-            ? (isSchedule ? SCHEDULE_CACHE_TTL_MS : ROUTE_CACHE_TTL_MS)
-            : EMPTY_CACHE_TTL_MS
+          ? isLiveStatus
+            ? LIVE_STATUS_CACHE_TTL_MS
+            : hasCacheableData
+              ? (isSchedule ? SCHEDULE_CACHE_TTL_MS : ROUTE_CACHE_TTL_MS)
+              : EMPTY_CACHE_TTL_MS
           : 0;
-        const retainTtl = successful && hasStationRows
-          ? (isSchedule ? SCHEDULE_STALE_RETENTION_MS : ROUTE_STALE_RETENTION_MS)
+        const retainTtl = successful && (isLiveStatus || hasCacheableData)
+          ? isLiveStatus
+            ? LIVE_STATUS_STALE_RETENTION_MS
+            : (isSchedule ? SCHEDULE_STALE_RETENTION_MS : ROUTE_STALE_RETENTION_MS)
           : cacheTtl;
-        // An empty provider response must not erase a previously populated timetable.
-        const cacheResult = successful && !hasStationRows && staleResult ? staleResult : result;
+        // An empty timetable response must not erase a previously populated route.
+        const cacheResult = successful && !isLiveStatus && !hasCacheableData && staleResult ? staleResult : result;
         await callRateGuard(guard, {
           action: "store",
           key: cacheKey,
           result: cacheTtl > 0 ? cacheResult : undefined,
           freshTtlMs: cacheTtl,
-          retainTtlMs: staleResult && successful && !hasStationRows
+          retainTtlMs: staleResult && successful && !isLiveStatus && !hasCacheableData
             ? (isSchedule ? SCHEDULE_STALE_RETENTION_MS : ROUTE_STALE_RETENTION_MS)
             : retainTtl,
         });
-        if (successful && !hasStationRows && staleResult) return staleResult;
+        if (successful && !isLiveStatus && !hasCacheableData && staleResult) return staleResult;
       } else if (shouldCache) {
         const cacheTtl = isRateLimited
           ? RATE_LIMIT_COOLDOWN_MS
-          : successful && !hasStationRows
-            ? EMPTY_CACHE_TTL_MS
-            : successful
-              ? (isSchedule ? SCHEDULE_CACHE_TTL_MS : ROUTE_CACHE_TTL_MS)
-              : 0;
+          : successful
+            ? isLiveStatus
+              ? LIVE_STATUS_CACHE_TTL_MS
+              : !hasStationRows
+                ? EMPTY_CACHE_TTL_MS
+                : (isSchedule ? SCHEDULE_CACHE_TTL_MS : ROUTE_CACHE_TTL_MS)
+            : 0;
         if (cacheTtl > 0) {
           routeScheduleCache.set(cacheKey, { expiresAt: Date.now() + cacheTtl, result });
         }
