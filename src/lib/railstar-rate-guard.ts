@@ -1,3 +1,10 @@
+type DurableStorageLike = {
+  get<T = unknown>(key: string): Promise<T | undefined>;
+  put<T = unknown>(key: string, value: T): Promise<void>;
+  delete(key: string): Promise<boolean>;
+};
+type DurableObjectStateLike = { storage: DurableStorageLike };
+
 type CacheEntry = {
   result: unknown;
   freshUntil: number;
@@ -18,9 +25,9 @@ const LOCK_TTL_MS = 25_000;
 const COOLDOWN_TTL_MS = 90_000;
 
 export class RailstarRateGuard {
-  private state: DurableObjectState;
+  private state: DurableObjectStateLike;
 
-  constructor(state: DurableObjectState) {
+  constructor(state: DurableObjectStateLike) {
     this.state = state;
   }
 
