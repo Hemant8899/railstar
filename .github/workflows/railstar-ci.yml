@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/provider-rate-limited-cache
   workflow_dispatch:
 
 permissions:
