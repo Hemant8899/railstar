@@ -37,12 +37,30 @@ jobs:
         run: |
           echo "=== Output directory sizes ==="
           du -sh .output .output/server .output/public 2>/dev/null || true
-          echo "=== Largest generated files (bytes) ==="
-          find .output/server .output/public -type f -printf '%s %p\\n' 2>/dev/null | sort -nr | head -40 || true
-          echo "=== Source maps ==="
-          find .output -type f \\( -name '*.map' -o -name '*.js.map' \\) -printf '%s %p\\n' 2>/dev/null | sort -nr | head -20 || true
-          echo "=== Entry gzip estimate ==="
-          if [ -f .output/server/index.mjs ]; then gzip -c .output/server/index.mjs | wc -c; fi
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
+          const roots = [".output/server", ".output/public"].filter((p) => fs.existsSync(p));
+          const files = [];
+          for (const root of roots) {
+            const walk = (dir) => {
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const file = path.join(dir, entry.name);
+                if (entry.isDirectory()) walk(file);
+                else if (entry.isFile()) files.push({ file, bytes: fs.statSync(file).size });
+              }
+            };
+            walk(root);
+          }
+          files.sort((a, b) => b.bytes - a.bytes);
+          console.log("=== Largest generated files (bytes) ===");
+          for (const f of files.slice(0, 40)) console.log(f.bytes + " " + f.file);
+          console.log("=== Source maps ===");
+          for (const f of files.filter((f) => f.file.endsWith(".map")).slice(0, 20)) console.log(f.bytes + " " + f.file);
+          for (const file of [".output/server/index.mjs", ".output/server/index.mjs.map"]) {
+            if (fs.existsSync(file)) console.log("GZIP " + file + " " + fs.statSync(file).size);
+          }
+          NODE
 
       - name: Validate Cloudflare Worker and Durable Object bundle
         run: |
