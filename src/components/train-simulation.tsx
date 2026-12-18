@@ -4,7 +4,7 @@ import type { Train } from "@/lib/train-data";
 import { Train3DViewer } from "@/components/train-3d-viewer";
 
 type SimulationPhase = "waiting" | "running" | "crossed" | "skipping" | "stopped";
-type TrainModelKey = "rajdhani" | "shatabdi" | "vande-bharat" | "duronto" | "tejas" | "humsafar" | "express" | "superfast" | "utkrisht";
+type TrainModelKey = "rajdhani" | "shatabdi" | "vande-bharat" | "duronto" | "tejas" | "humsafar" | "express" | "superfast" | "utkrisht" | "icf";
 
 function resolveTrainModel(train: Train): { key: TrainModelKey; locomotive: string; label: string; rake: string } {
   const identity = `${train.category} ${train.name}`.toLowerCase().replace(/[_-]+/g, " ");
@@ -12,6 +12,7 @@ function resolveTrainModel(train: Train): { key: TrainModelKey; locomotive: stri
   if (/tejas/.test(identity)) return { key: "tejas", locomotive: "WAP-7", label: "TEJAS", rake: "Tejas orange patterned LHB rake" };
   if (/rajdhani/.test(identity)) return { key: "rajdhani", locomotive: "WAP-7", label: "RAJDHANI", rake: "Tejas orange patterned LHB rake" };
   if (/superfast|super fast|\bsf\b/.test(identity)) return { key: "superfast", locomotive: "WAP-7", label: "SUPERFAST", rake: "Red and grey LHB rake" };
+  if (/\bicf\b/.test(identity)) return { key: "icf", locomotive: "WAP-7", label: "EXPRESS", rake: "Blue ICF coach rake" };
   if (/shatabdi/.test(identity)) return { key: "shatabdi", locomotive: "WAP-5", label: "SHATABDI", rake: "Blue LHB rake" };
   if (/duronto/.test(identity)) return { key: "duronto", locomotive: "WAP-7", label: "DURONTO", rake: "Green LHB rake" };
   if (/humsafar/.test(identity)) return { key: "humsafar", locomotive: "WAP-7", label: "HUMSAFAR", rake: "Teal LHB rake" };
@@ -87,6 +88,10 @@ export function TrainSimulation({ train }: { train: Train }) {
         <div className="rail-3d-sky"><span className="rail-3d-sun" /><span className="rail-3d-cloud cloud-a" /><span className="rail-3d-cloud cloud-b" /></div>
         <div className="rail-3d-speed"><strong>{liveSpeed === null ? "—" : liveSpeed}</strong><span>km/h</span><small>{liveSpeed === null ? "LIVE SPEED UNAVAILABLE" : "RAILENGINE LIVE SPEED"}</small></div>
         <div className="rail-3d-landscape"><i /><i /><i /><i /><i /></div>
+        <div className="rail-3d-station-building"><span>INDIAN RAILWAYS</span><i /><i /><i /></div>
+        <div className="rail-3d-platform"><span className="rail-3d-platform-edge" /><span className="rail-3d-platform-marking" /></div>
+        <div className="rail-3d-canopy"><span /><span /><span /><span /></div>
+        <div className="rail-3d-overhead-wire" />
         <div className={`rail-3d-train-motion ${trainMoving ? "is-moving" : ""}`}>
           <div className="rail-3d-train">
             {model.key === "vande-bharat" ? (
@@ -117,7 +122,7 @@ export function TrainSimulation({ train }: { train: Train }) {
         </div>
         {isLive && nextHalt && <p className="train-sim-next-halt">Next scheduled halt: <strong>{nextHalt.name}</strong> · {nextHalt.code}</p>}
       </div>
-      <p className="train-sim-note">{viewMode === "3d" ? "Interactive 3D model preview. Live movement synchronization and station environment are the next development step." : `${model.locomotive} · ${model.rake}. ${liveSpeed === null ? "Actual speed is shown only when RailEngine reports it." : "Speed from RailEngine live data."} The animation is illustrative and does not create a separate API request.`}</p>
+      <p className="train-sim-note">{viewMode === "3d" ? "Interactive free-camera 3D coach preview. The station environment and live movement scene are shown in Animation mode." : `${model.locomotive} · ${model.rake}. Station platform, canopy, overhead wires and surroundings are shown for every train category. ${liveSpeed === null ? "Actual speed is shown only when RailEngine reports it." : "Speed from RailEngine live data."} The animation is illustrative and does not create a separate API request.`}</p>
     </section>
   );
 }
