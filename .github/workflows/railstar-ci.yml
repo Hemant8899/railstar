@@ -60,17 +60,17 @@ jobs:
       - name: Validate Cloudflare Worker and Durable Object bundle
         run: |
           test -f .output/server/index.mjs
+          bun build src/lib/railstar-rate-guard.ts --target=browser --format=esm --outfile=.output/server/railstar-rate-guard.mjs
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           const p = ".output/server/wrangler.json";
           const c = JSON.parse(fs.readFileSync(p, "utf8"));
           c.name = "railtrack";
-          // Mirror the deployment entrypoint while keeping it inside .output/server.
           c.main = "railstar-worker.mjs";
           fs.writeFileSync(".output/server/railstar-worker.mjs", [
             'import worker from "./index.mjs";',
             'export default worker;',
-            'export { RailstarRateGuard } from "../../src/lib/railstar-rate-guard.ts";',
+            'export { RailstarRateGuard } from "./railstar-rate-guard.mjs";',
             "",
           ].join("\n"));
           c.durable_objects ??= {};
