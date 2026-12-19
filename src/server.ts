@@ -58,7 +58,8 @@ export default {
     } catch {
       // Leave malformed paths untouched; the normal router/error handling will respond.
     }
-    if (pathname.replace(/\\/+$/, "").toLowerCase() === "/train status") {
+    const normalizedPath = pathname.toLowerCase();
+    if (normalizedPath === "/train status" || normalizedPath === "/train status/") {
       return Response.redirect(new URL("/#train-search", url), 308);
     }
 
