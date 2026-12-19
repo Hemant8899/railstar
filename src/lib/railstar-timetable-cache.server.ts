@@ -42,6 +42,7 @@ export async function saveTimetable(
   stations: Station[],
 ): Promise<boolean> {
   if (!stations.length || !stations.some((station) => station.name.trim())) return false;
+  if (!stations.some((station) => validTime(station.arrival) || validTime(station.departure))) return false;
 
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
