@@ -49,6 +49,19 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    // Keep the old shared train-status URL working even if a deployment has a stale
+    // generated route tree. This redirect is handled before TanStack Router loads.
+    const url = new URL(request.url);
+    let pathname = url.pathname;
+    try {
+      pathname = decodeURIComponent(pathname);
+    } catch {
+      // Leave malformed paths untouched; the normal router/error handling will respond.
+    }
+    if (pathname.replace(/\\/+$/, "").toLowerCase() === "/train status") {
+      return Response.redirect(new URL("/#train-search", url), 308);
+    }
+
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
