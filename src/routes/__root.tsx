@@ -87,6 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Railstar" },
       { name: "google-site-verification", content: "bQZScOTC0SGQleypXT13TadlZVl4Yo8aX9XwN3lLIYk" },
+      { name: "google-site-verification", content: "oprHBo7tJUO9GgeTi13sRb6a2cpnyZ7rehyPAV8HC_o" },
       { title: "RailTrack — Indian Railways train status" },
       { name: "description", content: "Follow your Indian Railways journey with RailTrack." },
       { property: "og:title", content: "RailTrack — Indian Railways train status" },
