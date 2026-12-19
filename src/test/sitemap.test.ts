@@ -14,13 +14,13 @@ describe("RailTrack sitemap", () => {
   });
 
   it("uses the published domain, deduplicates entries, and omits unauthoritative lastmod", () => {
-    const xml = sitemapXML("https://railtracktrain.lovable.app", [{ path: "/" }, { path: "/" }]);
+    const xml = sitemapXML("https://railtracktrain.vercel.app", [{ path: "/" }, { path: "/" }]);
     expect(xml.match(/<loc>/g)).toHaveLength(1);
-    expect(xml).toContain("<loc>https://railtracktrain.lovable.app/</loc>");
+    expect(xml).toContain("<loc>https://railtracktrain.vercel.app/</loc>");
     expect(xml).not.toContain("<lastmod>");
   });
 
   it("rejects paths outside the public origin", () => {
-    expect(() => sitemapXML("https://railtracktrain.lovable.app", [{ path: "//other.example/" }])).toThrow("Invalid sitemap path");
+    expect(() => sitemapXML("https://railtracktrain.vercel.app", [{ path: "//other.example/" }])).toThrow("Invalid sitemap path");
   });
 });
