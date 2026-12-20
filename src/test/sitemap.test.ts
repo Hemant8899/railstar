@@ -2,7 +2,7 @@ import { createRootRoute, createRoute, createRouter } from "@tanstack/react-rout
 import { describe, expect, it } from "vitest";
 import { sitemapStaticPaths, sitemapXML } from "@/lib/sitemap";
 
-describe("RailTrack sitemap", () => {
+describe("Railstar sitemap", () => {
   it("includes the public home page but not the sitemap endpoint or excluded descendants", () => {
     const root = createRootRoute({ staticData: { sitemap: false } });
     const home = createRoute({ getParentRoute: () => root, path: "/", staticData: { sitemap: true } });
@@ -14,13 +14,13 @@ describe("RailTrack sitemap", () => {
   });
 
   it("uses the published domain, deduplicates entries, and omits unauthoritative lastmod", () => {
-    const xml = sitemapXML("https://railtracktrain.vercel.app", [{ path: "/" }, { path: "/" }]);
+    const xml = sitemapXML("https://railstar.vercel.app", [{ path: "/" }, { path: "/" }]);
     expect(xml.match(/<loc>/g)).toHaveLength(1);
-    expect(xml).toContain("<loc>https://railtracktrain.vercel.app/</loc>");
+    expect(xml).toContain("<loc>https://railstar.vercel.app/</loc>");
     expect(xml).not.toContain("<lastmod>");
   });
 
   it("rejects paths outside the public origin", () => {
-    expect(() => sitemapXML("https://railtracktrain.vercel.app", [{ path: "//other.example/" }])).toThrow("Invalid sitemap path");
+    expect(() => sitemapXML("https://railstar.vercel.app", [{ path: "//other.example/" }])).toThrow("Invalid sitemap path");
   });
 });
