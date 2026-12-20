@@ -1,18 +1,15 @@
-# Railtracktrain
+# Railstar
 
 Make a website of train live status.
 
-This project was built with [Lovable](https://lovable.dev).
+Railstar is an independent train journey and live-status application.
 
-**Live app**: https://railtracktrain.lovable.app
+**Live app**: https://railstar.vercel.app
 
-## Build with Lovable
+## Project
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/74c3dc95-e778-4ce5-a881-a435ac0b31a8).
+The source code is maintained in this GitHub repository and deployed on Vercel.
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
