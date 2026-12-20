@@ -43,17 +43,17 @@ export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "RailTrack — Live train status for Indian Railways" },
+      { title: "Railstar — Live train status for Indian Railways" },
       {
         name: "description",
         content:
-          "Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with RailTrack. Live journey updates Powered by RailEngine.",
+          "Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with Railstar. Live journey updates Powered by RailEngine.",
       },
-      { property: "og:title", content: "RailTrack — Live train status for Indian Railways" },
+      { property: "og:title", content: "Railstar — Live train status for Indian Railways" },
       {
         property: "og:description",
         content:
-          "Your train journey, at a glance. Search Indian Railways trains and view station timelines with RailTrack.",
+          "Your train journey, at a glance. Search Indian Railways trains and view station timelines with Railstar.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -117,7 +117,7 @@ function Index() {
       if (version !== requestVersion.current) return;
       if (!refresh) setSelected(undefined);
       const detail = cause instanceof Error ? cause.message : String(cause);
-      console.error("RailTrack live-status request failed:", cause);
+      console.error("Railstar live-status request failed:", cause);
       setError(detail ? `Request failed: ${detail.slice(0, 180)}` : "Unable to load train status. Check Runtime Logs.");
     } finally {
       if (version === requestVersion.current) {
@@ -191,13 +191,10 @@ function Index() {
     <>
       <header className="site-header">
         <div className="page-width flex h-full items-center justify-between gap-4">
-          <a href="/" className="flex items-center gap-2.5" aria-label="RailTrack home">
-            <span className="brand-icon">
-              <TrainFront size={23} strokeWidth={1.8} />
-            </span>
-            <span className="text-[23px] font-extrabold">
-              Rail<span className="text-primary">Track</span>
-              <span className="text-primary">.</span>
+          <a href="/" className="flex items-center gap-2.5" aria-label="Railstar home">
+            <img src="/railstar-icon.svg" alt="" className="h-11 w-11 rounded-xl object-cover" />
+            <span className="text-[23px] font-extrabold tracking-tight">
+              Rail<span className="text-primary">star</span>
             </span>
           </a>
           <nav
@@ -369,7 +366,7 @@ function Index() {
                 <label htmlFor="pnr-number" className="field-label">PNR number</label>
                 <input id="pnr-number" inputMode="numeric" autoComplete="off" maxLength={10} pattern="[0-9]{10}" required value={pnr} onChange={(event) => setPnr(event.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="e.g. 1234567890" className="w-full rounded-md border bg-background px-3 py-3 text-sm" />
                 <Button type="button" disabled className="w-full">
-                  PNR status inside RailTrack <Ticket size={15} />
+                  PNR status inside Railstar <Ticket size={15} />
                 </Button>
                 <p className="text-[10px] text-muted-foreground">IRCTC redirect has been removed. In-app PNR results will be enabled when an authorized PNR data API is connected.</p>
               </form>
