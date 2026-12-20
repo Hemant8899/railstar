@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity(), LocationListener {
         if (grants.values.any { it }) startGps()
         else gpsState.text = "Location permission denied • Speedometer unavailable"
     }
-    private val apiBase = "https://railtracktrain.vercel.app/api/native/train/"
+    private val apiBase = "https://railstar.vercel.app/api/native/train/"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity(), LocationListener {
         }
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        content.addView(label("🚆  RailTrack.", 26, 0xFF173B32.toInt(), true))
+        content.addView(label("🚆  Railstar.", 26, 0xFF173B32.toInt(), true))
         content.addView(label("INDIAN RAILWAYS • LIVE JOURNEY", 10, 0xFF71827C.toInt(), true))
         content.addView(space(18))
         val hero = card()
