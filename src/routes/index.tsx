@@ -42,6 +42,10 @@ import { trainNumberSchema } from "@/lib/train-search";
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
+    links: [
+      { rel: "icon", href: "/railstar-icon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/railstar-icon.svg" },
+    ],
     meta: [
       { title: "Railstar — Live train status for Indian Railways" },
       {
