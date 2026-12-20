@@ -13,4 +13,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://railtracktrain.vercel.app/sitemap.xml
+Sitemap: https://railstar.vercel.app/sitemap.xml
