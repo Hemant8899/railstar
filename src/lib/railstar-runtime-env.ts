@@ -1,16 +1,24 @@
 /**
- * Read the RailEngine secret from whichever runtime hosts the server function.
- *
- * Cloudflare/Lovable exposes bindings through the `cloudflare:workers` module,
- * while Node-based hosts (including Vercel) expose configured secrets through
- * process.env. Keep the Cloudflare-only module as a runtime-optional import so
- * Vite can also build this project for Node-based hosts.
+ * Read server-only Railstar credentials from Cloudflare bindings or process.env.
+ * Never expose these values to browser bundles or client responses.
  */
 type RateGuardStub = { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
 type RateGuardNamespace = {
   idFromName(name: string): unknown;
   get(id: unknown): RateGuardStub;
 };
+
+async function getWorkerEnv(): Promise<Record<string, string | undefined>> {
+  try {
+    const moduleName = "cloudflare:workers";
+    const workerModule = await import(/* @vite-ignore */ moduleName) as {
+      env?: Record<string, string | undefined>;
+    };
+    return workerModule.env ?? {};
+  } catch {
+    return {};
+  }
+}
 
 export async function getRailstarRateGuard(): Promise<RateGuardStub | undefined> {
   try {
@@ -27,20 +35,24 @@ export async function getRailstarRateGuard(): Promise<RateGuardStub | undefined>
 }
 
 export async function getRailstarApiKey(): Promise<string | undefined> {
-  let workerEnv: Record<string, string | undefined> = {};
-
-  try {
-    const moduleName = "cloudflare:workers";
-    const workerModule = await import(/* @vite-ignore */ moduleName) as {
-      env?: Record<string, string | undefined>;
-    };
-    workerEnv = workerModule.env ?? {};
-  } catch {
-    // This host does not provide Cloudflare worker bindings; use process.env.
-  }
-
+  const workerEnv = await getWorkerEnv();
   return workerEnv["RAILENGINE_API_KEY"]
     ?? workerEnv["RAIL_ENGINE_API_KEY"]
     ?? process.env["RAILENGINE_API_KEY"]
     ?? process.env["RAIL_ENGINE_API_KEY"];
+}
+
+export async function getNtesDevelopmentConfig(): Promise<{
+  enabled: boolean;
+  baseUrl?: string;
+  token?: string;
+}> {
+  const workerEnv = await getWorkerEnv();
+  const enabled = (workerEnv["RAILSTAR_NTES_DEV_ENABLED"]
+    ?? process.env["RAILSTAR_NTES_DEV_ENABLED"] ?? "").toLowerCase() === "true";
+  const baseUrl = workerEnv["RAILSTAR_NTES_API_BASE"]
+    ?? process.env["RAILSTAR_NTES_API_BASE"];
+  const token = workerEnv["RAILSTAR_NTES_DEV_TOKEN"]
+    ?? process.env["RAILSTAR_NTES_DEV_TOKEN"];
+  return { enabled, baseUrl, token };
 }
