@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRailstarApiKey, getRailstarRateGuard } from "./railstar-runtime-env";
+import { getNtesDevelopmentConfig, getRailstarApiKey, getRailstarRateGuard } from "./railstar-runtime-env";
+import { getNtesDevelopmentTrain } from "./ntes-development-adapter";
 import { z } from "zod";
 import type { Train, Station } from "./train-data";
 import { trainNumberSchema } from "./train-search";
@@ -374,6 +375,31 @@ async function railRequest(path: string, apiKey: string): Promise<RailRequestRes
 export const getLiveTrain = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => inputSchema.parse(input))
   .handler(async ({ data }): Promise<LiveResult> => {
+    const ntesConfig = await getNtesDevelopmentConfig();
+    if (ntesConfig.enabled) {
+      if (!ntesConfig.baseUrl || !ntesConfig.token) {
+        return {
+          train: null,
+          error: "NTES development adapter is enabled but RAILSTAR_NTES_API_BASE or RAILSTAR_NTES_DEV_TOKEN is missing.",
+          status: 503,
+          code: "NTES_CONFIG_MISSING",
+        };
+      }
+      try {
+        const train = await getNtesDevelopmentTrain(data.number, data.date, ntesConfig.baseUrl, ntesConfig.token);
+        return { train, error: null, status: 200, code: null };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown NTES adapter error";
+        console.error("NTES development adapter request failed:", message);
+        return {
+          train: null,
+          error: `NTES development adapter unavailable: ${message.slice(0, 160)}`,
+          status: 503,
+          code: "NTES_ADAPTER_FAILED",
+        };
+      }
+    }
+
     const apiKey = await getRailstarApiKey();
     if (!apiKey) {
       return { train: null, error: "RailEngine API key is missing. Add RAILENGINE_API_KEY in Lovable Cloud Secrets.", status: 503, code: "API_KEY_MISSING" };
