@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { RefreshCw, Search, TrainFront } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ export function StationLiveBoard() {
   const [searched, setSearched] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  async function loadBoard(event?: React.FormEvent) {
+  async function loadBoard(event?: FormEvent) {
     event?.preventDefault();
     setBusy(true);
     setError("");
