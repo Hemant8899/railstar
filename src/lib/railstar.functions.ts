@@ -487,8 +487,18 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       // the object form too, but never treat an unknown value as live.
       const freshnessValue = text(typeof freshnessRaw === "string" ? freshnessRaw : firstValue(freshness.state, freshness.status, freshness.value), "").toUpperCase();
       const delay = record(liveData.delay);
-      const rawDelay = firstValue(delay.minutes, liveData.delayMinutes);
-      const delayAvailable = rawDelay !== undefined && rawDelay !== null && rawDelay !== "";
+      const rawDelay = firstValue(delay.minutes, liveData.delayMinutes, liveData.delay_minutes);
+      const parsedDelay = typeof rawDelay === "number"
+        ? rawDelay
+        : typeof rawDelay === "string" && rawDelay.trim() !== ""
+          ? Number(rawDelay)
+          : NaN;
+      const delaySource = text(firstValue(delay.source, liveData.delaySource, liveData.delay_source)).trim().toUpperCase();
+      // A numeric zero is meaningful only when the API also identifies where
+      // the delay came from. Do not turn an undocumented/default zero into ON TIME.
+      const delayAvailable = Number.isFinite(parsedDelay)
+        && Boolean(delaySource)
+        && !["UNKNOWN", "NONE", "UNAVAILABLE", "DEFAULT"].includes(delaySource);
       const progress = record(firstValue(liveData.routeProgress, liveData.route_progress, liveData.progress, liveData.journeyProgress, liveData.journey_progress));
       const currentCode = text(firstValue(current.code, current.stationCode, current.station_code, liveData.currentStationCode, liveData.current_station_code)).toUpperCase();
       const currentName = text(firstValue(current.name, current.stationName, current.station_name, liveData.currentStationName, liveData.current_station_name)).trim().toLowerCase();
@@ -577,7 +587,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         distance: num(lastStation?.distance, num(firstValue(routeData.totalDistanceKm, routeData.total_distance_km, routeData.distanceKm, routeData.distance, scheduleData.totalDistanceKm, scheduleData.total_distance_km, liveData.totalDistanceKm, liveData.total_distance_km))),
         stations,
         current: resolvedIndex,
-        delay: num(rawDelay, 0),
+        delay: delayAvailable ? parsedDelay : 0,
         live: {
           locationStatus,
           isLive: state === "RUNNING" && (freshnessState === "LIVE" || freshnessState === "RECENT") && hasFreshTimestamp,
