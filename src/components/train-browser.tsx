@@ -82,8 +82,8 @@ export function TrainBrowser({
       if (mode === "local" && results.length === 0) {
         setError("Loko did not return matching local or suburban trains for this city.");
       }
-    } catch {
-      setError("Check your search and station names, then try again.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Loko search is temporarily unavailable. Please try again.");
     } finally {
       setBusy(false);
     }
