@@ -339,7 +339,7 @@ class MainActivity : ComponentActivity(), LocationListener {
         val number = sharingTrainNumber ?: ""
         val now = System.currentTimeMillis()
         if (sharingActive && token != null && participant != null &&
-            number.matches(Regex("\\d{5}")) && location.hasAccuracy() && location.accuracy <= 100f &&
+            number.matches(Regex("\\d{5}")) && location.accuracy > 0f && location.accuracy <= 100f &&
             now - lastObservationAt >= 16000L) {
             lastObservationAt = now
             Thread {
