@@ -75,7 +75,7 @@ export function CommunityLiveStatus({ trainNumber }: { trainNumber: string }) {
           </span>
         ) : (
           <span className="rounded bg-secondary px-2.5 py-1.5 text-[10px] font-semibold text-muted-foreground">
-            NOT LIVE
+            {error ? "UNAVAILABLE" : checked ? "NOT LIVE" : "CHECKING"}
           </span>
         )}
       </div>
@@ -84,6 +84,16 @@ export function CommunityLiveStatus({ trainNumber }: { trainNumber: string }) {
           <span><strong>{status.speedKmh == null ? "—" : `${Math.round(status.speedKmh)} km/h`}</strong> speed</span>
           <span><strong>{status.participantCount ?? 0}</strong> participants</span>
           <span><strong>{status.confidence ?? "unknown"}</strong> confidence</span>
+          {Number.isFinite(status.latitude) && Number.isFinite(status.longitude) && (
+            <a
+              className="font-semibold text-primary underline underline-offset-2"
+              href={`https://www.google.com/maps?q=${status.latitude},${status.longitude}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View reported location on map
+            </a>
+          )}
           {updated && <span className="text-muted-foreground">Updated {new Date(updated).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST</span>}
         </div>
       ) : (
