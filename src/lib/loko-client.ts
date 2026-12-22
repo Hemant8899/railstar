@@ -1,0 +1,216 @@
+import type { Station, Train } from "@/lib/train-data";
+
+const LOKO_BASE_URL = "https://lokox.devh.in";
+
+type JsonRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): JsonRecord {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as JsonRecord)
+    : {};
+}
+
+function first(...values: unknown[]): unknown {
+  return values.find((value) => value !== undefined && value !== null && value !== "");
+}
+
+function asText(value: unknown, fallback = ""): string {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  return fallback;
+}
+
+function asNumber(value: unknown, fallback = 0): number {
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function formatTime(value: unknown): string {
+  if (value === undefined || value === null || value === "") return "—";
+  const raw = String(value);
+  if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(raw)) return raw.slice(0, 5).padStart(5, "0");
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(parsed);
+}
+
+async function lokoPost(path: string, body: JsonRecord): Promise<JsonRecord> {
+  const response = await fetch(`${LOKO_BASE_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    // Do not set Origin here: browsers add the real Railstar site Origin.
+    cache: "no-store",
+  });
+
+  const raw = await response.text();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    if (raw.trim() === "Have a nice day!") {
+      throw new Error("Loko blocked this request. Open Railstar directly in a browser and retry.");
+    }
+    throw new Error("Loko returned an unexpected non-JSON response.");
+  }
+
+  const result = asRecord(parsed);
+  if (!response.ok) {
+    const error = asRecord(result.error);
+    throw new Error(asText(first(error.message, result.message), `Loko request failed (HTTP ${response.status}).`));
+  }
+  if (result.success === false || result.status === "error" || result.error) {
+    const error = asRecord(result.error);
+    throw new Error(asText(first(error.message, result.message), "Loko could not find train data."));
+  }
+  return result;
+}
+
+function unwrap(value: JsonRecord): JsonRecord {
+  return asRecord(value.data ?? value.result ?? value);
+}
+
+function findRows(...sources: unknown[]): JsonRecord[] {
+  for (const source of sources) {
+    if (Array.isArray(source)) return source.map(asRecord).filter((row) => Object.keys(row).length > 0);
+    const record = asRecord(source);
+    for (const key of ["stations", "route", "schedule", "stops", "days_schedule", "daysSchedule", "data", "results"]) {
+      const candidate = record[key];
+      if (Array.isArray(candidate)) return candidate.map(asRecord).filter((row) => Object.keys(row).length > 0);
+      const nested = asRecord(candidate);
+      for (const nestedKey of ["stations", "route", "stops", "schedule", "days_schedule"]) {
+        if (Array.isArray(nested[nestedKey])) {
+          return (nested[nestedKey] as unknown[]).map(asRecord).filter((row) => Object.keys(row).length > 0);
+        }
+      }
+    }
+  }
+  return [];
+}
+
+function mapStation(row: JsonRecord, index: number): Station | null {
+  const stationValue = asRecord(first(row.station, row.stop, row.location));
+  const timetable = asRecord(row.timetable);
+  const name = asText(first(
+    row.station_name, row.stationName, row.name, stationValue.name,
+    stationValue.station_name, stationValue.stationName,
+    typeof row.station === "string" ? row.station : undefined,
+  ));
+  const code = asText(first(
+    row.station_code, row.stationCode, row.code, stationValue.code,
+    stationValue.station_code, stationValue.stationCode,
+  )).toUpperCase();
+  if (!name && !code) return null;
+
+  const arrival = first(row.scheduled_arrival, row.scheduledArrival, row.arrival, row.arrival_time, row.arrivalTime, timetable.arrival, timetable.scheduled_arrival);
+  const departure = first(row.scheduled_departure, row.scheduledDeparture, row.departure, row.departure_time, row.departureTime, timetable.departure, timetable.scheduled_departure);
+  const actualArrival = first(row.actual_arrival, row.actualArrival, row.ata, timetable.actual_arrival);
+  const actualDeparture = first(row.actual_departure, row.actualDeparture, row.atd, timetable.actual_departure);
+  return {
+    name: name || code,
+    code,
+    arrival: formatTime(arrival),
+    departure: formatTime(departure),
+    actualArrival: actualArrival ? formatTime(actualArrival) : undefined,
+    actualDeparture: actualDeparture ? formatTime(actualDeparture) : undefined,
+    distance: asNumber(first(row.distance_km, row.distanceKm, row.distance, row.km), index === 0 ? 0 : 0),
+    platform: asText(first(row.platform, row.platform_number, row.platformNumber), "—"),
+    status: asText(first(row.status, row.state)) || undefined,
+    provenance: actualArrival || actualDeparture ? "observed" : "scheduled",
+    arrivalDay: asNumber(first(row.arrival_day, row.arrivalDay, row.day), 1),
+    departureDay: asNumber(first(row.departure_day, row.departureDay, row.day), 1),
+  };
+}
+
+export async function fetchLokoTrain(
+  number: string,
+  date: string,
+  liveOnly = false,
+): Promise<{ train: Train | null; error: string | null; status: number; code: string | null }> {
+  try {
+    const livePromise = lokoPost("/api/v1/train/live/status", {
+      train_number: number,
+      date,
+    });
+    const schedulePromise = liveOnly
+      ? Promise.resolve(null)
+      : lokoPost("/api/v1/train/schedule", { train: number });
+
+    const [liveResponse, scheduleResponse] = await Promise.all([livePromise, schedulePromise]);
+    const live = unwrap(liveResponse);
+    const schedule = scheduleResponse ? unwrap(scheduleResponse) : {};
+    const liveRows = findRows(live.days_schedule, live.route, live.stations);
+    const scheduleRows = scheduleResponse
+      ? findRows(schedule.stations, schedule.route, schedule.schedule, schedule.data, scheduleResponse)
+      : [];
+    const rows = scheduleRows.length ? scheduleRows : liveRows;
+    const stations = rows.map(mapStation).filter((station): station is Station => station !== null);
+
+    const status = asText(first(live.running_status, live.runningStatus, live.status), "unknown").toLowerCase();
+    const currentStation = first(live.curStn, live.current_station, live.currentStation);
+    const currentRecord = asRecord(currentStation);
+    const currentCode = asText(first(currentRecord.code, currentRecord.station_code, currentRecord.stationCode, typeof currentStation === "string" ? currentStation : undefined)).toUpperCase();
+    const currentName = asText(first(currentRecord.name, currentRecord.station_name, currentRecord.stationName, live.curStnName));
+    const currentIndex = stations.findIndex((station) =>
+      (currentCode && station.code === currentCode) ||
+      (currentName && station.name.toLowerCase() === currentName.toLowerCase()),
+    );
+    const delayValue = first(live.delay, live.delay_mins, live.delayMinutes, live.delay_minutes);
+    const delayRecord = asRecord(delayValue);
+    const delay = asNumber(first(delayRecord.minutes, delayRecord.mins, delayValue), 0);
+    const origin = asRecord(first(schedule.origin, schedule.source, live.origin));
+    const destination = asRecord(first(schedule.destination, schedule.destination_station, live.destination));
+    const lastStation = stations[stations.length - 1];
+    const updatedAt = asText(first(
+      live.updated_at, live.updatedAt, live.last_updated_at, live.lastUpdatedAt,
+      live.observed_at, live.timestamp, live.meta && asRecord(live.meta).timestamp,
+    ));
+    const trainName = asText(first(
+      live.train_name, live.trainName, schedule.train_name, schedule.trainName,
+      schedule.name, live.name,
+    ), number);
+
+    const train: Train = {
+      number,
+      name: trainName,
+      category: asText(first(schedule.type, schedule.category, live.type), "Indian Railways"),
+      from: asText(first(origin.name, origin.station_name, origin.code, schedule.from, stations[0]?.name), "—"),
+      to: asText(first(destination.name, destination.station_name, destination.code, schedule.to, lastStation?.name), "—"),
+      duration: asText(first(schedule.duration, schedule.travel_time, schedule.travelTime), "—"),
+      scheduledDeparture: asText(first(schedule.departure_time, schedule.departureTime, stations[0]?.departure)),
+      scheduledArrival: asText(first(schedule.arrival_time, schedule.arrivalTime, lastStation?.arrival)),
+      travelClasses: Array.isArray(schedule.classes) ? schedule.classes.map(String) : [],
+      runningDays: Array.isArray(schedule.running_days) ? schedule.running_days.map(String) : [],
+      distance: asNumber(first(schedule.distance_km, schedule.distanceKm, schedule.distance, lastStation?.distance)),
+      stations,
+      current: currentIndex,
+      delay,
+      live: {
+        locationStatus: currentIndex >= 0 ? "at-station" : "unknown",
+        isLive: status === "running",
+        updatedAt,
+        startDate: asText(first(live.date, live.start_date, live.startDate), date),
+        status,
+        statusText: status === "running" ? "Running" : status === "end" || status === "completed" ? "Journey completed" : status === "not_started" ? "Not started" : status === "cancelled" ? "Cancelled" : status,
+        trackingMode: "Loko",
+        distanceCovered: asNumber(first(live.distance_covered, live.distanceCovered, live.curKm), 0),
+        exceptions: [live.cancelled_info, live.rescheduled_info].filter(Boolean).map((item) => typeof item === "string" ? item : JSON.stringify(item)),
+        currentStation: currentName || currentCode,
+        nextStation: asText(first(live.nextStn, live.next_station)),
+        nextStationCode: asText(first(asRecord(live.nextStn).code, live.next_station_code)),
+        speedKmph: asNumber(first(live.speed, live.speed_kmph), NaN),
+        latitude: asNumber(first(live.lat, live.latitude), NaN),
+        longitude: asNumber(first(live.lng, live.longitude), NaN),
+      },
+    };
+
+    return { train, error: null, status: 200, code: null };
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : "Unable to reach Loko.";
+    return { train: null, error: message, status: 503, code: "LOKO_REQUEST_FAILED" };
+  }
+}
