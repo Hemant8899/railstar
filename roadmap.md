@@ -1,7 +1,7 @@
 # RailTrack roadmap
 
 - [ ] Remove sign-in from train searches and retain browser favourites.
-- [ ] Verify Loko browser-based train-name search, station lookup, local-train filtering, and trains-between-stations search in a real browser session.
+- [ ] Verify Loko browser-based train-name search, station lookup, and trains-between-stations search in a real browser session.
 - [ ] Verify Loko live status, timetable mapping, freshness timestamps, and station crossing against a real train response.
 - [ ] Add only Loko endpoints that are documented and supported by its client-app terms; do not proxy or automate requests server-side.
 - [x] Verify responsive search layout at 390px and 1280px: fixed the 25px mobile header overflow by collapsing the help label to its accessible icon below 420px; confirmed no horizontal overflow at either viewport.
