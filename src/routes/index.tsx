@@ -510,7 +510,7 @@ function Index() {
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={selected.delay > 0 ? "rounded bg-warning-soft px-2.5 py-1.5 text-[10px] font-bold text-warning" : "rounded bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700"}>
+                      <span className={selected.live?.isLive && selected.live.delayAvailable ? selected.delay > 0 ? "rounded bg-warning-soft px-2.5 py-1.5 text-[10px] font-bold text-warning" : "rounded bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700" : "rounded bg-secondary px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground"}>
                         {selected.live?.isLive ? selected.live.delayAvailable ? selected.delay > 0 ? "DELAYED" : "ON TIME" : "DELAY UNKNOWN" : "SCHEDULE ONLY"}
                       </span>
                       {selected.live?.isLive && selected.live.delayAvailable && (
