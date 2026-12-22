@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { searchRailTrains } from "@/lib/railstar-catalog.functions";
+import { searchLokoBetween, searchLokoLocalTrains, searchLokoStations, searchLokoTrains } from "@/lib/loko-client";
 import type { SearchTrain } from "@/lib/train-search";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +18,6 @@ export function TrainBrowser({
   date: string;
   onChoose: (number: string, date: string) => void;
 }) {
-  const search = useServerFn(searchRailTrains);
   const [mode, setMode] = useState<"name" | "local" | "between">("name");
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("Mumbai");
@@ -38,9 +36,8 @@ export function TrainBrowser({
     const query = value.trim();
     if (query.length < 2) return;
     try {
-      const result = await search({ data: { mode: "stations", query } });
-      if (result.error) setError(result.error);
-      else setStations(result.stations);
+      const result = await searchLokoStations(query);
+      setStations(result);
     } catch {
       setError("Unable to search station names. Please try again.");
     }
@@ -71,26 +68,20 @@ export function TrainBrowser({
     setVisibleCount(30);
     setFilter("");
     try {
-      const data =
-        mode === "name"
-          ? { mode, query }
-          : mode === "local"
-            ? { mode, city: city as "Mumbai" | "Kolkata" | "Chennai" | "Hyderabad" }
-            : {
-                mode,
-                from: stationCode(from),
-                to: stationCode(to),
-                date,
-                type: type as "all" | "local" | "express",
-              };
       if (mode === "between" && stationCode(from) === stationCode(to)) {
         setError("Choose different departure and arrival stations.");
         return;
       }
-      const result = await search({ data });
-      setTrains(result.trains);
-      setError(result.error ?? "");
+      const results = mode === "name"
+        ? await searchLokoTrains(query.trim())
+        : mode === "local"
+          ? await searchLokoLocalTrains(city)
+          : await searchLokoBetween(stationCode(from), stationCode(to), date);
+      setTrains(results);
       setSearched(true);
+      if (mode === "local" && results.length === 0) {
+        setError("Loko did not return matching local or suburban trains for this city.");
+      }
     } catch {
       setError("Check your search and station names, then try again.");
     } finally {
@@ -223,7 +214,7 @@ export function TrainBrowser({
       )}
       {(mode === "local" || mode === "between") && (
         <p className="mt-2 text-[11px] text-muted-foreground">
-          This search mode is not connected to RailEngine yet. Train-name search and station lookup are available; use the train number field above for live tracking.
+          Local train results depend on the services returned by Loko search. Only matching local, EMU, MEMU or suburban services are shown.
         </p>
       )}
       {error && (
@@ -239,7 +230,7 @@ export function TrainBrowser({
             <Button type="button" size="sm" variant={statusFilter === "on-time" ? "default" : "outline"} onClick={() => setStatusFilter("on-time")}>On-Time Trains</Button>
           </div>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-semibold">{filtered.length} trains · RailEngine</span>
+            <span className="text-xs font-semibold">{filtered.length} trains · Loko</span>
             {trains.length > 30 && (
               <input
                 className="search-field"
