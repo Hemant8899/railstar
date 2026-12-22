@@ -117,7 +117,7 @@ class MainActivity : ComponentActivity(), LocationListener {
 
         val features = card()
         features.addView(label("YOUR RAILSTAR", 16, 0xFF102A43.toInt(), true))
-        listOf("Independent native Android app", "GPS speedometer", "Live train running status", "Station-by-station route when supplied by RailEngine").forEach {
+        listOf("Independent native Android app", "GPS speedometer", "Live train running status", "Station-by-station route when supplied by Loko").forEach {
             features.addView(label("●  $it", 13, 0xFF486581.toInt()).apply { setPadding(0, dp(7), 0, dp(7)) })
         }
         content.addView(features)
