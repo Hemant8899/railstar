@@ -160,11 +160,11 @@ async function lokoPost(path: string, body: JsonRecord): Promise<JsonRecord> {
   const result = asRecord(parsed);
   if (!response.ok) {
     const error = asRecord(result.error);
-    throw new Error(asText(first(error.message, result.message), `Loko request failed (HTTP ${response.status}).`));
+    throw new LokoApiError(asText(first(error.message, result.message), `Loko request failed (HTTP ${response.status}).`), response.status);
   }
   if (result.success === false || result.status === "error" || result.error) {
     const error = asRecord(result.error);
-    throw new Error(asText(first(error.message, result.message), "Loko could not find train data."));
+    throw new LokoApiError(asText(first(error.message, result.message), "Loko could not find train data."), response.status);
   }
   return result;
 }
