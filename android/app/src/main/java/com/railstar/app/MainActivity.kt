@@ -1,6 +1,7 @@
 package com.railstar.app
 
 import android.Manifest
+import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
@@ -39,6 +40,14 @@ class MainActivity : ComponentActivity(), LocationListener {
     private lateinit var trainNumber: EditText
     private lateinit var trainResult: TextView
     private lateinit var checkButton: Button
+    private lateinit var shareButton: Button
+    private lateinit var shareStatus: TextView
+    private lateinit var trackingClient: CrowdTrackingClient
+    private var sharingActive = false
+    private var trackingAccessToken: String? = null
+    private var trackingParticipantId: String? = null
+    private var sharingTrainNumber: String? = null
+    private var lastObservationAt = 0L
     private val locationRequest = 4102
     private val mainHandler = Handler(Looper.getMainLooper())
     private val locationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
@@ -50,6 +59,7 @@ class MainActivity : ComponentActivity(), LocationListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
+        trackingClient = CrowdTrackingClient(this)
         setContentView(buildHome())
         requestGps()
     }
@@ -112,6 +122,16 @@ class MainActivity : ComponentActivity(), LocationListener {
         trainResult = label("Enter a train number to see live running status, current station and route.", 13, 0xFF486581.toInt())
         trainResult.setPadding(0, dp(10), 0, 0)
         tracker.addView(trainResult)
+        tracker.addView(space(12))
+        shareStatus = label("Community location sharing is off. Your GPS is not uploaded unless you choose to share.", 12, 0xFF627D98.toInt())
+        tracker.addView(shareStatus)
+        tracker.addView(space(8))
+        shareButton = Button(this).apply {
+            text = "SHARE TRAIN LOCATION"
+            isAllCaps = false
+            setOnClickListener { toggleLocationSharing() }
+        }
+        tracker.addView(shareButton, LinearLayout.LayoutParams(-1, dp(48)))
         content.addView(tracker)
         content.addView(space(16))
 
@@ -236,6 +256,66 @@ class MainActivity : ComponentActivity(), LocationListener {
         }.start()
     }
 
+    private fun toggleLocationSharing() {
+        if (sharingActive) {
+            stopLocationSharing("Location sharing stopped.")
+            return
+        }
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED) {
+            shareStatus.text = "Allow location permission, then tap Share Train Location again."
+            requestGps()
+            return
+        }
+        val number = trainNumber.text.toString().trim()
+        if (!number.matches(Regex("\\d{5}"))) {
+            trainNumber.error = "Enter a valid 5-digit train number first"
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Share train location?")
+            .setMessage("Railstar will share this device's GPS location for train $number only while this app stays open. Your location is sent about every 16 seconds. It is used for a community position only when at least two independent participants agree. You can stop sharing anytime.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Share location") { _, _ -> startLocationSharing(number) }
+            .show()
+    }
+
+    private fun startLocationSharing(number: String) {
+        sharingActive = true
+        trackingAccessToken = null
+        trackingParticipantId = null
+        sharingTrainNumber = number
+        lastObservationAt = 0L
+        shareButton.text = "STOP SHARING LOCATION"
+        shareStatus.text = "Starting secure anonymous session…"
+        Thread {
+            try {
+                val session = trackingClient.ensureSession()
+                mainHandler.post {
+                    if (sharingActive) {
+                        trackingAccessToken = session.accessToken
+                        trackingParticipantId = session.participantId
+                        shareStatus.text = "Sharing is ON for train $number • waiting for an accurate GPS fix"
+                    }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    stopLocationSharing("Could not start sharing: ${error.message ?: "Please try again."}")
+                }
+            }
+        }.start()
+    }
+
+    private fun stopLocationSharing(message: String = "Location sharing stopped.") {
+        sharingActive = false
+        trackingAccessToken = null
+        trackingParticipantId = null
+        sharingTrainNumber = null
+        if (::shareButton.isInitialized) shareButton.text = "SHARE TRAIN LOCATION"
+        if (::shareStatus.isInitialized) shareStatus.text = message
+    }
+
     private fun requestGps() {
         val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
         val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -260,6 +340,28 @@ class MainActivity : ComponentActivity(), LocationListener {
         val kmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
         speedValue.text = String.format(Locale.getDefault(), "%.0f", kmh)
         gpsState.text = "GPS updated • " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+
+        val token = trackingAccessToken
+        val participant = trackingParticipantId
+        val number = sharingTrainNumber ?: ""
+        val now = System.currentTimeMillis()
+        if (sharingActive && token != null && participant != null &&
+            number.matches(Regex("\\d{5}")) && location.accuracy > 0f && location.accuracy <= 100f &&
+            now - lastObservationAt >= 16000L) {
+            lastObservationAt = now
+            Thread {
+                try {
+                    val status = trackingClient.sendObservation(token, number, participant, location)
+                    mainHandler.post {
+                        if (sharingActive) shareStatus.text = status
+                    }
+                } catch (error: Exception) {
+                    mainHandler.post {
+                        if (sharingActive) shareStatus.text = "Sharing issue: ${error.message ?: "Retrying on next GPS update."}"
+                    }
+                }
+            }.start()
+        }
     }
 
     override fun onResume() {
@@ -272,6 +374,7 @@ class MainActivity : ComponentActivity(), LocationListener {
     }
 
     override fun onPause() {
+        if (sharingActive) stopLocationSharing("Sharing stopped because Railstar left the foreground.")
         if (::locationManager.isInitialized) locationManager.removeUpdates(this)
         super.onPause()
     }

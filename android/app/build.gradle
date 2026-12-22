@@ -16,12 +16,17 @@ android {
         jvmTarget = '17'
     }
 
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
         applicationId 'com.railstar.app'
         minSdk 23
         targetSdk 35
         versionCode 1
         versionName '1.0.0'
+        buildConfigField 'String', 'SUPABASE_PUBLISHABLE_KEY', '"sb_publishable_HhDjOP5AwEDc41EGFA-lKg_TCpaDU_M"'
     }
 }
 dependencies {
