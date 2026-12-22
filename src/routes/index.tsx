@@ -37,6 +37,7 @@ import { JourneyDetails, StationArrivals } from "@/components/journey-details";
 import { OnboardSpeedometer } from "@/components/onboard-speedometer";
 import { TrainBrowser } from "@/components/train-browser";
 import { StationTracking } from "@/components/station-tracking";
+import { StationLiveBoard } from "@/components/station-live-board";
 import { trainNumberSchema } from "@/lib/train-search";
 
 export const Route = createFileRoute("/")({
@@ -365,6 +366,8 @@ function Index() {
             )}
           </div>
         </section>
+
+        <StationLiveBoard />
 
         <section id="pnr-tools" className="page-width py-7" aria-label="PNR status">
           <div className="mb-5">
