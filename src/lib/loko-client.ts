@@ -45,11 +45,25 @@ class LokoApiError extends Error {
   }
 }
 
+function parseObservationTimestamp(value: string): number | null {
+  if (!value.trim()) return null;
+  const numeric = Number(value);
+  if (Number.isFinite(numeric) && numeric > 0) return numeric < 10_000_000_000 ? numeric * 1000 : numeric;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function normalizeJourneyDate(value: string): string {
   const trimmed = value.trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
-  const us = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (us) return `${us[3]}-${us[1].padStart(2, "0")}-${us[2].padStart(2, "0")}`;
+  const indian = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (indian) {
+    const [, day, month, year] = indian;
+    const candidate = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+    const parsedDate = new Date(`${candidate}T00:00:00Z`);
+    if (parsedDate.toISOString().slice(0, 10) !== candidate) throw new Error("Choose a valid journey start date.");
+    return candidate;
+  }
   const parsed = new Date(trimmed);
   if (!Number.isFinite(parsed.getTime())) throw new Error("Choose a valid journey start date.");
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(parsed);
@@ -275,8 +289,9 @@ export async function fetchLokoTrain(
       live.train_name, live.trainName, schedule.train_name, schedule.trainName,
       schedule.name, live.name,
     ), number);
-    const lastSeen = updatedAt ? Date.parse(updatedAt) : NaN;
-    const hasFreshObservation = Number.isFinite(lastSeen) && Date.now() - lastSeen <= 3 * 60 * 1000 && Date.now() - lastSeen >= -60 * 1000;
+    const lastSeen = parseObservationTimestamp(updatedAt);
+    const observationAge = lastSeen === null ? null : Date.now() - lastSeen;
+    const hasFreshObservation = observationAge !== null && observationAge <= 3 * 60 * 1000 && observationAge >= -60 * 1000;
     const nextStationValue = first(live.nextStn, live.next_station);
     const nextStationRecord = asRecord(nextStationValue);
     const nextStationCode = asText(first(nextStationRecord.code, nextStationRecord.station_code, live.next_station_code)).toUpperCase();
