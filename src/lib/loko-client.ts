@@ -86,6 +86,7 @@ async function lokoGet(path: string): Promise<unknown> {
 function responseRows(value: unknown, keys: string[]): JsonRecord[] {
   if (Array.isArray(value)) return value.map(asRecord).filter((row) => Object.keys(row).length > 0);
   const root = asRecord(value);
+  if (Array.isArray(root.data)) return root.data.map(asRecord).filter((row) => Object.keys(row).length > 0);
   const data = asRecord(root.data);
   for (const candidate of [root, data, asRecord(root.result)]) {
     for (const key of keys) {
