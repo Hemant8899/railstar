@@ -110,7 +110,15 @@ function Index() {
       const nextTrain = providerTrain && refresh && selected
         ? { ...selected, ...providerTrain, stations: selected.stations, from: providerTrain.from || selected.from, to: providerTrain.to || selected.to, duration: providerTrain.duration || selected.duration, scheduledDeparture: providerTrain.scheduledDeparture || selected.scheduledDeparture, scheduledArrival: providerTrain.scheduledArrival || selected.scheduledArrival, travelClasses: providerTrain.travelClasses.length ? providerTrain.travelClasses : selected.travelClasses, runningDays: providerTrain.runningDays.length ? providerTrain.runningDays : selected.runningDays, distance: providerTrain.distance || selected.distance }
         : providerTrain;
-      if (nextTrain || !refresh) setSelected(nextTrain);
+      if (nextTrain || !refresh) {
+        setSelected(nextTrain);
+      } else if (refresh && selected?.live) {
+        // A failed refresh must never leave an old observation labelled LIVE.
+        setSelected({
+          ...selected,
+          live: { ...selected.live, isLive: false, freshness: "STALE" },
+        });
+      }
       if (nextTrain) {
         const reference = journeyReference(nextTrain);
         if (reference) remember(reference);
