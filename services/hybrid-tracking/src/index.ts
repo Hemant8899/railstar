@@ -84,17 +84,16 @@ async function insertObservation(input: ObservationInput, userId: string, env: E
 
 async function latestObservations(trainNumber: string, serviceDate: string, env: Env) {
   const query = new URLSearchParams({
-    select: "latitude,longitude,accuracy_meters,observed_at,received_at,source,speed_kmh,heading_degrees",
+    select: "reporter_user_id,latitude,longitude,accuracy_meters,observed_at,received_at,source,speed_kmh,heading_degrees",
     train_number: "eq." + trainNumber, service_date: "eq." + serviceDate,
-    observed_at: "gte." + new Date(Date.now() - 10 * 60_000).toISOString(),
-    order: "observed_at.desc", limit: "20",
+    order: "observed_at.desc", limit: "100",
   });
   const response = await fetch(env.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/railstar_live_observations?" + query, {
     headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY },
   });
   if (!response.ok) throw new Error("Storage query failed");
   return await response.json() as Array<{
-    latitude: number; longitude: number; accuracy_meters: number; observed_at: string;
+    reporter_user_id: string; latitude: number; longitude: number; accuracy_meters: number; observed_at: string;
     received_at: string; source: string; speed_kmh: number | null; heading_degrees: number | null;
   }>;
 }
@@ -103,10 +102,13 @@ function summarize(rows: Awaited<ReturnType<typeof latestObservations>>) {
   if (!rows.length) return { freshness: "UNAVAILABLE", confidence: "NONE", observation: null, reports: 0 };
   const newest = rows[0];
   const ageSeconds = Math.max(0, Math.floor((Date.now() - Date.parse(newest.observed_at)) / 1000));
+  const seenReporters = new Set<string>();
   const nearby = rows.filter(row => {
     const dLat = (row.latitude - newest.latitude) * 111_320;
     const dLon = (row.longitude - newest.longitude) * 111_320 * Math.cos(newest.latitude * Math.PI / 180);
-    return Math.hypot(dLat, dLon) <= 1_000;
+    if (Math.hypot(dLat, dLon) > 1_000 || seenReporters.has(row.reporter_user_id)) return false;
+    seenReporters.add(row.reporter_user_id);
+    return true;
   });
   const freshness = ageSeconds <= 60 ? "LIVE" : ageSeconds <= 300 ? "RECENT" : "STALE";
   const avg = (key: "latitude" | "longitude") => nearby.reduce((sum, row) => sum + row[key], 0) / nearby.length;
