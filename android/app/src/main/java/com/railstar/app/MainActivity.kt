@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity(), LocationListener {
     private var sharingActive = false
     private var trackingAccessToken: String? = null
     private var trackingParticipantId: String? = null
+    private var sharingTrainNumber: String? = null
     private var lastObservationAt = 0L
     private val locationRequest = 4102
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -277,6 +278,7 @@ class MainActivity : ComponentActivity(), LocationListener {
         sharingActive = true
         trackingAccessToken = null
         trackingParticipantId = null
+        sharingTrainNumber = number
         lastObservationAt = 0L
         shareButton.text = "STOP SHARING LOCATION"
         shareStatus.text = "Starting secure anonymous session…"
@@ -302,6 +304,7 @@ class MainActivity : ComponentActivity(), LocationListener {
         sharingActive = false
         trackingAccessToken = null
         trackingParticipantId = null
+        sharingTrainNumber = null
         if (::shareButton.isInitialized) shareButton.text = "SHARE TRAIN LOCATION"
         if (::shareStatus.isInitialized) shareStatus.text = message
     }
@@ -333,7 +336,7 @@ class MainActivity : ComponentActivity(), LocationListener {
 
         val token = trackingAccessToken
         val participant = trackingParticipantId
-        val number = if (::trainNumber.isInitialized) trainNumber.text.toString().trim() else ""
+        val number = sharingTrainNumber ?: ""
         val now = System.currentTimeMillis()
         if (sharingActive && token != null && participant != null &&
             number.matches(Regex("\\d{5}")) && location.hasAccuracy() && location.accuracy <= 100f &&
