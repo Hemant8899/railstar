@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity(), LocationListener {
         }
         content.addView(features)
         content.addView(space(18))
-        content.addView(label("Live data by RailEngine • Railstar secure API", 11, 0xFF829AB1.toInt()))
+        content.addView(label("Live data by Loko • Railstar", 11, 0xFF829AB1.toInt()))
         scroll.addView(content)
         page.addView(scroll)
         return page
