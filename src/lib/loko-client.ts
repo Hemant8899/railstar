@@ -47,8 +47,8 @@ class LokoApiError extends Error {
 
 function normalizeJourneyDate(value: string): string {
   const trimmed = value.trim();
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(trimmed)) return trimmed;
-  const us = trimmed.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const us = trimmed.match(/^(\d{1,2})\\/(\d{1,2})\\/(\d{4})$/);
   if (us) return `${us[3]}-${us[1].padStart(2, "0")}-${us[2].padStart(2, "0")}`;
   const parsed = new Date(trimmed);
   if (!Number.isFinite(parsed.getTime())) throw new Error("Choose a valid journey start date.");
@@ -109,7 +109,7 @@ export async function searchLokoTrains(query: string): Promise<LokoSearchTrain[]
       const number = asText(first(row.number, row.train_no, row.train_number));
       return number ? [{ number, name: asText(first(row.name, row.train_name), number), type: asText(first(row.type, row.category), "Train"), from: asText(first(row.from, row.from_name, row.source)), to: asText(first(row.to, row.to_name, row.destination)), departure: formatTime(first(row.departure, row.departure_time)), arrival: formatTime(first(row.arrival, row.arrival_time)), startDate: asText(first(row.run_date, row.start_date)), status: asText(row.status, "Schedule available") }] : [];
     }
-    return Object.entries(row).flatMap(([number, name]) => /^\\d{5}$/.test(number) ? [{ number, name: asText(name, number), type: "Train", from: "", to: "", departure: "—", arrival: "—", startDate: "", status: "Open for latest tracking" }] : []);
+    return Object.entries(row).flatMap(([number, name]) => /^\d{5}$/.test(number) ? [{ number, name: asText(name, number), type: "Train", from: "", to: "", departure: "—", arrival: "—", startDate: "", status: "Open for latest tracking" }] : []);
   });
   return mapped;
 }
@@ -152,9 +152,9 @@ async function lokoPost(path: string, body: JsonRecord): Promise<JsonRecord> {
     parsed = JSON.parse(raw);
   } catch {
     if (raw.trim() === "Have a nice day!") {
-      throw new Error("Loko blocked this request. Open Railstar directly in a browser and retry.");
+      throw new LokoApiError("Loko blocked this request. Open Railstar directly in a browser and retry.", response.status);
     }
-    throw new Error("Loko returned an unexpected non-JSON response.");
+    throw new LokoApiError("Loko returned an unexpected non-JSON response.", response.status);
   }
 
   const result = asRecord(parsed);
