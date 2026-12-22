@@ -2,13 +2,6 @@ import { useState, type FormEvent } from "react";
 import { searchLokoBetween, searchLokoStations, searchLokoTrains } from "@/lib/loko-client";
 import type { SearchTrain } from "@/lib/train-search";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { ArrowRight, Search, RefreshCw } from "lucide-react";
 
 export function TrainBrowser({
