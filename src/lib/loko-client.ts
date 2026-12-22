@@ -48,7 +48,7 @@ class LokoApiError extends Error {
 function normalizeJourneyDate(value: string): string {
   const trimmed = value.trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
-  const us = trimmed.match(/^(\d{1,2})\\/(\d{1,2})\\/(\d{4})$/);
+  const us = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (us) return `${us[3]}-${us[1].padStart(2, "0")}-${us[2].padStart(2, "0")}`;
   const parsed = new Date(trimmed);
   if (!Number.isFinite(parsed.getTime())) throw new Error("Choose a valid journey start date.");
