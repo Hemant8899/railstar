@@ -261,6 +261,13 @@ class MainActivity : ComponentActivity(), LocationListener {
             stopLocationSharing("Location sharing stopped.")
             return
         }
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED) {
+            shareStatus.text = "Allow location permission, then tap Share Train Location again."
+            requestGps()
+            return
+        }
         val number = trainNumber.text.toString().trim()
         if (!number.matches(Regex("\\d{5}"))) {
             trainNumber.error = "Enter a valid 5-digit train number first"
