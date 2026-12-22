@@ -1,6 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { getLiveTrain } from "@/lib/railstar.functions";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -38,6 +36,7 @@ import { OnboardSpeedometer } from "@/components/onboard-speedometer";
 import { TrainBrowser } from "@/components/train-browser";
 import { StationTracking } from "@/components/station-tracking";
 import { trainNumberSchema } from "@/lib/train-search";
+import { fetchLokoTrain } from "@/lib/loko-client";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -51,7 +50,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with Railstar. Live journey updates Powered by RailEngine.",
+          "Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with Railstar. Live journey updates Powered by Loko.",
       },
       { property: "og:title", content: "Railstar — Live train status for Indian Railways" },
       {
@@ -76,7 +75,6 @@ function Index() {
   const { saved, recent, remember, toggle, remove, clearRecent, storageError } =
     useJourneyLibrary("browser");
   const [loading, setLoading] = useState(false);
-  const fetchLive = useServerFn(getLiveTrain);
   const [dialog, setDialog] = useState<"saved" | "help" | null>(null);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
@@ -104,7 +102,7 @@ function Index() {
     setDialog(null);
 
     try {
-      const result = await fetchLive({ data: { number, date: journeyDate, liveOnly: refresh } });
+      const result = await fetchLokoTrain(number, journeyDate, refresh);
       if (version !== requestVersion.current) return;
       const providerTrain = result.train?.live ? result.train : undefined;
       const nextTrain = providerTrain && refresh && selected
@@ -413,11 +411,11 @@ function Index() {
               <Info size={11} />
               {selected?.live
                 ? selected.live.freshness === "STALE"
-                  ? "Stale last-known data · RailEngine"
+                  ? "Stale last-known data · Loko"
                   : selected.live.isLive
-                    ? "Live status · RailEngine"
-                    : "Schedule only · RailEngine"
-                : "RailEngine · No journey loaded"}
+                    ? "Live status · Loko"
+                    : "Schedule only · Loko"
+                : "Loko · No journey loaded"}
             </span>
           </div>
 
