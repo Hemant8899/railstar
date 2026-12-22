@@ -37,6 +37,7 @@ import { JourneyDetails, StationArrivals } from "@/components/journey-details";
 import { OnboardSpeedometer } from "@/components/onboard-speedometer";
 import { TrainBrowser } from "@/components/train-browser";
 import { StationTracking } from "@/components/station-tracking";
+import { CommunityLiveStatus } from "@/components/community-live-status";
 import { trainNumberSchema } from "@/lib/train-search";
 
 export const Route = createFileRoute("/")({
@@ -505,6 +506,8 @@ function Index() {
                       )}
                     </div>
                   </div>
+
+                  <CommunityLiveStatus trainNumber={selected.number} />
 
                   {selected.live && (!selected.live.isLive || selected.live.freshness === "STALE") && (
                     <p className="bg-warning-soft px-6 py-3 text-[11px] text-warning">
