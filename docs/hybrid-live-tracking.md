@@ -48,12 +48,17 @@ Reject invalid coordinates, impossible accuracy, timestamps too far in the futur
 
 ## Delivery phases
 
-1. Foundation (this PR): document the API contract, privacy boundaries, freshness rules, and source limitations.
-2. Backend: implement a separately deployed Worker/API with durable storage, authenticated ingest, validation, aggregation, and health endpoints.
+1. Foundation and API contract (this PR): privacy boundaries, freshness rules, and source limitations.
+2. Backend implementation (this PR): Cloudflare Worker with Supabase-backed authenticated ingest, basic coordinate/time validation, privacy-reduced public reads, confidence labels, and health endpoint. Deployment is not performed by this PR.
 3. Android integration: add explicit opt-in GPS sharing and a clear off switch. A web-only visitor cannot provide reliable background GPS.
-4. Railstar integration: consume the new endpoint as a separate source; keep RailEngine as an optional source until the new source is proven reliable.
-5. Cell tower: investigate only after a supported, permissioned Android source is available. Do not promise tower-based tracking before then.
+4. Railstar integration: consume the new endpoint as a separate source; keep the current provider optional until the new source is proven reliable.
+5. Hardening: add route-corridor validation, stronger per-session abuse controls, retention cleanup, and multi-source validation before broad public use.
+6. Cell tower: investigate only after a supported, permissioned Android source is available. Do not promise tower-based tracking before then.
 
 ## Deployment boundary
 
-This foundation does not change the production website, current RailEngine integration, or any existing Worker. Backend deployment and production integration must be reviewed and approved separately.
+This PR adds a standalone Worker project under `services/hybrid-tracking`; it does not change the production website, current provider integration, or any existing Worker. Before deployment, run `services/hybrid-tracking/schema.sql` in Supabase, configure the three Worker secrets, and set the Cloudflare Worker root directory to `services/hybrid-tracking`. Backend deployment and production integration must be reviewed and approved separately.
+
+## Implementation limitations
+
+The first backend accepts only authenticated passenger GPS reports. It does not yet prove that a reporter is physically aboard the named train, validate a route corridor, or provide official railway telemetry. A single report is LOW confidence; the public API rounds coordinates and never exposes reporter identity. Treat results as community reports until Android consent UX and validation hardening are complete.
