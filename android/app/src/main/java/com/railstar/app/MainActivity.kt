@@ -294,7 +294,7 @@ class MainActivity : ComponentActivity(), LocationListener {
                 }
             } catch (error: Exception) {
                 mainHandler.post {
-                    stopLocationSharing("Could not start sharing: \${error.message ?: "Please try again."}")
+                    stopLocationSharing("Could not start sharing: ${error.message ?: "Please try again."}")
                 }
             }
         }.start()
@@ -350,7 +350,7 @@ class MainActivity : ComponentActivity(), LocationListener {
                     }
                 } catch (error: Exception) {
                     mainHandler.post {
-                        if (sharingActive) shareStatus.text = "Sharing issue: \${error.message ?: "Retrying on next GPS update."}"
+                        if (sharingActive) shareStatus.text = "Sharing issue: ${error.message ?: "Retrying on next GPS update."}"
                     }
                 }
             }.start()
