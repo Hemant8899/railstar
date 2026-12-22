@@ -179,17 +179,17 @@ class MainActivity : ComponentActivity(), LocationListener {
     private fun parseObservationTime(value: String): Long? {
         if (value.isBlank()) return null
         value.toLongOrNull()?.let { raw -> return if (raw < 10_000_000_000L) raw * 1000L else raw }
-        return try {
-            java.time.Instant.parse(value).toEpochMilli()
-        } catch (_: Exception) {
+        val patterns = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX", "yyyy-MM-dd HH:mm:ss")
+        for (pattern in patterns) {
             try {
-                val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply {
-                    timeZone = TimeZone.getTimeZone("Asia/Kolkata")
+                val format = SimpleDateFormat(pattern, Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
                     isLenient = false
                 }
-                format.parse(value)?.time
-            } catch (_: Exception) { null }
+                format.parse(value)?.time?.let { return it }
+            } catch (_: Exception) { }
         }
+        return null
     }
 
     private fun fetchTrainStatus() {
