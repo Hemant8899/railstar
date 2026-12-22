@@ -115,7 +115,7 @@ export function StationArrivals({ train }: { train: Train }) {
           </ol>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Route stations are not available from RailEngine for this train yet.
+            Route stations are not available from Loko for this train yet.
           </p>
         )}
         <p className="mt-3 text-[10px] text-muted-foreground">
