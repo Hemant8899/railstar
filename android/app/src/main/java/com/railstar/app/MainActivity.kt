@@ -176,6 +176,22 @@ class MainActivity : ComponentActivity(), LocationListener {
         return JSONObject(body)
     }
 
+    private fun parseObservationTime(value: String): Long? {
+        if (value.isBlank()) return null
+        value.toLongOrNull()?.let { raw -> return if (raw < 10_000_000_000L) raw * 1000L else raw }
+        return try {
+            java.time.Instant.parse(value).toEpochMilli()
+        } catch (_: Exception) {
+            try {
+                val format = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("Asia/Kolkata")
+                    isLenient = false
+                }
+                format.parse(value)?.time
+            } catch (_: Exception) { null }
+        }
+    }
+
     private fun fetchTrainStatus() {
         val number = trainNumber.text.toString().trim()
         if (!number.matches(Regex("\\d{5}"))) {
@@ -211,17 +227,25 @@ class MainActivity : ComponentActivity(), LocationListener {
                     ?: nextValue?.toString().orEmpty()
                 val previous = live.optString("previous_station", live.optString("previousStation", ""))
                 val status = live.optString("running_status", live.optString("status", "Status unavailable"))
-                val delay = live.optInt("delay_min", live.optInt("delay_mins", live.optInt("delay", 0)))
+                val delayValue = sequenceOf("delay_min", "delay_mins", "delay", "delay_minutes")
+                    .map { key -> live.opt(key) }
+                    .firstOrNull { value -> value != null && value != JSONObject.NULL && value.toString().isNotBlank() }
+                val delayNumber = delayValue?.toString()?.toDoubleOrNull()
                 val updated = live.optString("updated_at", live.optString("last_seen_time", live.optString("timestamp", "")))
+                val observationTime = parseObservationTime(updated)
+                val isFresh = observationTime != null && System.currentTimeMillis() - observationTime in -60_000L..180_000L
+                val normalizedStatus = status.lowercase(Locale.ROOT)
                 val lines = mutableListOf<String>()
                 lines.add("$number • ${schedule.optString("train_name", live.optString("train_name", "Train"))}")
-                lines.add(status.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() })
+                lines.add(if (normalizedStatus == "running" && isFresh) "Running • Live update" else "Status unverified • Check update time")
                 lines.add("${schedule.optString("origin", schedule.optString("from", "Origin"))}  →  ${schedule.optString("destination", schedule.optString("to", "Destination"))}")
                 if (previous.isNotBlank()) lines.add("Departed: $previous")
                 if (current.isNotBlank()) lines.add("Current / crossing: $current")
                 if (next.isNotBlank()) lines.add("Next: $next")
-                lines.add("Delay: $delay min")
+                if (delayNumber != null) lines.add("Delay: ${delayNumber.toInt()} min")
+                else lines.add("Delay: Not available")
                 if (updated.isNotBlank()) lines.add("Updated: $updated")
+                if (!isFresh) lines.add("Position may be outdated; verify the update time.")
                 if (stations != null && stations.length() > 0) {
                     lines.add("")
                     lines.add("ROUTE")
@@ -231,7 +255,18 @@ class MainActivity : ComponentActivity(), LocationListener {
                         val stationCode = stop.optString("station_code", stop.optString("code", ""))
                         val arrival = stop.optString("arrival", stop.optString("arrival_time", "—"))
                         val departure = stop.optString("departure", stop.optString("departure_time", "—"))
-                        lines.add("○ $stationName ${if (stationCode.isNotBlank()) "($stationCode)" else ""}")
+                        val currentCode = currentObject?.optString("code", currentObject.optString("station_code", ""))?.uppercase(Locale.ROOT).orEmpty()
+                        val isCurrent = (currentCode.isNotBlank() && stationCode.equals(currentCode, ignoreCase = true)) ||
+                            (current.isNotBlank() && stationName.equals(current, ignoreCase = true))
+                        val isPrevious = previous.isNotBlank() && stationName.equals(previous, ignoreCase = true)
+                        val isNext = next.isNotBlank() && stationName.equals(next, ignoreCase = true)
+                        val marker = when {
+                            isCurrent -> "● CURRENT"
+                            isNext -> "○ NEXT"
+                            isPrevious -> "✓ PASSED"
+                            else -> "○"
+                        }
+                        lines.add("$marker  $stationName ${if (stationCode.isNotBlank()) "($stationCode)" else ""}")
                         lines.add("   Arr $arrival  •  Dep $departure")
                     }
                     if (stations.length() > 18) lines.add("…and ${stations.length() - 18} more stops")
