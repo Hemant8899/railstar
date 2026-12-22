@@ -1,0 +1,6 @@
+name = "railstar-hybrid-tracking"
+main = "src/index.ts"
+compatibility_date = "2026-12-22"
+
+[vars]
+ALLOWED_ORIGINS = "https://railstar.vercel.app"
