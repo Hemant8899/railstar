@@ -515,7 +515,15 @@ export const getLiveTrain = createServerFn({ method: "POST" })
             ? nextIndex - 1
             : fallbackIndex;
       const state = text(firstValue(liveData.status, liveData.state, liveData.runningStatus, liveData.running_status, liveData.journeyStatus, liveData.journey_status), "UNKNOWN").toUpperCase();
-      const freshnessState = freshnessValue || (envelope.status === "STALE_DATA" ? "STALE" : "UNKNOWN");
+      // A cached/stale envelope always wins over an old LIVE/RECENT field.
+      const freshnessState = envelope.status === "STALE_DATA" ? "STALE" : freshnessValue || "UNKNOWN";
+      // Only a timestamp attached to the train observation can establish freshness.
+      // meta.generatedAt describes the API envelope, not when the train was observed.
+      const updatedAt = text(firstValue(freshness.updatedAt, freshness.observedAt, liveData.observedAt));
+      const updatedAtMs = Date.parse(updatedAt);
+      const observationAgeMs = Date.now() - updatedAtMs;
+      // Never call data LIVE without a parseable, recent observation timestamp.
+      const hasFreshTimestamp = Number.isFinite(updatedAtMs) && observationAgeMs >= -60_000 && observationAgeMs <= 3 * 60_000;
       const locationStatus = text(firstValue(current.status, current.state, current.locationStatus, current.location_status, liveData.locationStatus, liveData.location_status), "unknown").toLowerCase();
       const exceptions = [
         ...(Array.isArray(liveData.exceptions)
@@ -570,8 +578,8 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         delay: num(delay.minutes, num(liveData.delayMinutes)),
         live: {
           locationStatus,
-          isLive: state === "RUNNING" && (freshnessState === "LIVE" || freshnessState === "RECENT"),
-          updatedAt: text(freshness.updatedAt, text(freshness.observedAt, text(liveData.observedAt, text(envelope.meta?.generatedAt)))),
+          isLive: state === "RUNNING" && (freshnessState === "LIVE" || freshnessState === "RECENT") && hasFreshTimestamp,
+          updatedAt,
           startDate: text(liveData.journeyDate, data.date),
           status: state.toLowerCase(),
           statusText: state === "RUNNING" ? "Running" : state === "COMPLETED" ? "Journey completed" : state === "NOT_STARTED" ? "Not started" : state === "CANCELLED" ? "Cancelled" : state,

@@ -110,7 +110,22 @@ function Index() {
       const nextTrain = providerTrain && refresh && selected
         ? { ...selected, ...providerTrain, stations: selected.stations, from: providerTrain.from || selected.from, to: providerTrain.to || selected.to, duration: providerTrain.duration || selected.duration, scheduledDeparture: providerTrain.scheduledDeparture || selected.scheduledDeparture, scheduledArrival: providerTrain.scheduledArrival || selected.scheduledArrival, travelClasses: providerTrain.travelClasses.length ? providerTrain.travelClasses : selected.travelClasses, runningDays: providerTrain.runningDays.length ? providerTrain.runningDays : selected.runningDays, distance: providerTrain.distance || selected.distance }
         : providerTrain;
-      if (nextTrain || !refresh) setSelected(nextTrain);
+      if (refresh && result.error && selected?.live) {
+        // Any provider/API error invalidates the previous live claim, even if
+        // the response also contains a cached train object.
+        setSelected({
+          ...selected,
+          live: { ...selected.live, isLive: false, freshness: "STALE" },
+        });
+      } else if (nextTrain || !refresh) {
+        setSelected(nextTrain);
+      } else if (refresh && selected?.live) {
+        // A response without a train observation cannot keep an old LIVE label.
+        setSelected({
+          ...selected,
+          live: { ...selected.live, isLive: false, freshness: "STALE" },
+        });
+      }
       if (nextTrain) {
         const reference = journeyReference(nextTrain);
         if (reference) remember(reference);
@@ -483,7 +498,7 @@ function Index() {
                       <span className="status-dot mt-1" />
                       <div>
                         <span className="font-bold">
-                          {selected.live?.statusText ?? "Status unavailable"}
+                          {selected.live ? selected.live.isLive ? selected.live.statusText : `Last known status: ${selected.live.statusText}` : "Status unavailable"}
                         </span>
                         <p className="mt-1 text-[10px] font-medium text-muted-foreground">
                           {selected.live
