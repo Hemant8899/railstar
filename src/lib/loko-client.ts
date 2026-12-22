@@ -140,7 +140,13 @@ export async function fetchLokoTrain(
       ? Promise.resolve(null)
       : lokoPost("/api/v1/train/schedule", { train: number });
 
-    const [liveResponse, scheduleResponse] = await Promise.all([livePromise, schedulePromise]);
+    const liveResponse = await livePromise;
+    const scheduleResponse = liveOnly
+      ? null
+      : await schedulePromise.catch((cause) => {
+          console.warn("Loko timetable is unavailable; continuing with live status:", cause);
+          return null;
+        });
     const live = unwrap(liveResponse);
     const schedule = scheduleResponse ? unwrap(scheduleResponse) : {};
     const liveRows = findRows(live.days_schedule, live.route, live.stations);
