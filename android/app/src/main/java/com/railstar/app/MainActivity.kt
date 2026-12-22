@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity(), LocationListener {
         if (grants.values.any { it }) startGps()
         else gpsState.text = "Location permission denied • Speedometer unavailable"
     }
-    private val apiBase = "https://railstar.vercel.app/api/native/train/"
+    private val lokoBase = "https://lokox.devh.in"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -156,6 +156,26 @@ class MainActivity : ComponentActivity(), LocationListener {
         return format.format(Date())
     }
 
+    private fun lokoPost(path: String, payload: JSONObject): JSONObject {
+        val connection = (URL("$lokoBase$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15000
+            readTimeout = 25000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Origin", "https://railstar.vercel.app")
+        }
+        connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+        val code = connection.responseCode
+        val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+        val body = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+        connection.disconnect()
+        if (body.trim() == "Have a nice day!") throw IllegalStateException("Loko blocked this request. Open the app again later.")
+        if (code !in 200..299) throw IllegalStateException("Loko request failed (HTTP $code).")
+        return JSONObject(body)
+    }
+
     private fun fetchTrainStatus() {
         val number = trainNumber.text.toString().trim()
         if (!number.matches(Regex("\\d{5}"))) {
@@ -164,69 +184,61 @@ class MainActivity : ComponentActivity(), LocationListener {
         }
         checkButton.isEnabled = false
         checkButton.text = "CHECKING…"
-        trainResult.text = "Connecting securely to Railstar live train service…"
+        trainResult.text = "Connecting to Loko live train service…"
         val date = journeyDateIndia()
         Thread {
             var display = "Unable to load train status. Please try again."
             try {
-                val encodedNumber = URLEncoder.encode(number, "UTF-8")
-                val encodedDate = URLEncoder.encode(date, "UTF-8")
-                val connection = (URL("$apiBase$encodedNumber?date=$encodedDate").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 15000
-                    readTimeout = 25000
-                    setRequestProperty("Accept", "application/json")
-                }
-                val code = connection.responseCode
-                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-                val body = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
-                connection.disconnect()
-                val root = JSONObject(body)
-                val train = root.optJSONObject("train")
-                if (code !in 200..299 || train == null) {
-                    display = root.optString("error").ifBlank { "Live train status is unavailable (HTTP $code)." }
-                } else {
-                    val live = train.optJSONObject("live") ?: JSONObject()
-                    val stations = train.optJSONArray("stations")
-                    val currentIndex = train.optInt("current", -1)
-                    val status = live.optString("statusText", "Status unavailable")
-                    val freshness = live.optString("freshness", "UNKNOWN")
-                    val updated = live.optString("updatedAt", "")
-                    val lines = mutableListOf<String>()
-                    lines.add("${train.optString("number", number)} • ${train.optString("name", "Train")}")
-                    lines.add(status + if (freshness.isNotBlank()) " • $freshness" else "")
-                    lines.add("${train.optString("from", "Origin")}  →  ${train.optString("to", "Destination")}")
-                    val previous = live.optString("previousStation", "")
-                    val current = live.optString("currentStation", "")
-                    val next = live.optString("nextStation", "")
-                    if (previous.isNotBlank()) lines.add("Departed: $previous")
-                    if (current.isNotBlank()) lines.add("Current / crossing: $current")
-                    if (next.isNotBlank()) lines.add("Next: $next")
-                    lines.add("Delay: ${train.optInt("delay", 0)} min")
-                    if (updated.isNotBlank()) lines.add("Updated: $updated")
-                    if (stations != null && stations.length() > 0) {
-                        lines.add("")
-                        lines.add("ROUTE")
-                        for (i in 0 until minOf(stations.length(), 18)) {
-                            val stop = stations.optJSONObject(i) ?: continue
-                            val marker = when {
-                                i < currentIndex -> "✓"
-                                i == currentIndex -> "●"
-                                else -> "○"
-                            }
-                            val stationName = stop.optString("name", "Station")
-                            val stationCode = stop.optString("code", "")
-                            val arrival = stop.optString("arrival", "—")
-                            val departure = stop.optString("departure", "—")
-                            lines.add("$marker $stationName ${if (stationCode.isNotBlank()) "($stationCode)" else ""}")
-                            lines.add("   Arr $arrival  •  Dep $departure")
-                        }
-                        if (stations.length() > 18) lines.add("…and ${stations.length() - 18} more stops")
+                val liveRoot = lokoPost("/api/v1/train/live/status", JSONObject().put("train_number", number).put("date", date))
+                val live = liveRoot.optJSONObject("data") ?: liveRoot
+                val scheduleRoot = try {
+                    lokoPost("/api/v1/train/schedule", JSONObject().put("train", number))
+                } catch (_: Exception) { JSONObject() }
+                val schedule = scheduleRoot.optJSONObject("data") ?: scheduleRoot
+                val stations = schedule.optJSONArray("stations")
+                    ?: schedule.optJSONArray("route")
+                    ?: live.optJSONArray("stations")
+                    ?: live.optJSONArray("route")
+                val currentValue = live.opt("current_station") ?: live.opt("curStn")
+                val currentObject = currentValue as? JSONObject
+                val current = currentObject?.optString("name")
+                    ?: currentObject?.optString("station_name")
+                    ?: currentValue?.toString().orEmpty()
+                val nextValue = live.opt("next_station") ?: live.opt("nextStn")
+                val nextObject = nextValue as? JSONObject
+                val next = nextObject?.optString("name")
+                    ?: nextObject?.optString("station_name")
+                    ?: nextValue?.toString().orEmpty()
+                val previous = live.optString("previous_station", live.optString("previousStation", ""))
+                val status = live.optString("running_status", live.optString("status", "Status unavailable"))
+                val delay = live.optInt("delay_min", live.optInt("delay_mins", live.optInt("delay", 0)))
+                val updated = live.optString("updated_at", live.optString("last_seen_time", live.optString("timestamp", "")))
+                val lines = mutableListOf<String>()
+                lines.add("$number • ${schedule.optString("train_name", live.optString("train_name", "Train"))}")
+                lines.add(status.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() })
+                lines.add("${schedule.optString("origin", schedule.optString("from", "Origin"))}  →  ${schedule.optString("destination", schedule.optString("to", "Destination"))}")
+                if (previous.isNotBlank()) lines.add("Departed: $previous")
+                if (current.isNotBlank()) lines.add("Current / crossing: $current")
+                if (next.isNotBlank()) lines.add("Next: $next")
+                lines.add("Delay: $delay min")
+                if (updated.isNotBlank()) lines.add("Updated: $updated")
+                if (stations != null && stations.length() > 0) {
+                    lines.add("")
+                    lines.add("ROUTE")
+                    for (i in 0 until minOf(stations.length(), 18)) {
+                        val stop = stations.optJSONObject(i) ?: continue
+                        val stationName = stop.optString("station_name", stop.optString("name", "Station"))
+                        val stationCode = stop.optString("station_code", stop.optString("code", ""))
+                        val arrival = stop.optString("arrival", stop.optString("arrival_time", "—"))
+                        val departure = stop.optString("departure", stop.optString("departure_time", "—"))
+                        lines.add("○ $stationName ${if (stationCode.isNotBlank()) "($stationCode)" else ""}")
+                        lines.add("   Arr $arrival  •  Dep $departure")
                     }
-                    display = lines.joinToString("\n")
+                    if (stations.length() > 18) lines.add("…and ${stations.length() - 18} more stops")
                 }
+                display = lines.joinToString("\\n")
             } catch (error: Exception) {
-                display = "Connection failed: ${error.message ?: "Please check your internet connection."}"
+                display = "Loko connection failed: ${error.message ?: "Please check your internet connection."}"
             }
             mainHandler.post {
                 trainResult.text = display
