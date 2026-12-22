@@ -22,7 +22,7 @@
 ## Public search and mobile QA (2026-12-17)
 
 - Verified the public home page renders at desktop and mobile viewport sizes in the Vite development preview.
-- Verified train-name search submission reaches the server function and fails closed with the explicit missing-credential message; no RailEngine API key is present in this workspace, so a successful provider response and live result data remain unverified.
+- Verified the frontend uses direct, user-triggered Loko browser requests. Live provider behavior still requires a real-browser check because hosted/server-side calls are blocked by Loko's client-app policy.
 - Source inspection confirms the provider adapter maps `/v1/trains/search` and `/v1/stations/search`; local-city and between-stations searches return an explicit unsupported-mode message and are not provider-backed yet.
 - Confirmed a 25px horizontal overflow at 390px viewport caused by the header help label; collapsed that label below 420px while keeping the button accessibly named. Rechecked the corrected page at 390px and 1280px with no horizontal overflow.
 - Automated focused search tests: 5 passed. This is unit coverage only, not a substitute for authenticated provider integration coverage.
