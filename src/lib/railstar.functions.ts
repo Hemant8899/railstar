@@ -517,7 +517,9 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       const state = text(firstValue(liveData.status, liveData.state, liveData.runningStatus, liveData.running_status, liveData.journeyStatus, liveData.journey_status), "UNKNOWN").toUpperCase();
       // A cached/stale envelope always wins over an old LIVE/RECENT field.
       const freshnessState = envelope.status === "STALE_DATA" ? "STALE" : freshnessValue || "UNKNOWN";
-      const updatedAt = text(freshness.updatedAt, text(freshness.observedAt, text(liveData.observedAt, text(envelope.meta?.generatedAt))));
+      // Only a timestamp attached to the train observation can establish freshness.
+      // meta.generatedAt describes the API envelope, not when the train was observed.
+      const updatedAt = text(firstValue(freshness.updatedAt, freshness.observedAt, liveData.observedAt));
       const updatedAtMs = Date.parse(updatedAt);
       const observationAgeMs = Date.now() - updatedAtMs;
       // Never call data LIVE without a parseable, recent observation timestamp.
