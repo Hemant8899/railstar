@@ -24,10 +24,8 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
-// RailTrack's train-status and train-search server functions use RailEngine,
-// not Supabase authentication. Do not attach Supabase auth globally: doing so
-// initializes the Supabase browser client for every server-function call and
-// makes public train tracking fail when Supabase env vars are not configured.
+// Public train lookups run directly in the user's browser against Loko.
+// Keep Supabase authentication out of these public client-side requests.
 export const startInstance = createStart(() => ({
   requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));
