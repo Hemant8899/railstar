@@ -133,11 +133,6 @@ export async function searchLokoBetween(from: string, to: string, date: string):
   });
 }
 
-export async function searchLokoLocalTrains(city: string): Promise<LokoSearchTrain[]> {
-  const results = await searchLokoTrains(city);
-  return results.filter((train) => /local|emu|memu|suburban|passenger/i.test(`${train.name} ${train.type}`));
-}
-
 async function lokoPost(path: string, body: JsonRecord): Promise<JsonRecord> {
   const response = await fetch(`${LOKO_BASE_URL}${path}`, {
     method: "POST",
