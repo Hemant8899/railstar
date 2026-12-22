@@ -259,12 +259,12 @@ export async function fetchLokoTrain(
     const currentStation = first(live.curStn, live.current_station, live.currentStation);
     const currentRecord = asRecord(currentStation);
     const currentCode = asText(first(currentRecord.code, currentRecord.station_code, currentRecord.stationCode, typeof currentStation === "string" ? currentStation : undefined)).toUpperCase();
-    const currentName = asText(first(currentRecord.name, currentRecord.station_name, currentRecord.stationName, live.curStnName));
+    const currentName = asText(first(currentRecord.name, currentRecord.station_name, currentRecord.stationName, live.curStnName, stations.find((station) => station.code === currentCode)?.name));
     const currentIndex = stations.findIndex((station) =>
       (currentCode && station.code === currentCode) ||
       (currentName && station.name.toLowerCase() === currentName.toLowerCase()),
     );
-    const delayValue = first(live.delay, live.delay_mins, live.delayMinutes, live.delay_minutes);
+    const delayValue = first(live.delay_min, live.delay_mins, live.delay, live.delayMinutes, live.delay_minutes);
     const delayRecord = asRecord(delayValue);
     const delay = asNumber(first(delayRecord.minutes, delayRecord.mins, delayValue), 0);
     const origin = asRecord(first(schedule.origin, schedule.source, live.origin));
@@ -272,12 +272,19 @@ export async function fetchLokoTrain(
     const lastStation = stations[stations.length - 1];
     const updatedAt = asText(first(
       live.updated_at, live.updatedAt, live.last_updated_at, live.lastUpdatedAt,
-      live.observed_at, live.timestamp, live.meta && asRecord(live.meta).timestamp,
+      live.last_seen_time, live.lastSeenTime, live.observed_at, live.timestamp,
+      live.meta && asRecord(live.meta).timestamp, live.meta && asRecord(live.meta).last_seen_time,
     ));
     const trainName = asText(first(
       live.train_name, live.trainName, schedule.train_name, schedule.trainName,
       schedule.name, live.name,
     ), number);
+    const lastSeen = updatedAt ? Date.parse(updatedAt) : NaN;
+    const hasFreshObservation = Number.isFinite(lastSeen) && Date.now() - lastSeen <= 3 * 60 * 1000 && Date.now() - lastSeen >= -60 * 1000;
+    const nextStationValue = first(live.nextStn, live.next_station);
+    const nextStationRecord = asRecord(nextStationValue);
+    const nextStationCode = asText(first(nextStationRecord.code, nextStationRecord.station_code, live.next_station_code)).toUpperCase();
+    const nextStationName = asText(first(nextStationRecord.name, nextStationRecord.station_name, typeof nextStationValue === "string" && !/^[A-Z0-9]{2,6}$/.test(nextStationValue) ? nextStationValue : undefined, stations.find((station) => station.code === nextStationCode)?.name));
 
     const train: Train = {
       number,
@@ -295,18 +302,20 @@ export async function fetchLokoTrain(
       current: currentIndex,
       delay,
       live: {
-        locationStatus: currentIndex >= 0 ? "at-station" : "unknown",
-        isLive: status === "running",
+        locationStatus: asText(first(live.location_status, live.locationStatus, live.position_status), currentIndex >= 0 ? "at-station" : "unknown"),
+        isLive: status === "running" && hasFreshObservation,
         updatedAt,
-        startDate: asText(first(live.date, live.start_date, live.startDate), date),
+        freshness: hasFreshObservation ? "FRESH" : updatedAt ? "STALE" : "UNKNOWN",
+        delayAvailable: delayValue !== undefined && delayValue !== null && Number.isFinite(Number(asText(delayValue, String(delayValue)))),
+        startDate: normalizeJourneyDate(asText(first(live.date, live.start_date, live.startDate), date)),
         status,
         statusText: status === "running" ? "Running" : status === "end" || status === "completed" ? "Journey completed" : status === "not_started" ? "Not started" : status === "cancelled" ? "Cancelled" : status,
         trackingMode: "Loko",
         distanceCovered: asNumber(first(live.distance_covered, live.distanceCovered, live.curKm), 0),
         exceptions: [live.cancelled_info, live.rescheduled_info].filter(Boolean).map((item) => typeof item === "string" ? item : JSON.stringify(item)),
         currentStation: currentName || currentCode,
-        nextStation: asText(first(live.nextStn, live.next_station)),
-        nextStationCode: asText(first(asRecord(live.nextStn).code, live.next_station_code)),
+        nextStation: nextStationName || nextStationCode,
+        nextStationCode,
         speedKmph: asNumber(first(live.speed, live.speed_kmph), NaN),
         latitude: asNumber(first(live.lat, live.latitude), NaN),
         longitude: asNumber(first(live.lng, live.longitude), NaN),
