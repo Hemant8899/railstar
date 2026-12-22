@@ -46,7 +46,7 @@ export function StationTracking({ train }: { train: Train }) {
     {
       label: isActuallyAtStation
         ? "At station · last reported"
-        : "Live position · last reported",
+        : train.live?.isLive === true ? "Live position · provider reported" : "Last provider-reported position · not live",
       station: tracking.crossing,
       fallback: train.live?.currentStation,
     },
@@ -74,7 +74,7 @@ export function StationTracking({ train }: { train: Train }) {
       </div>
       {!train.live?.isLive && (
         <p className="mt-3 text-[11px] text-warning">
-          Live station movements are unavailable for this run.
+          Actual station movements are not currently verified. Any position above is the provider’s last report, not a confirmed current location.
         </p>
       )}
       <div className="mt-5 grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr]">
