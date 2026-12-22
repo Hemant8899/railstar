@@ -30,7 +30,7 @@ import java.util.TimeZone
 
 /**
  * Native Railstar Android app. No WebView and no website redirect.
- * RailEngine credentials remain on the server; this app calls Railstar's secure proxy.
+ * Loko is accessed directly by the client app; no provider secret is stored in this app.
  */
 class MainActivity : ComponentActivity(), LocationListener {
     private lateinit var locationManager: LocationManager
