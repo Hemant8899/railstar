@@ -45,6 +45,7 @@ export type Train = {
     eta?: string;
     speedKmph?: number;
     freshness?: string;
+    delayAvailable?: boolean;
     confidence?: string;
     latitude?: number;
     longitude?: number;

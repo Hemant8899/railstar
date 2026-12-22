@@ -487,6 +487,8 @@ export const getLiveTrain = createServerFn({ method: "POST" })
       // the object form too, but never treat an unknown value as live.
       const freshnessValue = text(typeof freshnessRaw === "string" ? freshnessRaw : firstValue(freshness.state, freshness.status, freshness.value), "").toUpperCase();
       const delay = record(liveData.delay);
+      const rawDelay = firstValue(delay.minutes, liveData.delayMinutes);
+      const delayAvailable = rawDelay !== undefined && rawDelay !== null && rawDelay !== "";
       const progress = record(firstValue(liveData.routeProgress, liveData.route_progress, liveData.progress, liveData.journeyProgress, liveData.journey_progress));
       const currentCode = text(firstValue(current.code, current.stationCode, current.station_code, liveData.currentStationCode, liveData.current_station_code)).toUpperCase();
       const currentName = text(firstValue(current.name, current.stationName, current.station_name, liveData.currentStationName, liveData.current_station_name)).trim().toLowerCase();
@@ -575,7 +577,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
         distance: num(lastStation?.distance, num(firstValue(routeData.totalDistanceKm, routeData.total_distance_km, routeData.distanceKm, routeData.distance, scheduleData.totalDistanceKm, scheduleData.total_distance_km, liveData.totalDistanceKm, liveData.total_distance_km))),
         stations,
         current: resolvedIndex,
-        delay: num(delay.minutes, num(liveData.delayMinutes)),
+        delay: num(rawDelay, 0),
         live: {
           locationStatus,
           isLive: state === "RUNNING" && (freshnessState === "LIVE" || freshnessState === "RECENT") && hasFreshTimestamp,
@@ -593,6 +595,7 @@ export const getLiveTrain = createServerFn({ method: "POST" })
           eta: text(eta.value),
           speedKmph,
           freshness: freshnessState,
+          delayAvailable,
           confidence: text(liveData.confidence),
           latitude: num(firstValue(position.latitude, position.lat), NaN),
           longitude: num(firstValue(position.longitude, position.lng, position.lon), NaN),

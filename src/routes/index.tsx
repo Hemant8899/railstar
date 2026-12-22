@@ -415,7 +415,7 @@ function Index() {
                 ? selected.live.freshness === "STALE"
                   ? "Stale last-known data · RailEngine"
                   : selected.live.isLive
-                    ? "Live updates · RailEngine"
+                    ? "Live status · RailEngine"
                     : "Schedule only · RailEngine"
                 : "RailEngine · No journey loaded"}
             </span>
@@ -511,15 +511,21 @@ function Index() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={selected.delay > 0 ? "rounded bg-warning-soft px-2.5 py-1.5 text-[10px] font-bold text-warning" : "rounded bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-bold text-emerald-700"}>
-                        {selected.live && !selected.live.isLive ? "SCHEDULE ONLY" : selected.delay > 0 ? "DELAYED" : "ON TIME"}
+                        {selected.live?.isLive ? selected.live.delayAvailable ? selected.delay > 0 ? "DELAYED" : "ON TIME" : "DELAY UNKNOWN" : "SCHEDULE ONLY"}
                       </span>
-                      {selected.live?.isLive && (
+                      {selected.live?.isLive && selected.live.delayAvailable && (
                         <span className="rounded border px-2.5 py-1.5 text-[10px] font-semibold">
                           {selected.delay > 0 ? `+${selected.delay} min delay` : "0 min delay"}
                         </span>
                       )}
                     </div>
                   </div>
+
+                  {selected.live && selected.stations.length === 0 && (
+                    <p className="bg-warning-soft px-6 py-3 text-[11px] text-warning" role="status">
+                      Live train status and route timetable are separate data sources. The live status above may be current, but station-by-station route and timetable data are unavailable right now.
+                    </p>
+                  )}
 
                   {selected.live && (!selected.live.isLive || selected.live.freshness === "STALE") && (
                     <p className="bg-warning-soft px-6 py-3 text-[11px] text-warning">
