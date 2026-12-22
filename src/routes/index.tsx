@@ -497,7 +497,7 @@ function Index() {
                         </span>
                         <p className="mt-1 text-[10px] font-medium text-muted-foreground">
                           {selected.live
-                            ? selected.live.updatedAt
+                            ? selected.live.updatedAt && Number.isFinite(Date.parse(selected.live.updatedAt))
                               ? `Updated ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.freshness === "STALE" ? "stale observation" : selected.live.isLive ? "Loko tracking" : "Timetable only"}`
                               : "Loko · Update time unavailable"
                             : "Update unavailable"}
