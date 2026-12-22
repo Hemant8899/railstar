@@ -16,8 +16,8 @@ export type StationLiveTrain = {
 
 function cleanHtml(value: string): string {
   return value
-    .replace(/<script[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<style[\\s\\S]*?<\\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&amp;/gi, "&")
@@ -25,17 +25,17 @@ function cleanHtml(value: string): string {
     .replace(/&lt;/gi, "<")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
 function parseStationBoard(html: string): StationLiveTrain[] {
   const trains: StationLiveTrain[] = [];
-  const namePattern = /<(div|span)\\b[^>]*class=["'][^"']*\\bname\\b[^"']*["'][^>]*>([\\s\\S]*?)<\\/\\1>/gi;
+  const namePattern = /<(div|span)\b[^>]*class=["'][^"']*\bname\b[^"']*["'][^>]*>([\s\S]*?)<\/\1>/gi;
   for (const match of html.matchAll(namePattern)) {
     const fullName = cleanHtml(match[2] ?? "");
-    const number = fullName.match(/^\\d{5}/)?.[0] ?? "";
-    const name = fullName.replace(/^\\d{5}/, "").trim();
+    const number = fullName.match(/^\d{5}/)?.[0] ?? "";
+    const name = fullName.replace(/^\d{5}/, "").trim();
     if (!number || !name || match.index === undefined) continue;
 
     const afterName = match.index + match[0].length;
@@ -43,14 +43,14 @@ function parseStationBoard(html: string): StationLiveTrain[] {
     if (currentCellEnd < 0) continue;
     const routeHtml = html.slice(afterName, currentCellEnd);
     const routeText = cleanHtml(routeHtml);
-    const routeParts = routeText.split(/→|&rarr;|\\bto\\b/i).map((part) => part.trim()).filter(Boolean);
+    const routeParts = routeText.split(/→|&rarr;|\bto\b/i).map((part) => part.trim()).filter(Boolean);
 
     const nextCellStart = html.indexOf("<td", currentCellEnd + 5);
     if (nextCellStart < 0) continue;
     const nextCellEnd = html.indexOf("</td>", nextCellStart);
     if (nextCellEnd < 0) continue;
     const timingText = cleanHtml(html.slice(nextCellStart, nextCellEnd));
-    const timeAt = timingText.match(/\\b\\d{1,2}:\\d{2}\\b/)?.[0] ?? "—";
+    const timeAt = timingText.match(/\b\d{1,2}:\d{2}\b/)?.[0] ?? "—";
     const detail = timingText.replace(timeAt, "").trim() || "Status detail unavailable";
 
     trains.push({
