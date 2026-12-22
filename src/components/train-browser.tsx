@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { searchLokoBetween, searchLokoLocalTrains, searchLokoStations, searchLokoTrains } from "@/lib/loko-client";
+import { searchLokoBetween, searchLokoStations, searchLokoTrains } from "@/lib/loko-client";
 import type { SearchTrain } from "@/lib/train-search";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,12 +18,10 @@ export function TrainBrowser({
   date: string;
   onChoose: (number: string, date: string) => void;
 }) {
-  const [mode, setMode] = useState<"name" | "local" | "between">("name");
+  const [mode, setMode] = useState<"name" | "between">("name");
   const [query, setQuery] = useState("");
-  const [city, setCity] = useState("Mumbai");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [type, setType] = useState("all");
   const [stations, setStations] = useState<{ code: string; name: string }[]>([]);
   const [trains, setTrains] = useState<SearchTrain[]>([]);
   const [filter, setFilter] = useState("");
@@ -74,14 +72,9 @@ export function TrainBrowser({
       }
       const results = mode === "name"
         ? await searchLokoTrains(query.trim())
-        : mode === "local"
-          ? await searchLokoLocalTrains(city)
-          : await searchLokoBetween(stationCode(from), stationCode(to), date);
+        : await searchLokoBetween(stationCode(from), stationCode(to), date);
       setTrains(results);
       setSearched(true);
-      if (mode === "local" && results.length === 0) {
-        setError("Loko did not return matching local or suburban trains for this city.");
-      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Loko search is temporarily unavailable. Please try again.");
     } finally {
@@ -105,7 +98,6 @@ export function TrainBrowser({
         {(
           [
             ["name", "Train names"],
-            ["local", "Local trains"],
             ["between", "Between stations"],
           ] as const
         ).map(([value, label]) => (
@@ -140,23 +132,6 @@ export function TrainBrowser({
             />
           </label>
         )}
-        {mode === "local" && (
-          <div className="lg:col-span-3">
-            <span className="field-label">Local train city</span>
-            <Select value={city} onValueChange={setCity}>
-              <SelectTrigger aria-label="Local train city">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {["Mumbai", "Kolkata", "Chennai", "Hyderabad"].map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {value}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
         {mode === "between" && (
           <>
             <label>
@@ -188,19 +163,6 @@ export function TrainBrowser({
                 <option key={station.code} value={`${station.name} · ${station.code}`} />
               ))}
             </datalist>
-            <div>
-              <span className="field-label">Train category</span>
-              <Select value={type} onValueChange={setType}>
-                <SelectTrigger aria-label="Train category">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All trains</SelectItem>
-                  <SelectItem value="local">Local</SelectItem>
-                  <SelectItem value="express">Express</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
           </>
         )}
         <Button disabled={busy || !date} type="submit">
@@ -210,11 +172,6 @@ export function TrainBrowser({
       {mode === "between" && (
         <p className="mt-2 text-[11px] text-muted-foreground">
           Departure date at your station: {date} · IST
-        </p>
-      )}
-      {(mode === "local" || mode === "between") && (
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          Local train results depend on the services returned by Loko search. Only matching local, EMU, MEMU or suburban services are shown.
         </p>
       )}
       {error && (
