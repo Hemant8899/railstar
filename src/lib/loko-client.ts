@@ -362,6 +362,7 @@ export async function fetchLokoTrain(
       date: normalizeJourneyDate(date),
     }).catch((cause) => {
       liveError = cause;
+      console.error("[Railstar Loko] Live status API failed:", cause);
       return null;
     });
     const scheduleResponse = liveOnly
