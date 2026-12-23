@@ -159,7 +159,7 @@ function rowsFromNumberMap(value: unknown): JsonRecord[] {
   const root = asRecord(value);
   const containers = [root, asRecord(root.data), asRecord(root.result), asRecord(root.payload)];
   for (const candidate of containers) {
-    const entries = Object.entries(candidate).filter(([key, item]) => /^\\d{5}$/.test(key) && (typeof item === "string" || (item && typeof item === "object")));
+    const entries = Object.entries(candidate).filter(([key, item]) => /^\d{5}$/.test(key) && (typeof item === "string" || (item && typeof item === "object")));
     if (entries.length) return entries.map(([number, item]) => ({
       ...(typeof item === "object" && !Array.isArray(item) ? asRecord(item) : { name: item }),
       number,
@@ -223,7 +223,7 @@ export async function searchLokoBetween(from: string, to: string, date: string):
   const source = rows.length ? rows : rowsFromNumberMap(value);
   return source.flatMap((row) => {
     const number = trainNumberFromRow(row);
-    if (!/^\\d{5}$/.test(number)) return [];
+    if (!/^\d{5}$/.test(number)) return [];
     const origin = asRecord(first(row.from, row.origin, row.source));
     const destination = asRecord(first(row.to, row.destination, row.dest));
     return [{
