@@ -65,12 +65,30 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+
+function formatIndianDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
+}
+
+function parseIndianDate(value: string): string | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) return null;
+  return `${year}-${match[2]}-${match[1]}`;
+}
+
 function Index() {
   const requestVersion = useRef(0);
   const isLoadingRef = useRef(false);
   const [query, setQuery] = useState("12951");
   const [selected, setSelected] = useState<Train | undefined>();
   const [date, setDate] = useState("");
+  const [dateInput, setDateInput] = useState("");
   const [tab, setTab] = useState<"status" | "schedule" | "details" | "stations">("status");
   const { saved, recent, remember, toggle, remove, clearRecent, storageError } =
     useJourneyLibrary("browser");
@@ -81,14 +99,14 @@ function Index() {
   const [pnr, setPnr] = useState("");
 
   useEffect(() => {
-    setDate(
-      new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Kolkata",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date()),
-    );
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    setDate(today);
+    setDateInput(formatIndianDate(today));
   }, []);
 
   async function loadTrain(number: string, journeyDate = date, refresh = false) {
@@ -144,37 +162,12 @@ function Index() {
     }
   }
 
-  useEffect(() => {
-    if (!selected?.live || selected.live.status !== "running") return;
-    const startDate = selected.live.startDate ?? date;
-    const refreshAutomatically = () => {
-      if (
-        document.visibilityState === "visible" &&
-        navigator.onLine &&
-        !isLoadingRef.current
-      ) {
-        void loadTrain(selected.number, startDate, true);
-      }
-    };
-    // Keep the live position current without requiring the user to press Refresh.
-    const timer = window.setInterval(refreshAutomatically, 60000);
-    // Catch up immediately when the user returns to the app or connectivity is restored.
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") refreshAutomatically();
-    };
-    window.addEventListener("online", refreshAutomatically);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("online", refreshAutomatically);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [selected?.number, selected?.live?.startDate, selected?.live?.status, date]);
 
   function choose(train: JourneyReference, exactJourney = false) {
     setQuery(train.number);
     const journeyDate = exactJourney ? train.date : date;
     setDate(journeyDate);
+    setDateInput(formatIndianDate(journeyDate));
     void loadTrain(train.number, journeyDate);
   }
 
@@ -185,7 +178,13 @@ function Index() {
       setError("Enter a five-digit train number.");
       return;
     }
-    void loadTrain(number);
+    const journeyDate = parseIndianDate(dateInput);
+    if (!journeyDate) {
+      setError("Enter a valid date in DD/MM/YYYY format.");
+      return;
+    }
+    setDate(journeyDate);
+    void loadTrain(number, journeyDate);
   }
 
   function toggleSaved() {
@@ -324,11 +323,22 @@ function Index() {
                 <div className="search-field">
                   <CalendarDays size={17} className="shrink-0 text-muted-foreground" />
                   <input
-                    type="date"
+                    type="text"
                     id="journey-date"
                     required
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={10}
+                    pattern="\d{2}/\d{2}/\d{4}"
+                    placeholder="DD/MM/YYYY"
+                    aria-label="Journey start date in DD/MM/YYYY format"
+                    value={dateInput}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/[^\d/]/g, "").slice(0, 10);
+                      setDateInput(value);
+                      const parsed = parseIndianDate(value);
+                      if (parsed) setDate(parsed);
+                    }}
                   />
                 </div>
               </div>
@@ -344,6 +354,7 @@ function Index() {
               onChoose={(number, journeyDate) => {
                 setQuery(number);
                 setDate(journeyDate);
+                setDateInput(formatIndianDate(journeyDate));
                 void loadTrain(number, journeyDate);
               }}
             />
