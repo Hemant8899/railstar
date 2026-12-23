@@ -213,7 +213,7 @@ function findRows(...sources: unknown[]): JsonRecord[] {
   return [];
 }
 
-function mapStation(row: JsonRecord, index: number): Station | null {
+function mapStation(row: JsonRecord): Station | null {
   const stationValue = asRecord(first(row.station, row.stop, row.location));
   const timetable = asRecord(row.timetable);
   const name = asText(first(
