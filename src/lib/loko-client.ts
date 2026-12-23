@@ -159,9 +159,10 @@ function trackedRunRecord(value: unknown, trainNumber: string): JsonRecord | nul
   const match = candidates.find((row) =>
     asText(first(row.trainNo, row.train_no, row.train_number, row.train, row.number)) === trainNumber
   );
-  return match ?? candidates.find((row) =>
-    first(row.lat, row.latitude, row.curStn, row.cur_stn, row.isLive, row.is_live) !== undefined
-  ) ?? null;
+  // The endpoint is already scoped to one train. If it omits the number,
+  // accept its payload only when it contains exactly one candidate; never guess
+  // by selecting an arbitrary row from a multi-train response.
+  return match ?? (candidates.length === 1 ? candidates[0] : null);
 }
 
 export type LokoSearchTrain = { number: string; name: string; type: string; from: string; to: string; departure: string; arrival: string; startDate: string; status: string };
