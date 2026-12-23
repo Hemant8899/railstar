@@ -139,6 +139,27 @@ function responseRows(value: unknown, keys: string[]): JsonRecord[] {
   return [];
 }
 
+function trackedRunRecord(value: unknown, trainNumber: string): JsonRecord | null {
+  const root = asRecord(value);
+  const data = root.data;
+  const candidates: JsonRecord[] = [];
+  const add = (item: unknown) => {
+    if (Array.isArray(item)) candidates.push(...item.map(asRecord));
+    else if (item && typeof item === "object") candidates.push(asRecord(item));
+  };
+  add(data);
+  add(root.trains);
+  add(root.results);
+  add(root.run);
+  add(root);
+  const match = candidates.find((row) =>
+    asText(first(row.trainNo, row.train_no, row.train_number, row.train, row.number)) === trainNumber
+  );
+  return match ?? candidates.find((row) =>
+    first(row.lat, row.latitude, row.curStn, row.cur_stn, row.isLive, row.is_live) !== undefined
+  ) ?? null;
+}
+
 export type LokoSearchTrain = { number: string; name: string; type: string; from: string; to: string; departure: string; arrival: string; startDate: string; status: string };
 export type LokoSearchStation = { code: string; name: string };
 
@@ -306,7 +327,19 @@ export async function fetchLokoTrain(
           console.warn("Loko timetable is unavailable; continuing with live status:", cause);
           return null;
         });
-    const live = unwrap(liveResponse);
+    let live = unwrap(liveResponse);
+    // The detailed status response can omit a train's map position. Ask the
+    // documented tracked-run endpoint for this train only; never scan the live map.
+    const hasPositionInStatus = first(live.curStn, live.cur_stn, live.current_stn, live.current_station, live.currentStation, live.lat, live.latitude, live.lng, live.longitude) !== undefined;
+    if (!hasPositionInStatus) {
+      try {
+        const trackedResponse = await lokoGet(`/api/v1/live/train/${encodeURIComponent(number)}`);
+        const tracked = trackedRunRecord(trackedResponse, number);
+        if (tracked) live = { ...tracked, ...live, _trackedRunIsLive: first(tracked.isLive, tracked.is_live) === true };
+      } catch (cause) {
+        console.warn("Loko tracked-run position is unavailable; keeping live status response:", cause);
+      }
+    }
     const schedule = scheduleResponse ? unwrap(scheduleResponse) : {};
     const liveRows = findRows(live.days_schedule, live.route, live.stations);
     const scheduleRows = scheduleResponse
@@ -315,7 +348,8 @@ export async function fetchLokoTrain(
     const rows = scheduleRows.length ? scheduleRows : liveRows;
     const stations = rows.map(mapStation).filter((station): station is Station => station !== null);
 
-    const status = asText(first(live.running_status, live.runningStatus, live.status), "unknown").toLowerCase();
+    const trackedRunIsLive = live._trackedRunIsLive === true;
+    const status = asText(first(live.running_status, live.runningStatus, live.status, trackedRunIsLive ? "running" : undefined), "unknown").toLowerCase();
     const currentStation = first(live.curStn, live.cur_stn, live.current_stn, live.current_station, live.currentStation);
     const currentRecord = asRecord(currentStation);
     const currentCode = asText(first(currentRecord.code, currentRecord.station_code, currentRecord.stationCode, currentRecord.stn_code, typeof currentStation === "string" ? currentStation : undefined)).toUpperCase();
@@ -348,6 +382,7 @@ export async function fetchLokoTrain(
     const lastSeen = parseObservationTimestamp(updatedAt);
     const observationAge = lastSeen === null ? null : Date.now() - lastSeen;
     const hasFreshObservation = observationAge !== null && observationAge <= 3 * 60 * 1000 && observationAge >= -60 * 1000;
+    const hasProviderLivePosition = trackedRunIsLive && Number.isFinite(asNumber(first(live.lat, live.latitude), NaN)) && Number.isFinite(asNumber(first(live.lng, live.longitude), NaN));
     const nextStationValue = first(live.nextStn, live.next_station);
     const nextStationRecord = asRecord(nextStationValue);
     const nextStationCode = asText(first(nextStationRecord.code, nextStationRecord.station_code, nextStationRecord.stationCode, nextStationRecord.stn_code, live.next_station_code, live.nextStnCode)).toUpperCase();
@@ -370,9 +405,9 @@ export async function fetchLokoTrain(
       delay,
       live: {
         locationStatus: asText(first(live.location_status, live.locationStatus, live.position_status), "position-reported"),
-        isLive: status === "running" && hasFreshObservation,
+        isLive: status === "running" && (hasFreshObservation || hasProviderLivePosition),
         updatedAt,
-        freshness: hasFreshObservation ? "FRESH" : updatedAt ? "STALE" : "UNKNOWN",
+        freshness: hasFreshObservation ? "FRESH" : hasProviderLivePosition ? "PROVIDER_LIVE" : updatedAt ? "STALE" : "UNKNOWN",
         delayAvailable: delayValue !== undefined && delayValue !== null && Number.isFinite(Number(first(delayRecord.minutes, delayRecord.mins, delayValue))),
         // Provider date fields can be absent or use an unexpected display format.
         // The requested ISO date is already validated above, so never discard a valid
@@ -388,7 +423,7 @@ export async function fetchLokoTrain(
         })(),
         status,
         // Never present an un-timestamped provider status as confirmed last-known status.
-        statusText: !hasFreshObservation ? "Live status unavailable" : status === "running" ? "Running" : status === "end" || status === "completed" ? "Journey completed" : status === "not_started" ? "Not started" : status === "cancelled" ? "Cancelled" : status,
+        statusText: !(hasFreshObservation || hasProviderLivePosition) ? "Live status unavailable" : status === "running" ? "Running" : status === "end" || status === "completed" ? "Journey completed" : status === "not_started" ? "Not started" : status === "cancelled" ? "Cancelled" : status,
         trackingMode: "Loko",
         distanceCovered: asNumber(first(live.distance_covered, live.distanceCovered, live.curKm), 0),
         eta: asText(first(live.next_arrival, live.next_arrival_time, live.eta, live.expected_arrival)) || undefined,
