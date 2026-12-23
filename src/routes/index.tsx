@@ -72,7 +72,7 @@ function formatIndianDate(isoDate: string): string {
 }
 
 function parseIndianDate(value: string): string | null {
-  const match = /^(\d{2})\\/(\d{2})\\/(\d{4})$/.exec(value.trim());
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
   if (!match) return null;
   const day = Number(match[1]);
   const month = Number(match[2]);
