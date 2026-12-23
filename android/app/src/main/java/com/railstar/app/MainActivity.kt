@@ -218,9 +218,12 @@ class MainActivity : ComponentActivity(), LocationListener {
                 val scheduleRoot = try {
                     lokoPost("/api/v1/train/schedule", JSONObject().put("train", number))
                 } catch (_: Exception) { JSONObject() }
-                val schedule = scheduleRoot.optJSONObject("data") ?: scheduleRoot
-                val stations = schedule.optJSONArray("stations")
+                val schedulePayload = scheduleRoot.opt("data") ?: scheduleRoot.opt("result") ?: scheduleRoot
+                val schedule = schedulePayload as? JSONObject ?: scheduleRoot
+                val stations = (schedulePayload as? org.json.JSONArray)
+                    ?: schedule.optJSONArray("stations")
                     ?: schedule.optJSONArray("route")
+                    ?: schedule.optJSONArray("schedule")
                     ?: live.optJSONArray("stations")
                     ?: live.optJSONArray("route")
                 val currentValue = live.opt("current_station") ?: live.opt("curStn")
