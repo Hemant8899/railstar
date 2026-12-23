@@ -33,7 +33,7 @@ export function JourneyDetails({ train }: { train: Train }) {
     ["Scheduled arrival", train.scheduledArrival || "Unavailable"],
     ["Travel classes", train.travelClasses?.join(", ") || "Unavailable"],
     ["Running days", train.runningDays?.join(", ") || "Unavailable"],
-    ["Total distance", `${train.distance} km`],
+    ["Total distance", Number.isFinite(train.distance) && train.distance > 0 ? `${train.distance} km` : "Unavailable"],
     ["Stations", String(train.stations.length)],
     ["Run status", live.statusText],
     ["Tracking", live.isLive ? live.trackingMode : "Timetable only"],
