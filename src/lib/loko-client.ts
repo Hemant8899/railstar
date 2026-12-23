@@ -132,13 +132,38 @@ async function lokoGet(path: string): Promise<unknown> {
 function responseRows(value: unknown, keys: string[]): JsonRecord[] {
   if (Array.isArray(value)) return value.map(asRecord).filter((row) => Object.keys(row).length > 0);
   const root = asRecord(value);
-  if (Array.isArray(root.data)) return root.data.map(asRecord).filter((row) => Object.keys(row).length > 0);
   const data = asRecord(root.data);
-  for (const candidate of [root, data, asRecord(root.result)]) {
+  const result = asRecord(root.result);
+  const payload = asRecord(root.payload);
+  for (const candidate of [root, data, result, payload]) {
     for (const key of keys) {
       const rows = candidate[key];
       if (Array.isArray(rows)) return rows.map(asRecord).filter((row) => Object.keys(row).length > 0);
     }
+  }
+  for (const candidate of [root.data, root.result, root.payload, data.data, data.result, result.data]) {
+    if (Array.isArray(candidate)) return candidate.map(asRecord).filter((row) => Object.keys(row).length > 0);
+  }
+  return [];
+}
+
+function trainNumberFromRow(row: JsonRecord): string {
+  const nestedTrain = asRecord(row.train);
+  return asText(first(
+    row.number, row.train_no, row.trainNo, row.train_number, row.trainNumber,
+    nestedTrain.number, nestedTrain.train_no, nestedTrain.trainNo, nestedTrain.train_number,
+  ));
+}
+
+function rowsFromNumberMap(value: unknown): JsonRecord[] {
+  const root = asRecord(value);
+  const containers = [root, asRecord(root.data), asRecord(root.result), asRecord(root.payload)];
+  for (const candidate of containers) {
+    const entries = Object.entries(candidate).filter(([key, item]) => /^\d{5}$/.test(key) && (typeof item === "string" || (item && typeof item === "object")));
+    if (entries.length) return entries.map(([number, item]) => ({
+      ...(typeof item === "object" && !Array.isArray(item) ? asRecord(item) : { name: item }),
+      number,
+    }));
   }
   return [];
 }
@@ -194,10 +219,24 @@ export async function searchLokoStations(query: string): Promise<LokoSearchStati
 
 export async function searchLokoBetween(from: string, to: string, date: string): Promise<LokoSearchTrain[]> {
   const value = await lokoPost("/api/v1/search/route", { from, to, date: normalizeJourneyDate(date) });
-  const rows = responseRows(value, ["trains", "results", "items"]);
-  return rows.flatMap((row) => {
-    const number = asText(first(row.number, row.train_no, row.train_number));
-    return number ? [{ number, name: asText(first(row.name, row.train_name), number), type: asText(first(row.type, row.category), "Train"), from: asText(first(row.from, row.from_name), from), to: asText(first(row.to, row.to_name), to), departure: formatTime(first(row.departure, row.departure_time)), arrival: formatTime(first(row.arrival, row.arrival_time)), startDate: normalizeJourneyDate(date), status: "Direct train" }] : [];
+  const rows = responseRows(value, ["trains", "results", "items", "direct_trains", "directTrains"]);
+  const source = rows.length ? rows : rowsFromNumberMap(value);
+  return source.flatMap((row) => {
+    const number = trainNumberFromRow(row);
+    if (!/^\d{5}$/.test(number)) return [];
+    const origin = asRecord(first(row.from, row.origin, row.source));
+    const destination = asRecord(first(row.to, row.destination, row.dest));
+    return [{
+      number,
+      name: asText(first(row.name, row.train_name, row.trainName, asRecord(row.train).name), number),
+      type: asText(first(row.type, row.category, row.train_type), "Train"),
+      from: asText(first(origin.name, origin.station_name, origin.code, row.from_name, row.from_code, typeof row.from === "string" ? row.from : undefined), from),
+      to: asText(first(destination.name, destination.station_name, destination.code, row.to_name, row.to_code, typeof row.to === "string" ? row.to : undefined), to),
+      departure: formatTime(first(row.departure, row.departure_time, row.dep_time, row.from_departure)),
+      arrival: formatTime(first(row.arrival, row.arrival_time, row.arr_time, row.to_arrival)),
+      startDate: normalizeJourneyDate(date),
+      status: "Direct train",
+    }];
   });
 }
 
@@ -317,22 +356,21 @@ export async function fetchLokoTrain(
   liveOnly = false,
 ): Promise<{ train: Train | null; error: string | null; status: number; code: string | null }> {
   try {
-    const livePromise = lokoPost("/api/v1/train/live/status", {
+    let liveError: unknown = null;
+    const liveResponse = await lokoPost("/api/v1/train/live/status", {
       train_number: number,
       date: normalizeJourneyDate(date),
+    }).catch((cause) => {
+      liveError = cause;
+      return null;
     });
-    const schedulePromise = liveOnly
-      ? Promise.resolve(null)
-      : lokoPost("/api/v1/train/schedule", { train: number });
-
-    const liveResponse = await livePromise;
     const scheduleResponse = liveOnly
       ? null
-      : await schedulePromise.catch((cause) => {
+      : await lokoPost("/api/v1/train/schedule", { train: number }).catch((cause) => {
           console.warn("Loko timetable is unavailable; continuing with live status:", cause);
           return null;
         });
-    let live = unwrap(liveResponse);
+    let live = liveResponse ? unwrap(liveResponse) : {};
     // A current-station label by itself is not proof of a usable live position.
     // Use the documented single-train tracked-run endpoint when the status response
     // has neither coordinates, an explicit live flag, nor an observation timestamp.
@@ -357,11 +395,17 @@ export async function fetchLokoTrain(
             ...live,
             _trackedRunIsLive: isTrueFlag(first(tracked.isLive, tracked.is_live)),
           };
+          // The single-train fallback can still provide live data when the primary
+          // status endpoint is blocked.
+          liveError = null;
         }
       } catch (cause) {
         console.warn("Loko tracked-run position is unavailable; keeping live status response:", cause);
       }
     }
+    if (liveError && !scheduleResponse) throw liveError;
+    if (liveError && liveOnly) throw liveError;
+
     const schedule = scheduleResponse ? unwrap(scheduleResponse) : {};
     const liveRows = findRows(live.days_schedule, live.route, live.stations);
     const scheduleRows = scheduleResponse
@@ -463,7 +507,14 @@ export async function fetchLokoTrain(
       },
     };
 
-    return { train, error: null, status: 200, code: null };
+    const liveErrorMessage = liveError instanceof Error ? liveError.message : liveError ? "Loko live status is unavailable." : null;
+    const liveErrorStatus = liveError instanceof LokoApiError ? liveError.status : liveError ? 503 : 200;
+    return {
+      train,
+      error: liveErrorMessage,
+      status: liveErrorStatus,
+      code: liveError ? (liveErrorStatus === 400 ? "LOKO_INVALID_REQUEST" : "LOKO_REQUEST_FAILED") : null,
+    };
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : "Unable to reach Loko.";
     const status = cause instanceof LokoApiError ? cause.status : 503;

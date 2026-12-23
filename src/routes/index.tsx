@@ -82,6 +82,25 @@ function parseIndianDate(value: string): string | null {
   return `${year}-${match[2]}-${match[1]}`;
 }
 
+function markLiveObservationUnavailable(train: Train): Train {
+  if (!train.live) return train;
+  return {
+    ...train,
+    current: -1,
+    live: {
+      ...train.live,
+      isLive: false,
+      freshness: "STALE",
+      statusText: "Live status unavailable",
+      currentStation: "",
+      nextStation: "",
+      nextStationCode: "",
+      latitude: Number.NaN,
+      longitude: Number.NaN,
+    },
+  };
+}
+
 function Index() {
   const requestVersion = useRef(0);
   const isLoadingRef = useRef(false);
@@ -129,18 +148,12 @@ function Index() {
       if (refresh && result.error && selected?.live) {
         // Any provider/API error invalidates the previous live claim, even if
         // the response also contains a cached train object.
-        setSelected({
-          ...selected,
-          live: { ...selected.live, isLive: false, freshness: "STALE" },
-        });
+        setSelected(markLiveObservationUnavailable(selected));
       } else if (nextTrain || !refresh) {
         setSelected(nextTrain);
       } else if (refresh && selected?.live) {
         // A response without a train observation cannot keep an old LIVE label.
-        setSelected({
-          ...selected,
-          live: { ...selected.live, isLive: false, freshness: "STALE" },
-        });
+        setSelected(markLiveObservationUnavailable(selected));
       }
       if (nextTrain) {
         const reference = journeyReference(nextTrain);
@@ -150,7 +163,12 @@ function Index() {
       if (result.error) setError(`${result.error} (${result.code ?? result.status})`);
     } catch (cause) {
       if (version !== requestVersion.current) return;
-      if (!refresh) setSelected(undefined);
+      if (!refresh) {
+        setSelected(undefined);
+      } else if (selected?.live) {
+        // A failed refresh must not leave the previous live position visible.
+        setSelected(markLiveObservationUnavailable(selected));
+      }
       const detail = cause instanceof Error ? cause.message : String(cause);
       console.error("Railstar live-status request failed:", cause);
       setError(detail ? `Request failed: ${detail.slice(0, 180)}` : "Unable to load train status. Check Runtime Logs.");
@@ -162,6 +180,9 @@ function Index() {
     }
   }
 
+  // Keep the latest loader available to the polling effect without restarting its timer on every render.
+  const loadTrainRef = useRef(loadTrain);
+  loadTrainRef.current = loadTrain;
 
   function choose(train: JourneyReference, exactJourney = false) {
     setQuery(train.number);
@@ -199,6 +220,18 @@ function Index() {
       ? new Date(`${resultDate}T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })
       : "Selected journey"
     : "Selected journey";
+
+  useEffect(() => {
+    if (!selected?.number || !resultDate) return;
+    const trainNumber = selected.number;
+    const journeyDate = resultDate;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void loadTrainRef.current(trainNumber, journeyDate, true);
+      }
+    }, 65_000);
+    return () => window.clearInterval(timer);
+  }, [selected?.number, resultDate]);
 
   return (
     <>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchLokoTrain } from "@/lib/loko-client";
+import { fetchLokoTrain, searchLokoBetween } from "@/lib/loko-client";
 
 describe("Loko train mapping", () => {
   beforeEach(() => {
@@ -39,6 +39,30 @@ describe("Loko train mapping", () => {
     expect(result.train?.delay).toBe(0);
     expect(result.train?.live?.delayAvailable).toBe(true);
     expect(result.train?.live?.isLive).toBe(true);
+  });
+
+  it("keeps the timetable when the live status endpoint is blocked", async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock
+      .mockResolvedValueOnce(new Response("Have a nice day!", { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        data: {
+          stations: [
+            { station_code: "MMCT", station_name: "Mumbai Central", departure_time: "17:00", distance_km: 0 },
+            { station_code: "NDLS", station_name: "New Delhi", arrival_time: "08:32", distance_km: 1384 },
+          ],
+          origin: { name: "Mumbai Central" },
+          destination: { name: "New Delhi" },
+        },
+      }), { status: 200 }));
+
+    const result = await fetchLokoTrain("12841", "2026-12-23");
+
+    expect(result.train).not.toBeNull();
+    expect(result.train?.stations).toHaveLength(2);
+    expect(result.train?.live?.isLive).toBe(false);
+    expect(result.train?.live?.statusText).toBe("Live status unavailable");
+    expect(result.error).toContain("blocked");
   });
 
   it("does not claim delay is zero when Loko omits delay", async () => {
@@ -107,5 +131,66 @@ describe("Loko train mapping", () => {
     expect(result.train).toBeNull();
     expect(result.error).toContain("valid journey start date");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("Loko between-stations search", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("maps the documented root trains array and camel-case train number", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({
+      from: "HYB",
+      to: "CSMT",
+      count: 1,
+      trains: [{
+        trainNo: "17032",
+        name: "Mumbai Express",
+        from: { code: "HYB", name: "Hyderabad Deccan" },
+        to: { code: "CSMT", name: "Mumbai CSMT" },
+        departure: "20:10",
+        arrival: "08:15",
+      }],
+    }), { status: 200 }));
+
+    const result = await searchLokoBetween("HYB", "CSMT", "2026-12-23");
+
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({
+      number: "17032",
+      name: "Mumbai Express",
+      from: "Hyderabad Deccan",
+      to: "Mumbai CSMT",
+      departure: "20:10",
+      arrival: "08:15",
+    });
+    expect(JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body))).toEqual({
+      from: "HYB",
+      to: "CSMT",
+      date: "2026-12-23",
+    });
+  });
+
+  it("maps a result array and a train-number keyed object", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        result: [{ train_number: "17032", train_name: "Mumbai Express" }],
+      }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        data: { "17032": "Mumbai Express" },
+      }), { status: 200 }));
+
+    const first = await searchLokoBetween("HYB", "CSMT", "2026-12-23");
+    const second = await searchLokoBetween("HYB", "CSMT", "2026-12-23");
+
+    expect(first[0]?.number).toBe("17032");
+    expect(second[0]).toMatchObject({ number: "17032", name: "Mumbai Express" });
   });
 });
