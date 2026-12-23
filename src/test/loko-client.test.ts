@@ -71,6 +71,21 @@ describe("Loko train mapping", () => {
     expect(Number.isNaN(result.train?.stations[0]?.distance)).toBe(true);
   });
 
+  it("normalizes a US-formatted browser date to the correct ISO date", async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { running_status: "not_started" } }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { stations: [] } }), { status: 200 }));
+
+    await fetchLokoTrain("12951", "12/22/2026");
+
+    const liveRequest = fetchMock.mock.calls[0]?.[1];
+    expect(JSON.parse(String(liveRequest?.body))).toEqual({
+      train_number: "12951",
+      date: "2026-12-22",
+    });
+  });
+
   it("rejects an impossible ISO journey date before making requests", async () => {
     const fetchMock = vi.mocked(fetch);
     const result = await fetchLokoTrain("12951", "2026-02-30");
