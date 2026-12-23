@@ -342,7 +342,18 @@ export async function fetchLokoTrain(
         updatedAt,
         freshness: hasFreshObservation ? "FRESH" : updatedAt ? "STALE" : "UNKNOWN",
         delayAvailable: delayValue !== undefined && delayValue !== null && Number.isFinite(Number(first(delayRecord.minutes, delayRecord.mins, delayValue))),
-        startDate: normalizeJourneyDate(asText(first(live.date, live.start_date, live.startDate), date)),
+        // Provider date fields can be absent or use an unexpected display format.
+        // The requested ISO date is already validated above, so never discard a valid
+        // train response solely because its optional echoed date cannot be parsed.
+        startDate: (() => {
+          const providerDate = asText(first(live.date, live.start_date, live.startDate));
+          if (!providerDate) return normalizeJourneyDate(date);
+          try {
+            return normalizeJourneyDate(providerDate);
+          } catch {
+            return normalizeJourneyDate(date);
+          }
+        })(),
         status,
         statusText: status === "running" ? "Running" : status === "end" || status === "completed" ? "Journey completed" : status === "not_started" ? "Not started" : status === "cancelled" ? "Cancelled" : status,
         trackingMode: "Loko",
