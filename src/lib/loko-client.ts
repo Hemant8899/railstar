@@ -64,12 +64,12 @@ function normalizeJourneyDate(value: string): string {
     return candidate;
   };
 
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(trimmed)) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     const [year, month, day] = trimmed.split("-").map(Number);
     return toIsoDate(year, month, day);
   }
 
-  const slashDate = trimmed.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);
+  const slashDate = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (slashDate) {
     const firstPart = Number(slashDate[1]);
     const secondPart = Number(slashDate[2]);
