@@ -432,7 +432,7 @@ export async function fetchLokoTrain(
         eta: asText(first(live.next_arrival, live.next_arrival_time, live.eta, live.expected_arrival)) || undefined,
         exceptions: [live.cancelled_info, live.rescheduled_info].filter(Boolean).map((item) => typeof item === "string" ? item : JSON.stringify(item)),
         previousStation: asText(first(live.previous_station, live.previousStation)),
-        currentStation: currentName || currentCode,
+        currentStation: currentName || (hasFreshObservation || hasProviderLivePosition ? currentCode : ""),
         nextStation: nextStationName || nextStationCode,
         nextStationCode,
         speedKmph: asNumber(first(live.speed, live.speed_kmph), NaN),
