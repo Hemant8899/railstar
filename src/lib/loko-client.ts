@@ -255,7 +255,12 @@ async function lokoPost(path: string, body: JsonRecord): Promise<JsonRecord> {
     parsed = JSON.parse(raw);
   } catch {
     if (raw.trim() === "Have a nice day!") {
-      throw new LokoApiError("Loko blocked this request. Open Railstar directly in a browser and retry.", response.status);
+      const origin = typeof window !== "undefined" ? window.location.origin : "unavailable";
+      const userAgent = typeof navigator !== "undefined" ? navigator.userAgent : "unavailable";
+      const contentType = response.headers.get("content-type") ?? "unknown";
+      const diagnostic = `origin=${origin}; userAgent=${userAgent}; contentType=${contentType}; responseBytes=${new TextEncoder().encode(raw).length}`;
+      console.error("[Railstar Loko] Provider blocked request:", diagnostic);
+      throw new LokoApiError(`Loko blocked this request. Diagnostic: ${diagnostic}`, response.status);
     }
     throw new LokoApiError("Loko returned an unexpected non-JSON response.", response.status);
   }
