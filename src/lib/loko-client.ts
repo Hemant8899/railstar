@@ -356,22 +356,21 @@ export async function fetchLokoTrain(
   liveOnly = false,
 ): Promise<{ train: Train | null; error: string | null; status: number; code: string | null }> {
   try {
-    const livePromise = lokoPost("/api/v1/train/live/status", {
+    let liveError: unknown = null;
+    const liveResponse = await lokoPost("/api/v1/train/live/status", {
       train_number: number,
       date: normalizeJourneyDate(date),
+    }).catch((cause) => {
+      liveError = cause;
+      return null;
     });
-    const schedulePromise = liveOnly
-      ? Promise.resolve(null)
-      : lokoPost("/api/v1/train/schedule", { train: number });
-
-    const liveResponse = await livePromise;
     const scheduleResponse = liveOnly
       ? null
-      : await schedulePromise.catch((cause) => {
+      : await lokoPost("/api/v1/train/schedule", { train: number }).catch((cause) => {
           console.warn("Loko timetable is unavailable; continuing with live status:", cause);
           return null;
         });
-    let live = unwrap(liveResponse);
+    let live = liveResponse ? unwrap(liveResponse) : {};
     // A current-station label by itself is not proof of a usable live position.
     // Use the documented single-train tracked-run endpoint when the status response
     // has neither coordinates, an explicit live flag, nor an observation timestamp.
@@ -396,11 +395,17 @@ export async function fetchLokoTrain(
             ...live,
             _trackedRunIsLive: isTrueFlag(first(tracked.isLive, tracked.is_live)),
           };
+          // The single-train fallback can still provide live data when the primary
+          // status endpoint is blocked.
+          liveError = null;
         }
       } catch (cause) {
         console.warn("Loko tracked-run position is unavailable; keeping live status response:", cause);
       }
     }
+    if (liveError && !scheduleResponse) throw liveError;
+    if (liveError && liveOnly) throw liveError;
+
     const schedule = scheduleResponse ? unwrap(scheduleResponse) : {};
     const liveRows = findRows(live.days_schedule, live.route, live.stations);
     const scheduleRows = scheduleResponse
@@ -502,7 +507,14 @@ export async function fetchLokoTrain(
       },
     };
 
-    return { train, error: null, status: 200, code: null };
+    const liveErrorMessage = liveError instanceof Error ? liveError.message : liveError ? "Loko live status is unavailable." : null;
+    const liveErrorStatus = liveError instanceof LokoApiError ? liveError.status : liveError ? 503 : 200;
+    return {
+      train,
+      error: liveErrorMessage,
+      status: liveErrorStatus,
+      code: liveError ? (liveErrorStatus === 400 ? "LOKO_INVALID_REQUEST" : "LOKO_REQUEST_FAILED") : null,
+    };
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : "Unable to reach Loko.";
     const status = cause instanceof LokoApiError ? cause.status : 503;
