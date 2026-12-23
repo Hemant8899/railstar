@@ -48,9 +48,11 @@ export function StationTracking({ train }: { train: Train }) {
   const rows = [
     { label: "Departed station", station: tracking.departed, fallback: train.live?.previousStation },
     {
-      label: isActuallyAtStation
-        ? "At station · last reported"
-        : "Live position · last reported",
+      label: !train.live?.isLive
+        ? "Provider position · time unavailable"
+        : isActuallyAtStation
+          ? "At station · last reported"
+          : "Live position · last reported",
       station: tracking.crossing,
       fallback: train.live?.currentStation,
     },
@@ -172,7 +174,7 @@ export function StationTracking({ train }: { train: Train }) {
                       {providerPosition ? "Provider position · timestamp unavailable" : isCurrent ? (isActuallyAtStation ? "At station · live confirmed" : "Live position reported · stop not confirmed") : hasPassed ? (station.isHalt === false ? "Passed without halt · confirmed by later live position" : "Crossed · confirmed by later live position") : hasLivePosition ? (station.isHalt === false ? "Upcoming passing point · no scheduled halt" : "Upcoming station") : (station.isHalt === false ? "Scheduled passing point · no halt" : "Scheduled station")}
                     </span>
                   </span>
-                  {isCurrent ? <span className="text-[10px] font-semibold text-primary">{isActuallyAtStation ? "AT STATION" : "LIVE"}</span> : hasPassed && station.isHalt === false ? <span className="text-[10px] font-semibold text-emerald-600">SKIPPED STATION</span> : null}
+                  {providerPosition ? <span className="text-[10px] font-semibold text-muted-foreground">POSITION</span> : isCurrent ? <span className="text-[10px] font-semibold text-primary">{isActuallyAtStation ? "AT STATION" : "LIVE"}</span> : hasPassed && station.isHalt === false ? <span className="text-[10px] font-semibold text-emerald-600">SKIPPED STATION</span> : null}
                 </li>
               );
             })}
