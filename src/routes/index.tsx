@@ -184,6 +184,19 @@ function Index() {
   const loadTrainRef = useRef(loadTrain);
   loadTrainRef.current = loadTrain;
 
+  useEffect(() => {
+    if (!selected?.number || !selected.live?.isLive) return;
+
+    const refreshLiveStatus = () => {
+      if (document.visibilityState !== "visible") return;
+      void loadTrain(selected.number, date, true);
+    };
+
+    const interval = window.setInterval(refreshLiveStatus, 65000);
+    return () => window.clearInterval(interval);
+  }, [selected?.number, selected?.live?.isLive, date]);
+
+
   function choose(train: JourneyReference, exactJourney = false) {
     setQuery(train.number);
     const journeyDate = exactJourney ? train.date : date;
