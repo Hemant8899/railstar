@@ -61,8 +61,14 @@ jobs:
             c.durable_objects.bindings.push({ name: "RAILSTAR_RATE_GUARD", class_name: durableObjectClass });
           }
           c.migrations ??= [];
-          if (!c.migrations.some((migration) => (migration.new_sqlite_classes ?? []).includes(durableObjectClass) || (migration.new_classes ?? []).includes(durableObjectClass))) {
-            c.migrations.push({ tag: "railstar-rate-guard-v2", new_sqlite_classes: [durableObjectClass] });
+          if (!c.migrations.some((migration) => migration.tag === "railstar-rate-guard-v1")) {
+            c.migrations.unshift({ tag: "railstar-rate-guard-v1", new_sqlite_classes: ["RailstarRateGuard"] });
+          }
+          if (!c.migrations.some((migration) => migration.tag === "railstar-rate-guard-v2")) {
+            c.migrations.push({
+              tag: "railstar-rate-guard-v2",
+              renamed_classes: [{ from: "RailstarRateGuard", to: durableObjectClass }],
+            });
           }
           fs.writeFileSync(p, JSON.stringify(c, null, 2));
           console.log(`Deploy target: ${c.name}; entry: ${c.main}; Durable Object binding: RAILSTAR_RATE_GUARD; class: ${durableObjectClass}`);
