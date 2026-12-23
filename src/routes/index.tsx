@@ -144,32 +144,6 @@ function Index() {
     }
   }
 
-  useEffect(() => {
-    if (!selected?.live || selected.live.status !== "running") return;
-    const startDate = selected.live.startDate ?? date;
-    const refreshAutomatically = () => {
-      if (
-        document.visibilityState === "visible" &&
-        navigator.onLine &&
-        !isLoadingRef.current
-      ) {
-        void loadTrain(selected.number, startDate, true);
-      }
-    };
-    // Keep the live position current without requiring the user to press Refresh.
-    const timer = window.setInterval(refreshAutomatically, 60000);
-    // Catch up immediately when the user returns to the app or connectivity is restored.
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") refreshAutomatically();
-    };
-    window.addEventListener("online", refreshAutomatically);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("online", refreshAutomatically);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [selected?.number, selected?.live?.startDate, selected?.live?.status, date]);
 
   function choose(train: JourneyReference, exactJourney = false) {
     setQuery(train.number);
