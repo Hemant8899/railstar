@@ -86,6 +86,20 @@ describe("Loko train mapping", () => {
     });
   });
 
+  it("falls back to the requested date when Loko echoes an unrecognized date", async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        data: { running_status: "not_started", date: "22-12-2026" },
+      }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { stations: [] } }), { status: 200 }));
+
+    const result = await fetchLokoTrain("12951", "2026-12-22");
+
+    expect(result.error).toBeNull();
+    expect(result.train?.live?.startDate).toBe("2026-12-22");
+  });
+
   it("rejects an impossible ISO journey date before making requests", async () => {
     const fetchMock = vi.mocked(fetch);
     const result = await fetchLokoTrain("12951", "2026-02-30");
