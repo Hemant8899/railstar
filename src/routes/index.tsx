@@ -162,6 +162,9 @@ function Index() {
     }
   }
 
+  // Keep the latest loader available to the polling effect without restarting its timer on every render.
+  const loadTrainRef = useRef(loadTrain);
+  loadTrainRef.current = loadTrain;
 
   function choose(train: JourneyReference, exactJourney = false) {
     setQuery(train.number);
@@ -199,6 +202,18 @@ function Index() {
       ? new Date(`${resultDate}T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })
       : "Selected journey"
     : "Selected journey";
+
+  useEffect(() => {
+    if (!selected?.number || !resultDate) return;
+    const trainNumber = selected.number;
+    const journeyDate = resultDate;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void loadTrainRef.current(trainNumber, journeyDate, true);
+      }
+    }, 65_000);
+    return () => window.clearInterval(timer);
+  }, [selected?.number, resultDate]);
 
   return (
     <>
