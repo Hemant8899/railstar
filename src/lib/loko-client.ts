@@ -55,6 +55,10 @@ class LokoApiError extends Error {
   }
 }
 
+function isTrueFlag(value: unknown): boolean {
+  return value === true || value === 1 || (typeof value === "string" && ["true", "1", "yes"].includes(value.trim().toLowerCase()));
+}
+
 function parseObservationTimestamp(value: string): number | null {
   if (!value.trim()) return null;
   const numeric = Number(value);
@@ -328,14 +332,31 @@ export async function fetchLokoTrain(
           return null;
         });
     let live = unwrap(liveResponse);
-    // The detailed status response can omit a train's map position. Ask the
-    // documented tracked-run endpoint for this train only; never scan the live map.
-    const hasPositionInStatus = first(live.curStn, live.cur_stn, live.current_stn, live.current_station, live.currentStation, live.lat, live.latitude, live.lng, live.longitude) !== undefined;
-    if (!hasPositionInStatus) {
+    // A current-station label by itself is not proof of a usable live position.
+    // Use the documented single-train tracked-run endpoint when the status response
+    // has neither coordinates, an explicit live flag, nor an observation timestamp.
+    // Never scan the network-wide live map.
+    const hasCoordinatesInStatus =
+      Number.isFinite(asNumber(first(live.lat, live.latitude), NaN)) &&
+      Number.isFinite(asNumber(first(live.lng, live.longitude), NaN));
+    const hasLiveFlagInStatus = isTrueFlag(first(live.isLive, live.is_live));
+    const hasObservationTimeInStatus = first(
+      live.updated_at, live.updatedAt, live.last_updated_at, live.lastUpdatedAt,
+      live.last_seen_time, live.lastSeenTime, live.last_seen_at, live.lastSeenAt,
+      live.last_update, live.lastUpdate, live.last_update_time, live.lastUpdateTime,
+      live.updated_time, live.updatedTime, live.observed_at, live.observedAt, live.timestamp,
+    ) !== undefined;
+    if (!hasCoordinatesInStatus && !hasLiveFlagInStatus && !hasObservationTimeInStatus) {
       try {
         const trackedResponse = await lokoGet(`/api/v1/live/train/${encodeURIComponent(number)}`);
         const tracked = trackedRunRecord(trackedResponse, number);
-        if (tracked) live = { ...tracked, ...live, _trackedRunIsLive: first(tracked.isLive, tracked.is_live) === true };
+        if (tracked) {
+          live = {
+            ...tracked,
+            ...live,
+            _trackedRunIsLive: isTrueFlag(first(tracked.isLive, tracked.is_live)),
+          };
+        }
       } catch (cause) {
         console.warn("Loko tracked-run position is unavailable; keeping live status response:", cause);
       }
@@ -348,7 +369,7 @@ export async function fetchLokoTrain(
     const rows = scheduleRows.length ? scheduleRows : liveRows;
     const stations = rows.map(mapStation).filter((station): station is Station => station !== null);
 
-    const trackedRunIsLive = live._trackedRunIsLive === true;
+    const trackedRunIsLive = isTrueFlag(live._trackedRunIsLive) || isTrueFlag(first(live.isLive, live.is_live));
     const status = asText(first(live.running_status, live.runningStatus, live.status, trackedRunIsLive ? "running" : undefined), "unknown").toLowerCase();
     const currentStation = first(live.curStn, live.cur_stn, live.current_stn, live.current_station, live.currentStation);
     const currentRecord = asRecord(currentStation);
