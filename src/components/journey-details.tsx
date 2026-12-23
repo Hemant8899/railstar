@@ -37,7 +37,7 @@ export function JourneyDetails({ train }: { train: Train }) {
     ["Stations", String(train.stations.length)],
     ["Run status", live.statusText],
     ["Tracking", live.isLive ? live.trackingMode : "Timetable only"],
-    ["Reported delay", live.isLive ? `${train.delay} min` : "Unavailable"],
+    ["Reported delay", live.isLive && live.delayAvailable ? `${train.delay} min` : "Unavailable"],
     ["Distance covered", live.isLive ? distanceValue : "Unavailable"],
     ["Previous station", live.previousStation || "Unavailable"],
     ["Next station", live.nextStation || "Unavailable"],
@@ -168,7 +168,7 @@ export function StationArrivals({ train }: { train: Train }) {
                   <p className="text-xs font-semibold">
                     {station.platform === "—" ? "Unavailable" : station.platform}
                   </p>
-                  <p className="mt-1 text-[10px] text-muted-foreground">{station.distance} km</p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">{Number.isFinite(station.distance) ? `${station.distance} km` : "Distance unavailable"}</p>
                 </div>
               </div>
             </div>
