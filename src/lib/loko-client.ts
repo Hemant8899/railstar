@@ -31,8 +31,8 @@ function formatTime(value: unknown): string {
     return formatTime(first(record.time, record.value, record.hhmm, record.hh_mm, record.scheduled, record.arrival, record.departure));
   }
   const raw = String(value).trim();
-  if (/^\\d{1,2}:\\d{2}(:\\d{2})?$/.test(raw)) return raw.slice(0, 5).padStart(5, "0");
-  if (/^\\d{3,4}$/.test(raw)) {
+  if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(raw)) return raw.slice(0, 5).padStart(5, "0");
+  if (/^\d{3,4}$/.test(raw)) {
     const digits = raw.padStart(4, "0");
     const hours = Number(digits.slice(0, 2));
     const minutes = Number(digits.slice(2));
