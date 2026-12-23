@@ -180,11 +180,17 @@ async function lokoPost(path: string, body: JsonRecord): Promise<JsonRecord> {
 }
 
 function unwrap(value: JsonRecord): JsonRecord {
-  return asRecord(value.data ?? value.result ?? value);
+  const payload = value.data ?? value.result ?? value;
+  if (Array.isArray(payload)) return { stations: payload };
+  return asRecord(payload);
 }
 
 function findRows(...sources: unknown[]): JsonRecord[] {
   for (const source of sources) {
+    if (Array.isArray(source)) {
+      const rows = source.map(asRecord).filter((row) => Object.keys(row).length > 0);
+      if (rows.length) return rows;
+    }
     if (Array.isArray(source)) return source.map(asRecord).filter((row) => Object.keys(row).length > 0);
     const record = asRecord(source);
     for (const key of ["stations", "route", "schedule", "stops", "days_schedule", "daysSchedule", "data", "results"]) {
@@ -260,7 +266,7 @@ export async function fetchLokoTrain(
     const schedule = scheduleResponse ? unwrap(scheduleResponse) : {};
     const liveRows = findRows(live.days_schedule, live.route, live.stations);
     const scheduleRows = scheduleResponse
-      ? findRows(schedule.stations, schedule.route, schedule.schedule, schedule.data, scheduleResponse)
+      ? findRows(schedule.stations, schedule.route, schedule.schedule, schedule.data, scheduleResponse.data, scheduleResponse.result, scheduleResponse)
       : [];
     const rows = scheduleRows.length ? scheduleRows : liveRows;
     const stations = rows.map(mapStation).filter((station): station is Station => station !== null);
