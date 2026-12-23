@@ -41,6 +41,30 @@ describe("Loko train mapping", () => {
     expect(result.train?.live?.isLive).toBe(true);
   });
 
+  it("keeps the timetable when the live status endpoint is blocked", async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock
+      .mockResolvedValueOnce(new Response("Have a nice day!", { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        data: {
+          stations: [
+            { station_code: "MMCT", station_name: "Mumbai Central", departure_time: "17:00", distance_km: 0 },
+            { station_code: "NDLS", station_name: "New Delhi", arrival_time: "08:32", distance_km: 1384 },
+          ],
+          origin: { name: "Mumbai Central" },
+          destination: { name: "New Delhi" },
+        },
+      }), { status: 200 }));
+
+    const result = await fetchLokoTrain("12841", "2026-12-23");
+
+    expect(result.train).not.toBeNull();
+    expect(result.train?.stations).toHaveLength(2);
+    expect(result.train?.live?.isLive).toBe(false);
+    expect(result.train?.live?.statusText).toBe("Live status unavailable");
+    expect(result.error).toContain("blocked");
+  });
+
   it("does not claim delay is zero when Loko omits delay", async () => {
     const fetchMock = vi.mocked(fetch);
     fetchMock
