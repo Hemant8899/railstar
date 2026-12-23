@@ -43,25 +43,29 @@ jobs:
           import fs from "node:fs";
           const p = ".output/server/wrangler.json";
           const c = JSON.parse(fs.readFileSync(p, "utf8"));
-          c.name = "railtrack";
+          const durableObjectClass = "RailstarRateGuardV2";
+          c.name = "railstar";
           c.main = "railstar-worker.mjs";
           fs.writeFileSync(".output/server/railstar-worker.mjs", [
             'import worker from "./index.mjs";',
             'export default worker;',
-            'export { RailstarRateGuard } from "./railstar-rate-guard.mjs";',
+            'export { RailstarRateGuard as RailstarRateGuardV2 } from "./railstar-rate-guard.mjs";',
             "",
           ].join("\n"));
           c.durable_objects ??= {};
           c.durable_objects.bindings ??= [];
-          if (!c.durable_objects.bindings.some((binding) => binding.name === "RAILSTAR_RATE_GUARD")) {
-            c.durable_objects.bindings.push({ name: "RAILSTAR_RATE_GUARD", class_name: "RailstarRateGuard" });
+          const binding = c.durable_objects.bindings.find((item) => item.name === "RAILSTAR_RATE_GUARD");
+          if (binding) {
+            binding.class_name = durableObjectClass;
+          } else {
+            c.durable_objects.bindings.push({ name: "RAILSTAR_RATE_GUARD", class_name: durableObjectClass });
           }
           c.migrations ??= [];
-          if (!c.migrations.some((migration) => (migration.new_sqlite_classes ?? []).includes("RailstarRateGuard") || (migration.new_classes ?? []).includes("RailstarRateGuard"))) {
-            c.migrations.push({ tag: "railstar-rate-guard-v1", new_sqlite_classes: ["RailstarRateGuard"] });
+          if (!c.migrations.some((migration) => (migration.new_sqlite_classes ?? []).includes(durableObjectClass) || (migration.new_classes ?? []).includes(durableObjectClass))) {
+            c.migrations.push({ tag: "railstar-rate-guard-v2", new_sqlite_classes: [durableObjectClass] });
           }
           fs.writeFileSync(p, JSON.stringify(c, null, 2));
-          console.log(`Deploy target: ${c.name}; entry: ${c.main}; Durable Object binding: RAILSTAR_RATE_GUARD`);
+          console.log(`Deploy target: ${c.name}; entry: ${c.main}; Durable Object binding: RAILSTAR_RATE_GUARD; class: ${durableObjectClass}`);
           NODE
           bunx --yes wrangler@4 deploy --dry-run --config .output/server/wrangler.json
 
