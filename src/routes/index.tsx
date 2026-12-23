@@ -67,12 +67,12 @@ export const Route = createFileRoute("/")({
 
 
 function formatIndianDate(isoDate: string): string {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(isoDate);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
   return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
 }
 
 function parseIndianDate(value: string): string | null {
-  const match = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(value.trim());
+  const match = /^(\d{2})\\/(\d{2})\\/(\d{4})$/.exec(value.trim());
   if (!match) return null;
   const day = Number(match[1]);
   const month = Number(match[2]);
@@ -329,12 +329,12 @@ function Index() {
                     inputMode="numeric"
                     autoComplete="off"
                     maxLength={10}
-                    pattern="\\d{2}/\\d{2}/\\d{4}"
+                    pattern="\d{2}/\d{2}/\d{4}"
                     placeholder="DD/MM/YYYY"
                     aria-label="Journey start date in DD/MM/YYYY format"
                     value={dateInput}
                     onChange={(e) => {
-                      const value = e.target.value.replace(/[^\\d/]/g, "").slice(0, 10);
+                      const value = e.target.value.replace(/[^\d/]/g, "").slice(0, 10);
                       setDateInput(value);
                       const parsed = parseIndianDate(value);
                       if (parsed) setDate(parsed);
