@@ -55,7 +55,13 @@ function parseObservationTimestamp(value: string): number | null {
 
 function normalizeJourneyDate(value: string): string {
   const trimmed = value.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const parsedDate = new Date(`${trimmed}T00:00:00Z`);
+    if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== trimmed) {
+      throw new Error("Choose a valid journey start date.");
+    }
+    return trimmed;
+  }
   const indian = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (indian) {
     const [, day, month, year] = indian;
