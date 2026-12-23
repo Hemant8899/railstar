@@ -26,8 +26,18 @@ function asNumber(value: unknown, fallback = 0): number {
 
 function formatTime(value: unknown): string {
   if (value === undefined || value === null || value === "") return "—";
-  const raw = String(value);
-  if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(raw)) return raw.slice(0, 5).padStart(5, "0");
+  if (typeof value === "object") {
+    const record = asRecord(value);
+    return formatTime(first(record.time, record.value, record.hhmm, record.hh_mm, record.scheduled, record.arrival, record.departure));
+  }
+  const raw = String(value).trim();
+  if (/^\\d{1,2}:\\d{2}(:\\d{2})?$/.test(raw)) return raw.slice(0, 5).padStart(5, "0");
+  if (/^\\d{3,4}$/.test(raw)) {
+    const digits = raw.padStart(4, "0");
+    const hours = Number(digits.slice(0, 2));
+    const minutes = Number(digits.slice(2));
+    if (hours <= 23 && minutes <= 59) return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+  }
   const parsed = new Date(raw);
   if (Number.isNaN(parsed.getTime())) return raw;
   return new Intl.DateTimeFormat("en-GB", {
@@ -36,7 +46,7 @@ function formatTime(value: unknown): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).format(parsed);
-}
+}}
 
 class LokoApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -199,9 +209,10 @@ async function lokoPost(path: string, body: JsonRecord): Promise<JsonRecord> {
 
 function unwrap(value: JsonRecord): JsonRecord {
   const payload = value.data ?? value.result ?? value;
-  if (Array.isArray(payload)) return { stations: payload };
-  return asRecord(payload);
-}
+  if (Array.isArray(payload)) return { ...value, stations: payload };
+  // Preserve envelope metadata and let the nested payload override it.
+  return { ...value, ...asRecord(payload) };
+}}
 
 function findRows(...sources: unknown[]): JsonRecord[] {
   for (const source of sources) {
@@ -211,11 +222,11 @@ function findRows(...sources: unknown[]): JsonRecord[] {
     }
     if (Array.isArray(source)) return source.map(asRecord).filter((row) => Object.keys(row).length > 0);
     const record = asRecord(source);
-    for (const key of ["stations", "route", "schedule", "stops", "days_schedule", "daysSchedule", "data", "results"]) {
+    for (const key of ["stations", "route", "schedule", "stops", "days_schedule", "daysSchedule", "daySchedules", "stop_times", "data", "results"]) {
       const candidate = record[key];
       if (Array.isArray(candidate)) return candidate.map(asRecord).filter((row) => Object.keys(row).length > 0);
       const nested = asRecord(candidate);
-      for (const nestedKey of ["stations", "route", "stops", "schedule", "days_schedule"]) {
+      for (const nestedKey of ["stations", "route", "stops", "schedule", "days_schedule", "daysSchedule", "stop_times"]) {
         if (Array.isArray(nested[nestedKey])) {
           return (nested[nestedKey] as unknown[]).map(asRecord).filter((row) => Object.keys(row).length > 0);
         }
@@ -229,20 +240,34 @@ function mapStation(row: JsonRecord): Station | null {
   const stationValue = asRecord(first(row.station, row.stop, row.location));
   const timetable = asRecord(row.timetable);
   const name = asText(first(
-    row.station_name, row.stationName, row.name, stationValue.name,
-    stationValue.station_name, stationValue.stationName,
+    row.station_name, row.stationName, row.stn_name, row.stnName, row.stop_name, row.stopName,
+    row.halt_name, row.haltName, row.name, stationValue.name, stationValue.station_name,
+    stationValue.stationName, stationValue.stn_name,
     typeof row.station === "string" ? row.station : undefined,
   ));
   const code = asText(first(
-    row.station_code, row.stationCode, row.code, stationValue.code,
-    stationValue.station_code, stationValue.stationCode,
+    row.station_code, row.stationCode, row.stn_code, row.stnCode, row.code,
+    stationValue.code, stationValue.station_code, stationValue.stationCode,
+    stationValue.stn_code, stationValue.stnCode,
   )).toUpperCase();
   if (!name && !code) return null;
 
-  const arrival = first(row.scheduled_arrival, row.scheduledArrival, row.arrival, row.arrival_time, row.arrivalTime, timetable.arrival, timetable.scheduled_arrival);
-  const departure = first(row.scheduled_departure, row.scheduledDeparture, row.departure, row.departure_time, row.departureTime, timetable.departure, timetable.scheduled_departure);
-  const actualArrival = first(row.actual_arrival, row.actualArrival, row.ata, timetable.actual_arrival);
-  const actualDeparture = first(row.actual_departure, row.actualDeparture, row.atd, timetable.actual_departure);
+  // Support both descriptive and compact timetable field names.
+  const arrival = first(
+    row.scheduled_arrival, row.scheduledArrival, row.sch_arrival, row.sch_arr,
+    row.arrival, row.arr, row.sta, row.arrival_time, row.arrivalTime, row.arr_time, row.arrTime,
+    timetable.arrival, timetable.scheduled_arrival, timetable.sch_arr, timetable.sta,
+  );
+  const departure = first(
+    row.scheduled_departure, row.scheduledDeparture, row.sch_departure, row.sch_dep,
+    row.departure, row.dep, row.std, row.departure_time, row.departureTime, row.dep_time, row.depTime,
+    timetable.departure, timetable.scheduled_departure, timetable.sch_dep, timetable.std,
+  );
+  const actualArrival = first(row.actual_arrival, row.actualArrival, row.act_arr, row.ata, timetable.actual_arrival);
+  const actualDeparture = first(row.actual_departure, row.actualDeparture, row.act_dep, row.atd, timetable.actual_departure);
+  const arrivalDay = asNumber(first(row.arrival_day, row.arrivalDay, row.arr_day, row.day), 1);
+  const departureDay = asNumber(first(row.departure_day, row.departureDay, row.dep_day, row.day), 1);
+  const haltFlag = first(row.is_halt, row.isHalt, row.halt, row.stoppage, row.stop_flag);
   return {
     name: name || code,
     code,
@@ -250,14 +275,15 @@ function mapStation(row: JsonRecord): Station | null {
     departure: formatTime(departure),
     actualArrival: actualArrival ? formatTime(actualArrival) : undefined,
     actualDeparture: actualDeparture ? formatTime(actualDeparture) : undefined,
-    distance: asNumber(first(row.distance_km, row.distanceKm, row.distance, row.km), NaN),
+    distance: asNumber(first(row.distance_km, row.distanceKm, row.distance, row.km, row.km_from_source), NaN),
     platform: asText(first(row.platform, row.platform_number, row.platformNumber), "—"),
     status: asText(first(row.status, row.state)) || undefined,
+    isHalt: haltFlag === undefined ? undefined : ![false, 0, "0", "false", "no", "N"].includes(haltFlag as never),
     provenance: actualArrival || actualDeparture ? "observed" : "scheduled",
-    arrivalDay: asNumber(first(row.arrival_day, row.arrivalDay, row.day), 1),
-    departureDay: asNumber(first(row.departure_day, row.departureDay, row.day), 1),
+    arrivalDay,
+    departureDay,
   };
-}
+}}
 
 export async function fetchLokoTrain(
   number: string,
@@ -290,10 +316,10 @@ export async function fetchLokoTrain(
     const stations = rows.map(mapStation).filter((station): station is Station => station !== null);
 
     const status = asText(first(live.running_status, live.runningStatus, live.status), "unknown").toLowerCase();
-    const currentStation = first(live.curStn, live.current_station, live.currentStation);
+    const currentStation = first(live.curStn, live.cur_stn, live.current_stn, live.current_station, live.currentStation);
     const currentRecord = asRecord(currentStation);
-    const currentCode = asText(first(currentRecord.code, currentRecord.station_code, currentRecord.stationCode, typeof currentStation === "string" ? currentStation : undefined)).toUpperCase();
-    const currentName = asText(first(currentRecord.name, currentRecord.station_name, currentRecord.stationName, live.curStnName, stations.find((station) => station.code === currentCode)?.name));
+    const currentCode = asText(first(currentRecord.code, currentRecord.station_code, currentRecord.stationCode, currentRecord.stn_code, typeof currentStation === "string" ? currentStation : undefined)).toUpperCase();
+    const currentName = asText(first(currentRecord.name, currentRecord.station_name, currentRecord.stationName, currentRecord.stn_name, live.curStnName, live.cur_stn_name, live.current_station_name, stations.find((station) => station.code === currentCode)?.name));
     const currentIndex = stations.findIndex((station) =>
       (currentCode && station.code === currentCode) ||
       (currentName && station.name.toLowerCase() === currentName.toLowerCase()),
@@ -301,12 +327,18 @@ export async function fetchLokoTrain(
     const delayValue = first(live.delay_min, live.delay_mins, live.delay, live.delayMinutes, live.delay_minutes);
     const delayRecord = asRecord(delayValue);
     const delay = asNumber(first(delayRecord.minutes, delayRecord.mins, delayValue), 0);
-    const origin = asRecord(first(schedule.origin, schedule.source, live.origin));
-    const destination = asRecord(first(schedule.destination, schedule.destination_station, live.destination));
+    const originValue = first(schedule.origin, schedule.source, live.origin, schedule.src, schedule.src_st);
+    const destinationValue = first(schedule.destination, schedule.destination_station, live.destination, schedule.dstn, schedule.dst_st);
+    const origin = asRecord(originValue);
+    const destination = asRecord(destinationValue);
+    const originName = asText(first(origin.name, origin.station_name, origin.stationName, origin.stn_name, schedule.srcName, schedule.src_name, schedule.source_name, typeof originValue === "string" ? originValue : undefined));
+    const destinationName = asText(first(destination.name, destination.station_name, destination.stationName, destination.stn_name, schedule.dstnName, schedule.dstn_name, schedule.destination_name, typeof destinationValue === "string" ? destinationValue : undefined));
     const lastStation = stations[stations.length - 1];
     const updatedAt = asText(first(
       live.updated_at, live.updatedAt, live.last_updated_at, live.lastUpdatedAt,
-      live.last_seen_time, live.lastSeenTime, live.observed_at, live.timestamp,
+      live.last_seen_time, live.lastSeenTime, live.last_seen_at, live.lastSeenAt,
+      live.last_update, live.lastUpdate, live.last_update_time, live.lastUpdateTime,
+      live.updated_time, live.updatedTime, live.observed_at, live.observedAt, live.timestamp,
       live.meta && asRecord(live.meta).timestamp, live.meta && asRecord(live.meta).last_seen_time,
     ));
     const trainName = asText(first(
@@ -318,18 +350,18 @@ export async function fetchLokoTrain(
     const hasFreshObservation = observationAge !== null && observationAge <= 3 * 60 * 1000 && observationAge >= -60 * 1000;
     const nextStationValue = first(live.nextStn, live.next_station);
     const nextStationRecord = asRecord(nextStationValue);
-    const nextStationCode = asText(first(nextStationRecord.code, nextStationRecord.station_code, live.next_station_code)).toUpperCase();
-    const nextStationName = asText(first(nextStationRecord.name, nextStationRecord.station_name, typeof nextStationValue === "string" && !/^[A-Z0-9]{2,6}$/.test(nextStationValue) ? nextStationValue : undefined, stations.find((station) => station.code === nextStationCode)?.name));
+    const nextStationCode = asText(first(nextStationRecord.code, nextStationRecord.station_code, nextStationRecord.stationCode, nextStationRecord.stn_code, live.next_station_code, live.nextStnCode)).toUpperCase();
+    const nextStationName = asText(first(nextStationRecord.name, nextStationRecord.station_name, nextStationRecord.stationName, nextStationRecord.stn_name, live.nextStnName, typeof nextStationValue === "string" && !/^[A-Z0-9]{2,6}$/.test(nextStationValue) ? nextStationValue : undefined, stations.find((station) => station.code === nextStationCode)?.name));
 
     const train: Train = {
       number,
       name: trainName,
       category: asText(first(schedule.type, schedule.category, live.type), "Indian Railways"),
-      from: asText(first(origin.name, origin.station_name, origin.code, schedule.from, stations[0]?.name), "—"),
-      to: asText(first(destination.name, destination.station_name, destination.code, schedule.to, lastStation?.name), "—"),
-      duration: asText(first(schedule.duration, schedule.travel_time, schedule.travelTime), "—"),
-      scheduledDeparture: asText(first(schedule.departure_time, schedule.departureTime, stations[0]?.departure)),
-      scheduledArrival: asText(first(schedule.arrival_time, schedule.arrivalTime, lastStation?.arrival)),
+      from: asText(first(originName, origin.code, schedule.from, schedule.source_station, stations[0]?.name), "—"),
+      to: asText(first(destinationName, destination.code, schedule.to, schedule.destination_station_name, lastStation?.name), "—"),
+      duration: asText(first(schedule.duration, schedule.travel_time, schedule.travelTime, schedule.total_time), "—"),
+      scheduledDeparture: formatTime(first(schedule.departure_time, schedule.departureTime, schedule.src_departure, stations[0]?.departure)),
+      scheduledArrival: formatTime(first(schedule.arrival_time, schedule.arrivalTime, schedule.dst_arrival, lastStation?.arrival)),
       travelClasses: Array.isArray(schedule.classes) ? schedule.classes.map(String) : [],
       runningDays: Array.isArray(schedule.running_days) ? schedule.running_days.map(String) : [],
       distance: asNumber(first(schedule.distance_km, schedule.distanceKm, schedule.distance, lastStation?.distance), NaN),
