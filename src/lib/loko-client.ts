@@ -55,21 +55,33 @@ function parseObservationTimestamp(value: string): number | null {
 
 function normalizeJourneyDate(value: string): string {
   const trimmed = value.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    const parsedDate = new Date(`${trimmed}T00:00:00Z`);
-    if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== trimmed) {
+  const toIsoDate = (year: number, month: number, day: number): string => {
+    const candidate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const parsedDate = new Date(`${candidate}T00:00:00Z`);
+    if (!Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== candidate) {
       throw new Error("Choose a valid journey start date.");
     }
-    return trimmed;
-  }
-  const indian = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (indian) {
-    const [, day, month, year] = indian;
-    const candidate = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-    const parsedDate = new Date(`${candidate}T00:00:00Z`);
-    if (parsedDate.toISOString().slice(0, 10) !== candidate) throw new Error("Choose a valid journey start date.");
     return candidate;
+  };
+
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(trimmed)) {
+    const [year, month, day] = trimmed.split("-").map(Number);
+    return toIsoDate(year, month, day);
   }
+
+  const slashDate = trimmed.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);
+  if (slashDate) {
+    const firstPart = Number(slashDate[1]);
+    const secondPart = Number(slashDate[2]);
+    const year = Number(slashDate[3]);
+    // Support both Indian DD/MM/YYYY and browser/US MM/DD/YYYY displays.
+    // If one component exceeds 12, the format is unambiguous.
+    if (firstPart > 12 && secondPart <= 12) return toIsoDate(year, secondPart, firstPart);
+    if (secondPart > 12 && firstPart <= 12) return toIsoDate(year, firstPart, secondPart);
+    if (firstPart <= 12 && secondPart <= 12) return toIsoDate(year, secondPart, firstPart);
+    throw new Error("Choose a valid journey start date.");
+  }
+
   const parsed = new Date(trimmed);
   if (!Number.isFinite(parsed.getTime())) throw new Error("Choose a valid journey start date.");
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(parsed);
