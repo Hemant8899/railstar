@@ -353,11 +353,7 @@ export async function fetchLokoTrain(
     const currentStation = first(live.curStn, live.cur_stn, live.current_stn, live.current_station, live.currentStation);
     const currentRecord = asRecord(currentStation);
     const currentCode = asText(first(currentRecord.code, currentRecord.station_code, currentRecord.stationCode, currentRecord.stn_code, typeof currentStation === "string" ? currentStation : undefined)).toUpperCase();
-    const currentName = asText(first(currentRecord.name, currentRecord.station_name, currentRecord.stationName, currentRecord.stn_name, live.curStnName, live.cur_stn_name, live.current_station_name, stations.find((station) => station.code === currentCode)?.name));
-    const currentIndex = stations.findIndex((station) =>
-      (currentCode && station.code === currentCode) ||
-      (currentName && station.name.toLowerCase() === currentName.toLowerCase()),
-    );
+    const reportedCurrentName = asText(first(currentRecord.name, currentRecord.station_name, currentRecord.stationName, currentRecord.stn_name, live.curStnName, live.cur_stn_name, live.current_station_name, stations.find((station) => station.code === currentCode)?.name));
     const delayValue = first(live.delay_min, live.delay_mins, live.delay, live.delayMinutes, live.delay_minutes);
     const delayRecord = asRecord(delayValue);
     const delay = asNumber(first(delayRecord.minutes, delayRecord.mins, delayValue), 0);
@@ -383,6 +379,13 @@ export async function fetchLokoTrain(
     const observationAge = lastSeen === null ? null : Date.now() - lastSeen;
     const hasFreshObservation = observationAge !== null && observationAge <= 3 * 60 * 1000 && observationAge >= -60 * 1000;
     const hasProviderLivePosition = trackedRunIsLive && Number.isFinite(asNumber(first(live.lat, live.latitude), NaN)) && Number.isFinite(asNumber(first(live.lng, live.longitude), NaN));
+    // Do not treat an un-timestamped station label (often the destination echoed
+    // by the provider) as the train's current position.
+    const currentName = hasFreshObservation || hasProviderLivePosition ? reportedCurrentName : "";
+    const currentIndex = currentName ? stations.findIndex((station) =>
+      (currentCode && station.code === currentCode) ||
+      station.name.toLowerCase() === currentName.toLowerCase(),
+    ) : -1;
     const nextStationValue = first(live.nextStn, live.next_station);
     const nextStationRecord = asRecord(nextStationValue);
     const nextStationCode = asText(first(nextStationRecord.code, nextStationRecord.station_code, nextStationRecord.stationCode, nextStationRecord.stn_code, live.next_station_code, live.nextStnCode)).toUpperCase();
