@@ -55,6 +55,22 @@ describe("Loko train mapping", () => {
     expect(result.train?.live?.delayAvailable).toBe(false);
   });
 
+  it("keeps missing station and train distances unavailable", async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        data: { running_status: "not_started", updated_at: new Date().toISOString() },
+      }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        data: { stations: [{ station_code: "MMCT", station_name: "Mumbai Central" }] },
+      }), { status: 200 }));
+
+    const result = await fetchLokoTrain("12951", "2026-12-23");
+
+    expect(Number.isNaN(result.train?.distance)).toBe(true);
+    expect(Number.isNaN(result.train?.stations[0]?.distance)).toBe(true);
+  });
+
   it("rejects an impossible ISO journey date before making requests", async () => {
     const fetchMock = vi.mocked(fetch);
     const result = await fetchLokoTrain("12951", "2026-02-30");
