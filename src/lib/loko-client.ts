@@ -355,7 +355,8 @@ export async function fetchLokoTrain(
           }
         })(),
         status,
-        statusText: status === "running" ? "Running" : status === "end" || status === "completed" ? "Journey completed" : status === "not_started" ? "Not started" : status === "cancelled" ? "Cancelled" : status,
+        // Never present an un-timestamped provider status as confirmed last-known status.
+        statusText: !hasFreshObservation ? "Live status unavailable" : status === "running" ? "Running" : status === "end" || status === "completed" ? "Journey completed" : status === "not_started" ? "Not started" : status === "cancelled" ? "Cancelled" : status,
         trackingMode: "Loko",
         distanceCovered: asNumber(first(live.distance_covered, live.distanceCovered, live.curKm), 0),
         eta: asText(first(live.next_arrival, live.next_arrival_time, live.eta, live.expected_arrival)) || undefined,
