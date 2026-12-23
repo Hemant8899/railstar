@@ -1,15 +1,7 @@
-import { useState, type FormEvent } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { searchRailTrains } from "@/lib/railstar-catalog.functions";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { searchLokoBetween, searchLokoStations, searchLokoTrains } from "@/lib/loko-client";
 import type { SearchTrain } from "@/lib/train-search";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { ArrowRight, Search, RefreshCw } from "lucide-react";
 
 export function TrainBrowser({
@@ -19,13 +11,10 @@ export function TrainBrowser({
   date: string;
   onChoose: (number: string, date: string) => void;
 }) {
-  const search = useServerFn(searchRailTrains);
-  const [mode, setMode] = useState<"name" | "local" | "between">("name");
+  const [mode, setMode] = useState<"name" | "between">("name");
   const [query, setQuery] = useState("");
-  const [city, setCity] = useState("Mumbai");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [type, setType] = useState("all");
   const [stations, setStations] = useState<{ code: string; name: string }[]>([]);
   const [trains, setTrains] = useState<SearchTrain[]>([]);
   const [filter, setFilter] = useState("");
@@ -34,16 +23,32 @@ export function TrainBrowser({
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
   const [visibleCount, setVisibleCount] = useState(30);
-  async function lookupStations(value: string) {
+  const stationLookupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stationLookupVersion = useRef(0);
+
+  useEffect(() => () => {
+    if (stationLookupTimer.current) clearTimeout(stationLookupTimer.current);
+    stationLookupVersion.current += 1;
+  }, []);
+
+  function lookupStations(value: string) {
     const query = value.trim();
-    if (query.length < 2) return;
-    try {
-      const result = await search({ data: { mode: "stations", query } });
-      if (result.error) setError(result.error);
-      else setStations(result.stations);
-    } catch {
-      setError("Unable to search station names. Please try again.");
+    const version = ++stationLookupVersion.current;
+    if (stationLookupTimer.current) clearTimeout(stationLookupTimer.current);
+    if (query.length < 2) {
+      setStations([]);
+      return;
     }
+    stationLookupTimer.current = setTimeout(async () => {
+      try {
+        const result = await searchLokoStations(query);
+        if (version === stationLookupVersion.current) setStations(result);
+      } catch {
+        if (version === stationLookupVersion.current) {
+          setError("Unable to search station names. Please try again.");
+        }
+      }
+    }, 300);
   }
   function changeMode(next: typeof mode) {
     setMode(next);
@@ -71,28 +76,17 @@ export function TrainBrowser({
     setVisibleCount(30);
     setFilter("");
     try {
-      const data =
-        mode === "name"
-          ? { mode, query }
-          : mode === "local"
-            ? { mode, city: city as "Mumbai" | "Kolkata" | "Chennai" | "Hyderabad" }
-            : {
-                mode,
-                from: stationCode(from),
-                to: stationCode(to),
-                date,
-                type: type as "all" | "local" | "express",
-              };
       if (mode === "between" && stationCode(from) === stationCode(to)) {
         setError("Choose different departure and arrival stations.");
         return;
       }
-      const result = await search({ data });
-      setTrains(result.trains);
-      setError(result.error ?? "");
+      const results = mode === "name"
+        ? await searchLokoTrains(query.trim())
+        : await searchLokoBetween(stationCode(from), stationCode(to), date);
+      setTrains(results);
       setSearched(true);
-    } catch {
-      setError("Check your search and station names, then try again.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Loko search is temporarily unavailable. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -114,7 +108,6 @@ export function TrainBrowser({
         {(
           [
             ["name", "Train names"],
-            ["local", "Local trains"],
             ["between", "Between stations"],
           ] as const
         ).map(([value, label]) => (
@@ -149,23 +142,6 @@ export function TrainBrowser({
             />
           </label>
         )}
-        {mode === "local" && (
-          <div className="lg:col-span-3">
-            <span className="field-label">Local train city</span>
-            <Select value={city} onValueChange={setCity}>
-              <SelectTrigger aria-label="Local train city">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {["Mumbai", "Kolkata", "Chennai", "Hyderabad"].map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {value}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
         {mode === "between" && (
           <>
             <label>
@@ -197,19 +173,6 @@ export function TrainBrowser({
                 <option key={station.code} value={`${station.name} · ${station.code}`} />
               ))}
             </datalist>
-            <div>
-              <span className="field-label">Train category</span>
-              <Select value={type} onValueChange={setType}>
-                <SelectTrigger aria-label="Train category">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All trains</SelectItem>
-                  <SelectItem value="local">Local</SelectItem>
-                  <SelectItem value="express">Express</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
           </>
         )}
         <Button disabled={busy || !date} type="submit">
@@ -219,11 +182,6 @@ export function TrainBrowser({
       {mode === "between" && (
         <p className="mt-2 text-[11px] text-muted-foreground">
           Departure date at your station: {date} · IST
-        </p>
-      )}
-      {(mode === "local" || mode === "between") && (
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          This search mode is not connected to RailEngine yet. Train-name search and station lookup are available; use the train number field above for live tracking.
         </p>
       )}
       {error && (
@@ -239,7 +197,7 @@ export function TrainBrowser({
             <Button type="button" size="sm" variant={statusFilter === "on-time" ? "default" : "outline"} onClick={() => setStatusFilter("on-time")}>On-Time Trains</Button>
           </div>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-semibold">{filtered.length} trains · RailEngine</span>
+            <span className="text-xs font-semibold">{filtered.length} trains · Loko</span>
             {trains.length > 30 && (
               <input
                 className="search-field"

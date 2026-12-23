@@ -1,6 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { getLiveTrain } from "@/lib/railstar.functions";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -38,6 +36,7 @@ import { OnboardSpeedometer } from "@/components/onboard-speedometer";
 import { TrainBrowser } from "@/components/train-browser";
 import { StationTracking } from "@/components/station-tracking";
 import { trainNumberSchema } from "@/lib/train-search";
+import { fetchLokoTrain } from "@/lib/loko-client";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -51,7 +50,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with Railstar. Live journey updates Powered by RailEngine.",
+          "Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with Railstar. Live journey updates Powered by Loko.",
       },
       { property: "og:title", content: "Railstar — Live train status for Indian Railways" },
       {
@@ -76,7 +75,6 @@ function Index() {
   const { saved, recent, remember, toggle, remove, clearRecent, storageError } =
     useJourneyLibrary("browser");
   const [loading, setLoading] = useState(false);
-  const fetchLive = useServerFn(getLiveTrain);
   const [dialog, setDialog] = useState<"saved" | "help" | null>(null);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
@@ -104,7 +102,7 @@ function Index() {
     setDialog(null);
 
     try {
-      const result = await fetchLive({ data: { number, date: journeyDate, liveOnly: refresh } });
+      const result = await fetchLokoTrain(number, journeyDate, refresh);
       if (version !== requestVersion.current) return;
       const providerTrain = result.train?.live ? result.train : undefined;
       const nextTrain = providerTrain && refresh && selected
@@ -198,12 +196,9 @@ function Index() {
 
   const resultDate = selected?.live?.startDate ?? date;
   const selectedDate = resultDate
-    ? new Date(`${resultDate}T12:00:00+05:30`).toLocaleDateString("en-IN", {
-        timeZone: "Asia/Kolkata",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
+    ? Number.isFinite(new Date(`${resultDate}T12:00:00+05:30`).getTime())
+      ? new Date(`${resultDate}T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })
+      : "Selected journey"
     : "Selected journey";
 
   return (
@@ -413,11 +408,11 @@ function Index() {
               <Info size={11} />
               {selected?.live
                 ? selected.live.freshness === "STALE"
-                  ? "Stale last-known data · RailEngine"
+                  ? "Stale last-known data · Loko"
                   : selected.live.isLive
-                    ? "Live status · RailEngine"
-                    : "Schedule only · RailEngine"
-                : "RailEngine · No journey loaded"}
+                    ? "Live status · Loko"
+                    : "Schedule only · Loko"
+                : "Loko · No journey loaded"}
             </span>
           </div>
 
@@ -502,9 +497,9 @@ function Index() {
                         </span>
                         <p className="mt-1 text-[10px] font-medium text-muted-foreground">
                           {selected.live
-                            ? selected.live.updatedAt
-                              ? `Updated ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.freshness === "STALE" ? "stale observation" : selected.live.isLive ? "RailEngine tracking" : "Timetable only"}`
-                              : "RailEngine · Update time unavailable"
+                            ? selected.live.updatedAt && Number.isFinite(Date.parse(selected.live.updatedAt))
+                              ? `Updated ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.freshness === "STALE" ? "stale observation" : selected.live.isLive ? "Loko tracking" : "Timetable only"}`
+                              : "Loko · Update time unavailable"
                             : "Update unavailable"}
                         </p>
                       </div>
@@ -530,7 +525,7 @@ function Index() {
                   {selected.live && (!selected.live.isLive || selected.live.freshness === "STALE") && (
                     <p className="bg-warning-soft px-6 py-3 text-[11px] text-warning">
                       {selected.live.freshness === "STALE"
-                        ? "The latest RailEngine observation is stale. Treat the last reported position and times as old data until a fresh update arrives."
+                        ? "The latest Loko observation is stale. Treat the last reported position and times as old data until a fresh update arrives."
                         : "Live tracking is unavailable for this run. Times below are timetable information, not confirmed train movements."}
                     </p>
                   )}
@@ -621,8 +616,8 @@ function Index() {
                       <div className="p-6">
                         <div className="timeline-header mb-4 flex items-center justify-between gap-2">
                           <div>
-                            <h3 className="text-sm font-bold">Official train timetable</h3>
-                            <p className="mt-1 text-[10px] text-muted-foreground">Scheduled arrival and departure · RailEngine schedule</p>
+                            <h3 className="text-sm font-bold">Train timetable</h3>
+                            <p className="mt-1 text-[10px] text-muted-foreground">Scheduled arrival and departure · Loko</p>
                           </div>
                           <span className="text-[11px] text-muted-foreground">{selected.stations.length} stations</span>
                         </div>
@@ -742,7 +737,7 @@ function Index() {
           <DialogHeader>
             <DialogTitle>Help & information</DialogTitle>
             <DialogDescription>
-              Live updates and timetable data for Indian Railways trains via RailEngine.
+              Live updates and timetable data for Indian Railways trains via Loko.
             </DialogDescription>
           </DialogHeader>
           <p className="text-xs text-muted-foreground">

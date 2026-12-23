@@ -33,11 +33,11 @@ export function JourneyDetails({ train }: { train: Train }) {
     ["Scheduled arrival", train.scheduledArrival || "Unavailable"],
     ["Travel classes", train.travelClasses?.join(", ") || "Unavailable"],
     ["Running days", train.runningDays?.join(", ") || "Unavailable"],
-    ["Total distance", `${train.distance} km`],
+    ["Total distance", Number.isFinite(train.distance) && train.distance > 0 ? `${train.distance} km` : "Unavailable"],
     ["Stations", String(train.stations.length)],
     ["Run status", live.statusText],
     ["Tracking", live.isLive ? live.trackingMode : "Timetable only"],
-    ["Reported delay", live.isLive ? `${train.delay} min` : "Unavailable"],
+    ["Reported delay", live.isLive && live.delayAvailable ? `${train.delay} min` : "Unavailable"],
     ["Distance covered", live.isLive ? distanceValue : "Unavailable"],
     ["Previous station", live.previousStation || "Unavailable"],
     ["Next station", live.nextStation || "Unavailable"],
@@ -115,7 +115,7 @@ export function StationArrivals({ train }: { train: Train }) {
           </ol>
         ) : (
           <p className="text-xs text-muted-foreground">
-            Route stations are not available from RailEngine for this train yet.
+            Route stations are not available from Loko for this train yet.
           </p>
         )}
         <p className="mt-3 text-[10px] text-muted-foreground">
@@ -168,7 +168,7 @@ export function StationArrivals({ train }: { train: Train }) {
                   <p className="text-xs font-semibold">
                     {station.platform === "—" ? "Unavailable" : station.platform}
                   </p>
-                  <p className="mt-1 text-[10px] text-muted-foreground">{station.distance} km</p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">{Number.isFinite(station.distance) ? `${station.distance} km` : "Distance unavailable"}</p>
                 </div>
               </div>
             </div>
