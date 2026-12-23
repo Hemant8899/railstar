@@ -10,53 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as ApiNativeTrainNumberRouteImport } from './routes/api/native/train/$number'
+import { Route as SplatRouteImport } from './routes/$'
+import { Route as AdsDottxtRouteImport } from './routes/ads[.]txt'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiNativeTrainNumberRoute = ApiNativeTrainNumberRouteImport.update({
-  id: '/api/native/train/$number',
-  path: '/api/native/train/$number',
+const AdsDottxtRoute = AdsDottxtRouteImport.update({
+  id: '/ads.txt',
+  path: '/ads.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/api/native/train/$number': typeof ApiNativeTrainNumberRoute
+  '/$': typeof SplatRoute
+  '/ads.txt': typeof AdsDottxtRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/api/native/train/$number': typeof ApiNativeTrainNumberRoute
+  '/$': typeof SplatRoute
+  '/ads.txt': typeof AdsDottxtRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/api/native/train/$number': typeof ApiNativeTrainNumberRoute
+  '/$': typeof SplatRoute
+  '/ads.txt': typeof AdsDottxtRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sitemap.xml' | '/api/native/train/$number'
+  fullPaths: '/' | '/$' | '/ads.txt'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sitemap.xml' | '/api/native/train/$number'
-  id: '__root__' | '/' | '/sitemap.xml' | '/api/native/train/$number'
+  to: '/' | '/$' | '/ads.txt'
+  id: '__root__' | '/' | '/$' | '/ads.txt'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  ApiNativeTrainNumberRoute: typeof ApiNativeTrainNumberRoute
+  SplatRoute: typeof SplatRoute
+  AdsDottxtRoute: typeof AdsDottxtRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -68,18 +68,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/native/train/$number': {
-      id: '/api/native/train/$number'
-      path: '/api/native/train/$number'
-      fullPath: '/api/native/train/$number'
-      preLoaderRoute: typeof ApiNativeTrainNumberRouteImport
+    '/ads.txt': {
+      id: '/ads.txt'
+      path: '/ads.txt'
+      fullPath: '/ads.txt'
+      preLoaderRoute: typeof AdsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -87,8 +87,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  SitemapDotxmlRoute: SitemapDotxmlRoute,
-  ApiNativeTrainNumberRoute: ApiNativeTrainNumberRoute,
+  SplatRoute: SplatRoute,
+  AdsDottxtRoute: AdsDottxtRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
