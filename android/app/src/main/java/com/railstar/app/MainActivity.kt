@@ -179,7 +179,15 @@ class MainActivity : ComponentActivity(), LocationListener {
     private fun parseObservationTime(value: String): Long? {
         if (value.isBlank()) return null
         value.toLongOrNull()?.let { raw -> return if (raw < 10_000_000_000L) raw * 1000L else raw }
-        val patterns = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX", "yyyy-MM-dd HH:mm:ss")
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXX",
+            "yyyy-MM-dd'T'HH:mm:ssXX",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSX",
+            "yyyy-MM-dd'T'HH:mm:ssX",
+            "yyyy-MM-dd HH:mm:ss"
+        )
         for (pattern in patterns) {
             try {
                 val format = SimpleDateFormat(pattern, Locale.US).apply {
