@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { searchLokoBetween, searchLokoStations, searchLokoTrains } from "@/lib/loko-client";
 import type { SearchTrain } from "@/lib/train-search";
 import { Button } from "@/components/ui/button";
@@ -23,15 +23,32 @@ export function TrainBrowser({
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
   const [visibleCount, setVisibleCount] = useState(30);
-  async function lookupStations(value: string) {
+  const stationLookupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stationLookupVersion = useRef(0);
+
+  useEffect(() => () => {
+    if (stationLookupTimer.current) clearTimeout(stationLookupTimer.current);
+    stationLookupVersion.current += 1;
+  }, []);
+
+  function lookupStations(value: string) {
     const query = value.trim();
-    if (query.length < 2) return;
-    try {
-      const result = await searchLokoStations(query);
-      setStations(result);
-    } catch {
-      setError("Unable to search station names. Please try again.");
+    const version = ++stationLookupVersion.current;
+    if (stationLookupTimer.current) clearTimeout(stationLookupTimer.current);
+    if (query.length < 2) {
+      setStations([]);
+      return;
     }
+    stationLookupTimer.current = setTimeout(async () => {
+      try {
+        const result = await searchLokoStations(query);
+        if (version === stationLookupVersion.current) setStations(result);
+      } catch {
+        if (version === stationLookupVersion.current) {
+          setError("Unable to search station names. Please try again.");
+        }
+      }
+    }, 300);
   }
   function changeMode(next: typeof mode) {
     setMode(next);
