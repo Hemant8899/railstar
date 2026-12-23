@@ -46,7 +46,7 @@ function formatTime(value: unknown): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).format(parsed);
-}}
+}
 
 class LokoApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -212,7 +212,7 @@ function unwrap(value: JsonRecord): JsonRecord {
   if (Array.isArray(payload)) return { ...value, stations: payload };
   // Preserve envelope metadata and let the nested payload override it.
   return { ...value, ...asRecord(payload) };
-}}
+}
 
 function findRows(...sources: unknown[]): JsonRecord[] {
   for (const source of sources) {
@@ -283,7 +283,7 @@ function mapStation(row: JsonRecord): Station | null {
     arrivalDay,
     departureDay,
   };
-}}
+}
 
 export async function fetchLokoTrain(
   number: string,
