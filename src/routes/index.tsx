@@ -143,7 +143,7 @@ function Index() {
       if (version !== requestVersion.current) return;
       const providerTrain = result.train?.live ? result.train : undefined;
       const nextTrain = providerTrain && refresh && selected
-        ? { ...selected, ...providerTrain, stations: selected.stations, from: providerTrain.from || selected.from, to: providerTrain.to || selected.to, duration: providerTrain.duration || selected.duration, scheduledDeparture: providerTrain.scheduledDeparture || selected.scheduledDeparture, scheduledArrival: providerTrain.scheduledArrival || selected.scheduledArrival, travelClasses: providerTrain.travelClasses.length ? providerTrain.travelClasses : selected.travelClasses, runningDays: providerTrain.runningDays.length ? providerTrain.runningDays : selected.runningDays, distance: providerTrain.distance || selected.distance }
+        ? { ...selected, ...providerTrain, stations: providerTrain.stations.length ? providerTrain.stations : selected.stations, from: providerTrain.from || selected.from, to: providerTrain.to || selected.to, duration: providerTrain.duration || selected.duration, scheduledDeparture: providerTrain.scheduledDeparture || selected.scheduledDeparture, scheduledArrival: providerTrain.scheduledArrival || selected.scheduledArrival, travelClasses: providerTrain.travelClasses.length ? providerTrain.travelClasses : selected.travelClasses, runningDays: providerTrain.runningDays.length ? providerTrain.runningDays : selected.runningDays, distance: providerTrain.distance || selected.distance }
         : providerTrain;
       if (refresh && result.error && selected?.live) {
         // Any provider/API error invalidates the previous live claim, even if
