@@ -24,8 +24,9 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
-// Public train lookups run directly in the user's browser against Loko.
-// Keep Supabase authentication out of these public client-side requests.
+// Train-name, station and route search requests run in the browser against Loko.
+// Live train-status requests use the authenticated server-side NTES proxy route.
+// Keep Supabase authentication out of these public search requests.
 export const startInstance = createStart(() => ({
   requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));
