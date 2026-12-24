@@ -39,7 +39,7 @@ export function journeyStartDate(date: string, stationDay: number) {
   return value.toISOString().slice(0, 10);
 }
 export function trackingStations(train: Train) {
-  if (!train.live?.isLive || train.live.status !== "running" || train.current < 0)
+  if (!train.live?.isLive || train.current < 0 || train.current >= train.stations.length)
     return { departed: undefined, crossing: undefined, arriving: undefined };
   const current = train.stations[train.current];
   const atStation = train.live.locationStatus === "at-station";
