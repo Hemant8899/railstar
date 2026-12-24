@@ -14,8 +14,8 @@ export const parseNtesTimestamp = (value: unknown) => {
   let raw = text(value).trim();
   if (!raw) return null;
   // NTES timestamps without an explicit zone are Indian Standard Time.
-  const hasExplicitZone = /(?:Z|GMT|UTC|[+-]\\d{2}:?\\d{2})$/i.test(raw);
-  if (/\\sIST$/i.test(raw)) raw = raw.replace(/\\sIST$/i, "");
+  const hasExplicitZone = /(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})$/i.test(raw);
+  if (/\sIST$/i.test(raw)) raw = raw.replace(/\sIST$/i, "");
   const parsed = Date.parse(hasExplicitZone ? raw : `${raw} GMT+0530`);
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -73,12 +73,12 @@ export async function fetchNtesTrain(number: string, date: string) {
       duration: "—", distance: num(lastStation?.distance), stations, current, travelClasses: [], runningDays: [],
       delay: 0, scheduledDeparture: firstStation?.departure, scheduledArrival: lastStation?.arrival,
       live: {
-        isLive: fresh && current >= 0, updatedAt: lastUpdate, startDate: date,
+        isLive: positionReported, updatedAt: lastUpdate, startDate: date,
         status: cpos || "unknown",
         statusText: providerNotStarted ? "Yet to start"
           : providerCompleted ? "Journey completed"
           : providerCancelled ? "Cancelled"
-          : positionReported ? (/\\brunning\\b|on the way/i.test(cpos) ? "Running" : "Position reported")
+          : positionReported ? (/\brunning\b|on the way/i.test(cpos) ? "Running" : "Position reported")
           : "Live status unavailable",
         trackingMode: "NTES", locationStatus: positionReported ? "position-reported" : "not-reported",
         freshness: positionReported ? "FRESH" : "UNKNOWN", delayAvailable: false, distanceCovered: num(stations[current]?.distance),
