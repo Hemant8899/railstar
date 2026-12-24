@@ -62,7 +62,7 @@ export async function fetchNtesTrain(number: string, date: string) {
     const cpos = text(root.CPOS, "unknown").trim();
     const normalizedCpos = cpos.toLowerCase();
     const providerNotStarted = /yet to start|not started|has not started/.test(normalizedCpos);
-    const providerCompleted = /journey completed|reached destination|train reached|terminated/.test(normalizedCpos);
+    const providerCompleted = /completed|reached destination|train reached|terminated/.test(normalizedCpos);
     const providerCancelled = /cancelled|canceled/.test(normalizedCpos);
     const positionReported = fresh && current >= 0 && !providerNotStarted && !providerCompleted && !providerCancelled;
     const firstStation = stations[0];
