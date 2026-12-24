@@ -18,16 +18,18 @@ export function StationTracking({ train }: { train: Train }) {
     ? train.stations.filter((station) => station.isHalt !== false).map((station) => ({ name: station.name, code: station.code, station }))
     : [
         train.from,
-        train.live?.previousStation,
-        train.live?.currentStation,
-        train.live?.nextStation,
+        ...(train.live?.isLive ? [
+          train.live.previousStation,
+          train.live.currentStation,
+          train.live.nextStation,
+        ] : []),
         train.to,
       ]
         .filter((name): name is string => Boolean(name?.trim()))
         .filter((name, index, all) => all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index)
         .map((name) => ({ name }));
 
-  const reportedStation = train.live?.currentStation?.trim();
+  const reportedStation = train.live?.isLive ? train.live.currentStation?.trim() : "";
   const fallbackCurrentIndex = reportedStation
     ? train.stations.findIndex((station) =>
         station.code.toUpperCase() === reportedStation.toUpperCase() ||
@@ -46,7 +48,7 @@ export function StationTracking({ train }: { train: Train }) {
   const departure = choices[safeFrom];
   const arrival = choices[safeTo];
   const rows = [
-    { label: "Departed station", station: tracking.departed, fallback: train.live?.previousStation },
+    { label: "Departed station", station: tracking.departed, fallback: train.live?.isLive ? train.live.previousStation : undefined },
     {
       label: !train.live?.isLive
         ? "Live position · not confirmed"
@@ -54,9 +56,9 @@ export function StationTracking({ train }: { train: Train }) {
           ? "At station · last reported"
           : "Live position · last reported",
       station: tracking.crossing,
-      fallback: train.live?.currentStation,
+      fallback: train.live?.isLive ? train.live.currentStation : undefined,
     },
-    { label: "Next arriving halt", station: tracking.arriving, fallback: train.live?.nextStation },
+    { label: "Next arriving halt", station: tracking.arriving, fallback: train.live?.isLive ? train.live.nextStation : undefined },
   ];
   return (
     <section className="border-b px-6 py-5" aria-label="Departure crossing and arrival tracking">
