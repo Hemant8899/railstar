@@ -23,7 +23,7 @@
 
 - [x] Publish sitemap.xml and robots.txt.
 - [x] Run Lint, unit tests and production build on pull requests.
-- [x] Keep production hosting on Vercel; disable obsolete automatic Cloudflare deployment.
+- [ ] Keep production hosting on Vercel; remove obsolete automatic Cloudflare deployment after this review is merged.
 - [ ] Verify the production Vercel NTES proxy and upstream availability with a real authenticated train-status request.
 - [ ] Add backend integration tests and monitor upstream timeout/rate-limit behavior.
 - [ ] Verify responsive layout at 390px and 1280px after each UI change.
