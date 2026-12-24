@@ -1,6 +1,7 @@
 import type { Station, Train } from "@/lib/train-data";
 
 const LOKO_BASE_URL = "https://lokox.devh.in";
+const LOKO_REQUEST_TIMEOUT_MS = 10_000;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -107,6 +108,7 @@ async function lokoGet(path: string): Promise<unknown> {
   const response = await fetch(`${LOKO_BASE_URL}${path}`, {
     method: "GET",
     headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(LOKO_REQUEST_TIMEOUT_MS),
     cache: "no-store",
   });
   const raw = await response.text();
@@ -246,6 +248,7 @@ async function lokoPost(path: string, body: JsonRecord): Promise<JsonRecord> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     // Do not set Origin here: browsers add the real Railstar site Origin.
+    signal: AbortSignal.timeout(LOKO_REQUEST_TIMEOUT_MS),
     cache: "no-store",
   });
 
