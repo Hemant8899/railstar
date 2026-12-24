@@ -6,7 +6,7 @@ const text = (value: unknown, fallback = "") => typeof value === "string" || typ
 const num = (value: unknown, fallback = Number.NaN) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 const time = (value: unknown) => {
   const raw = text(value).trim();
-  const match = raw.match(/^(\\d{1,2}):(\\d{2})/);
+  const match = raw.match(/^(\d{1,2}):(\d{2})/);
   return match ? `${match[1].padStart(2, "0")}:${match[2]}` : raw || "—";
 };
 const freshTimestamp = (value: unknown) => {
@@ -45,7 +45,7 @@ export async function fetchNtesTrain(number: string, date: string) {
     stations.sort((a, b) => (Number.isFinite(a.distance) ? a.distance : 0) - (Number.isFinite(b.distance) ? b.distance : 0));
     const lastCode = text(root.LSTN).toUpperCase();
     const lastName = text(root.LSTNN);
-    const updateDate = text(root.LUPDT);\n    const updateClock = text(root.LTIME);\n    const lastUpdate = updateDate && updateClock && !/T|\\d{1,2}:\\d{2}/.test(updateDate) ? `${updateDate} ${updateClock}` : updateDate;
+    const updateDate = text(root.LUPDT);\n    const updateClock = text(root.LTIME);\n    const lastUpdate = updateDate && updateClock && !/T|\d{1,2}:\d{2}/.test(updateDate) ? `${updateDate} ${updateClock}` : updateDate;
     const observation = freshTimestamp(lastUpdate);
     const age = observation === null ? null : Date.now() - observation;
     const fresh = age !== null && age >= -60_000 && age <= 3 * 60_000;
