@@ -4,7 +4,7 @@ import type { Train } from "./train-data";
 export const trainNumberSchema = z
   .string()
   .trim()
-  .regex(/^(?:\d{5}|\d{1,5}-SPL ?\d{1,3})$/i);
+  .regex(/^\d{5}$/);
 export const catalogInputSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("name"), query: z.string().trim().min(1).max(100) }),
   z.object({
