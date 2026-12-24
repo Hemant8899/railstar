@@ -77,7 +77,7 @@ function stationState(train: Train, station: Station, index: number) {
   if (name && name === train.live?.previousStation?.trim().toLowerCase()) return "Crossed";
   if (name && name === train.live?.nextStation?.trim().toLowerCase()) return "Upcoming";
   if (code && code === train.live?.nextStationCode?.trim().toUpperCase()) return "Upcoming";
-  return "Scheduled";
+  return station.isHalt === false ? "Passing point · no scheduled halt" : "Scheduled";
 }
 
 function StateIcon({ state }: { state: string }) {
@@ -156,12 +156,12 @@ export function StationArrivals({ train }: { train: Train }) {
               </div>
               <div className="mt-3 grid grid-cols-3 gap-3">
                 <div>
-                  <p className="mb-1 text-[10px] text-muted-foreground">Arrival</p>
+                  <p className="mb-1 text-[10px] text-muted-foreground">{station.isHalt === false ? "Pass time" : "Arrival"}</p>
                   <StationTime station={station} kind="arrival" live={train.live?.isLive === true} />
                 </div>
                 <div>
-                  <p className="mb-1 text-[10px] text-muted-foreground">Departure</p>
-                  <StationTime station={station} kind="departure" live={train.live?.isLive === true} />
+                  <p className="mb-1 text-[10px] text-muted-foreground">{station.isHalt === false ? " " : "Departure"}</p>
+                  {station.isHalt !== false && <StationTime station={station} kind="departure" live={train.live?.isLive === true} />}
                 </div>
                 <div>
                   <p className="mb-1 text-[10px] text-muted-foreground">Platform</p>
