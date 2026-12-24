@@ -38,6 +38,11 @@ import { StationTracking } from "@/components/station-tracking";
 import { trainNumberSchema } from "@/lib/train-search";
 import { fetchNtesTrain } from "@/lib/ntes-client";
 
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
+
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
@@ -116,6 +121,8 @@ function Index() {
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
   const [pnr, setPnr] = useState("");
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [installHint, setInstallHint] = useState("");
 
   useEffect(() => {
     const today = new Intl.DateTimeFormat("en-CA", {
@@ -127,6 +134,38 @@ function Index() {
     setDate(today);
     setDateInput(formatIndianDate(today));
   }, []);
+
+  useEffect(() => {
+    const onBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    const onAppInstalled = () => {
+      setInstallPrompt(null);
+      setInstallHint("Railstar has been installed on this device.");
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    window.addEventListener("appinstalled", onAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", onAppInstalled);
+    };
+  }, []);
+
+  async function handleInstall() {
+    if (!installPrompt) {
+      setInstallHint("To install, open your browser menu and choose Install app or Add to Home screen.");
+      return;
+    }
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      setInstallPrompt(null);
+      setInstallHint(choice.outcome === "accepted" ? "Railstar installation was accepted." : "Installation was cancelled.");
+    } catch {
+      setInstallHint("Open your browser menu and choose Install app or Add to Home screen.");
+    }
+  }
 
   async function loadTrain(number: string, journeyDate = date, refresh = false) {
     if (isLoadingRef.current && refresh) return;
@@ -253,16 +292,15 @@ function Index() {
           </nav>
 
           <div className="flex items-center gap-3">
-            <a
-              href="https://github.com/Hemant8899/railstar/actions"
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
+              onClick={() => void handleInstall()}
               className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-[11px] font-bold text-primary-foreground hover:opacity-90"
-              aria-label="Download Railstar Android APK"
+              aria-label="Install Railstar on this device"
             >
               <Download size={14} />
-              <span className="header-action-label">Download App</span>
-            </a>
+              <span className="header-action-label">Install App</span>
+            </button>
             <Button
               variant="ghost"
               className="h-auto p-0 text-[10px]"
@@ -276,6 +314,11 @@ function Index() {
           </div>
         </div>
       </header>
+      {installHint && (
+        <p role="status" className="page-width px-4 py-2 text-[11px] text-muted-foreground">
+          {installHint}
+        </p>
+      )}
 
       <main>
         <section className="hero">
