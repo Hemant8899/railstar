@@ -36,7 +36,7 @@ import { OnboardSpeedometer } from "@/components/onboard-speedometer";
 import { TrainBrowser } from "@/components/train-browser";
 import { StationTracking } from "@/components/station-tracking";
 import { trainNumberSchema } from "@/lib/train-search";
-import { fetchLokoTrain } from "@/lib/loko-client";
+import { fetchNtesTrain } from "@/lib/ntes-client";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -50,7 +50,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with Railstar. Live journey updates Powered by Loko.",
+          "Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with Railstar. Live journey updates Powered by NTES.",
       },
       { property: "og:title", content: "Railstar — Live train status for Indian Railways" },
       {
@@ -139,7 +139,7 @@ function Index() {
     setDialog(null);
 
     try {
-      const result = await fetchLokoTrain(number, journeyDate, refresh);
+      const result = await fetchNtesTrain(number, journeyDate);
       if (version !== requestVersion.current) return;
       const providerTrain = result.train?.live ? result.train : undefined;
       const nextTrain = providerTrain && refresh && selected
@@ -437,11 +437,11 @@ function Index() {
               <Info size={11} />
               {selected?.live
                 ? selected.live.freshness === "STALE"
-                  ? "Stale last-known data · Loko"
+                  ? "Stale last-known data · NTES"
                   : selected.live.isLive
-                    ? "Live status · Loko"
-                    : "Schedule only · Loko"
-                : "Loko · No journey loaded"}
+                    ? "Live status · NTES"
+                    : "Schedule only · NTES"
+                : "NTES · No journey loaded"}
             </span>
           </div>
 
@@ -527,8 +527,8 @@ function Index() {
                         <p className="mt-1 text-[10px] font-medium text-muted-foreground">
                           {selected.live
                             ? selected.live.updatedAt && Number.isFinite(Date.parse(selected.live.updatedAt))
-                              ? `Updated ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.freshness === "STALE" ? "stale observation" : selected.live.isLive ? "Loko tracking" : "Timetable only"}`
-                              : "Loko · Update time unavailable"
+                              ? `Updated ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.freshness === "STALE" ? "stale observation" : selected.live.isLive ? "NTES tracking" : "Timetable only"}`
+                              : "NTES · Update time unavailable"
                             : "Update unavailable"}
                         </p>
                       </div>
@@ -554,7 +554,7 @@ function Index() {
                   {selected.live && (!selected.live.isLive || selected.live.freshness === "STALE") && (
                     <p className="bg-warning-soft px-6 py-3 text-[11px] text-warning">
                       {selected.live.freshness === "STALE"
-                        ? "The latest Loko observation is stale. Treat the last reported position and times as old data until a fresh update arrives."
+                        ? "The latest NTES observation is stale. Treat the last reported position and times as old data until a fresh update arrives."
                         : "Live tracking is unavailable for this run. Times below are timetable information, not confirmed train movements."}
                     </p>
                   )}
@@ -646,7 +646,7 @@ function Index() {
                         <div className="timeline-header mb-4 flex items-center justify-between gap-2">
                           <div>
                             <h3 className="text-sm font-bold">Train timetable</h3>
-                            <p className="mt-1 text-[10px] text-muted-foreground">Scheduled arrival and departure · Loko</p>
+                            <p className="mt-1 text-[10px] text-muted-foreground">Scheduled arrival and departure · NTES</p>
                           </div>
                           <span className="text-[11px] text-muted-foreground">{selected.stations.length} stations</span>
                         </div>
@@ -766,7 +766,7 @@ function Index() {
           <DialogHeader>
             <DialogTitle>Help & information</DialogTitle>
             <DialogDescription>
-              Live updates and timetable data for Indian Railways trains via Loko.
+              Live updates and timetable data for Indian Railways trains via NTES.
             </DialogDescription>
           </DialogHeader>
           <p className="text-xs text-muted-foreground">
