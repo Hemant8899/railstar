@@ -10,9 +10,12 @@ const time = (value: unknown) => {
   return match ? `${match[1].padStart(2, "0")}:${match[2]}` : raw || "—";
 };
 const freshTimestamp = (value: unknown) => {
-  const raw = text(value).trim();
+  let raw = text(value).trim();
   if (!raw) return null;
-  const parsed = Date.parse(raw);
+  // NTES timestamps without a zone are Indian local time, not Vercel's UTC time.
+  const hasExplicitZone = /(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})$/i.test(raw);
+  if (/\sIST$/i.test(raw)) raw = raw.replace(/\sIST$/i, "");
+  const parsed = Date.parse(hasExplicitZone ? raw : `${raw} GMT+0530`);
   return Number.isFinite(parsed) ? parsed : null;
 };
 
@@ -52,20 +55,31 @@ export async function fetchNtesTrain(number: string, date: string) {
     const age = observation === null ? null : Date.now() - observation;
     const fresh = age !== null && age >= -60_000 && age <= 3 * 60_000;
     const current = fresh ? stations.findIndex(s => (lastCode && s.code === lastCode) || (lastName && s.name.toLowerCase() === lastName.toLowerCase())) : -1;
+    const cpos = text(root.CPOS, "unknown").trim();
+    const normalizedCpos = cpos.toLowerCase();
+    const providerNotStarted = /yet to start|not started|has not started/.test(normalizedCpos);
+    const providerCompleted = /journey completed|reached destination|train reached|terminated/.test(normalizedCpos);
+    const providerCancelled = /cancelled|canceled/.test(normalizedCpos);
+    const positionReported = fresh && current >= 0 && !providerNotStarted && !providerCompleted && !providerCancelled;
     const firstStation = stations[0];
     const lastStation = stations[stations.length - 1];
     const train: Train = {
       number, name: text(root.TNM, text(root.TNAME, text(root.TRAIN_NAME, number))), category: "Indian Railways",
-      from: firstStation?.name ?? "Mumbai Central", to: lastStation?.name ?? "New Delhi",
+      from: firstStation?.name ?? "—", to: lastStation?.name ?? "—",
       duration: "—", distance: num(lastStation?.distance), stations, current, travelClasses: [], runningDays: [],
       delay: 0, scheduledDeparture: firstStation?.departure, scheduledArrival: lastStation?.arrival,
       live: {
-        isLive: fresh && current >= 0, updatedAt: lastUpdate, startDate: date,
-        status: text(root.CPOS, "unknown"), statusText: fresh && current >= 0 ? "Running" : "Live status unavailable",
-        trackingMode: "NTES", locationStatus: fresh && current >= 0 ? "position-reported" : "not-reported",
-        freshness: fresh ? "FRESH" : "UNKNOWN", delayAvailable: false, distanceCovered: num(stations[current]?.distance, 0),
-        currentStation: fresh ? (lastName || lastCode) : "", nextStation: fresh ? text(root.NSTNN, text(root.NPSTNN)) : "",
-        nextStationCode: fresh ? text(root.NSTN, text(root.NPSTN)) : "", exceptions: [],
+        isLive: positionReported, updatedAt: lastUpdate, startDate: date,
+        status: cpos || "unknown",
+        statusText: providerNotStarted ? "Yet to start"
+          : providerCompleted ? "Journey completed"
+          : providerCancelled ? "Cancelled"
+          : positionReported ? (/\brunning\b|on the way/i.test(cpos) ? "Running" : "Position reported")
+          : "Live status unavailable",
+        trackingMode: "NTES", locationStatus: positionReported ? "position-reported" : "not-reported",
+        freshness: positionReported ? "FRESH" : "UNKNOWN", delayAvailable: false, distanceCovered: num(stations[current]?.distance, 0),
+        currentStation: positionReported ? (lastName || lastCode) : "", nextStation: positionReported ? text(root.NSTNN, text(root.NPSTNN)) : "",
+        nextStationCode: positionReported ? text(root.NSTN, text(root.NPSTN)) : "", exceptions: [],
       },
     };
     return { train, error: null, status: 200, code: null };
