@@ -71,6 +71,24 @@ describe("NTES response mapping", () => {
     expect(result.train?.to).toBe("Surat");
   });
 
+  it("does not mark completed or cancelled journeys as running", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-24T18:36:00.000Z"));
+    for (const cpos of ["Completed", "Train cancelled"]) {
+      mockNtes({
+        CPOS: cpos,
+        LUPDT: "25-Dec-2026",
+        LTIME: "00:05",
+        LSTN: "MMCT",
+        LSTNN: "Mumbai Central",
+        STNS: [{ SC: "MMCT", SN: "Mumbai Central", DIST: 0, ETD: "17:00" }],
+      });
+      const result = await fetchNtesTrain("12951", "2026-12-25");
+      expect(result.train?.live?.isLive).toBe(false);
+      expect(result.train?.live?.statusText).not.toBe("Running");
+    }
+  });
+
   it("does not invent Mumbai-to-Delhi endpoints when route data is absent", async () => {
     mockNtes({ CPOS: "Unknown", STNS: [] });
 
