@@ -20,6 +20,8 @@ function App() {
   const [to, setTo] = useState("");
   const [pnr, setPnr] = useState("");
   const [notice, setNotice] = useState("");
+  const [trainResult, setTrainResult] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
 
   const openSection = (id) => {
@@ -28,10 +30,19 @@ function App() {
     setMobileMenu(false);
   };
 
-  const submitTrain = (event) => {
+  const submitTrain = async (event) => {
     event.preventDefault();
-    if (!query.trim()) return setNotice("Enter a train number or train name to continue.");
-    setNotice("Search interface is ready. Live train data will appear here after the authorised API connection is enabled.");
+    if (!/^[0-9]{5}$/.test(query.trim())) return setNotice("Enter a valid 5-digit train number.");
+    setNotice(""); setTrainResult(null); setLoading(true);
+    const parts = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const date = ["year","month","day"].map(k => parts.find(p=>p.type===k).value).join("-");
+    try {
+      const response = await fetch("/api/ntes?number="+encodeURIComponent(query.trim())+"&date="+date,{cache:"no-store"});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Train information unavailable.");
+      setTrainResult(data);
+    } catch (error) { setNotice(error.message); }
+    finally { setLoading(false); }
   };
 
   const submitRoute = (event) => {
@@ -100,7 +111,7 @@ function App() {
               <label className="route-field"><span>TO</span><MapPin size={17}/><input value={to} onChange={e => setTo(e.target.value)} placeholder="Destination station"/></label>
               <button className="secondary-button" type="submit">Find trains <ChevronRight size={16}/></button>
             </form>
-            {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
+            {loading && <p>Loading train information…</p>}{trainResult && <div className="notice" role="status"><div><strong>{trainResult.TNM || query}</strong><p>{trainResult.CPOS || "Live position unavailable"}</p><small>NTES data. Timetable is not confirmed movement.</small></div></div>}{notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss"><X size={15}/></button></div>}
           </section>
 
           <section className="feature-section">
@@ -114,7 +125,7 @@ function App() {
           <section className="promise-strip"><div className="promise-icon"><ShieldCheck size={22}/></div><div><strong>Clear information. No guesswork.</strong><p>When live updates aren't available, we'll say so clearly. Timetable information will never be presented as live movement.</p></div><span className="promise-tag">OUR PROMISE</span></section>
         </>}
 
-        {active === "running" && <section className="inner-page"><button className="back-link" onClick={() => openSection("home")}>← Back to home</button><span className="section-kicker">TRAIN JOURNEY</span><h1>Running <em>status.</em></h1><p className="page-intro">Look up a train and see the latest status that the available data can confirm.</p><form className="train-search inner-search" onSubmit={submitTrain}><label className="search-input-wrap"><Search size={19}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Train name or number"/></label><button className="primary-button">Check status <ArrowRight size={17}/></button></form>{notice && <div className="notice">{notice}</div>}<div className="empty-state"><div className="empty-icon"><TrainTrack size={27}/></div><strong>Your train journey starts here</strong><p>Search a train to view available journey information. Live position will only be shown when confirmed by a live data source.</p></div></section>}
+        {active === "running" && <section className="inner-page"><button className="back-link" onClick={() => openSection("home")}>← Back to home</button><span className="section-kicker">TRAIN JOURNEY</span><h1>Running <em>status.</em></h1><p className="page-intro">Look up a train and see the latest status that the available data can confirm.</p><form className="train-search inner-search" onSubmit={submitTrain}><label className="search-input-wrap"><Search size={19}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Train name or number"/></label><button className="primary-button">Check status <ArrowRight size={17}/></button></form>{loading && <p>Loading train information…</p>}{trainResult && <div className="notice" role="status"><div><strong>{trainResult.TNM || query}</strong><p>{trainResult.CPOS || "Live position unavailable"}</p><small>NTES data. Timetable is not confirmed movement.</small></div></div>}{notice && <div className="notice">{notice}</div>}<div className="empty-state"><div className="empty-icon"><TrainTrack size={27}/></div><strong>Your train journey starts here</strong><p>Search a train to view available journey information. Live position will only be shown when confirmed by a live data source.</p></div></section>}
 
         {active === "pnr" && <section className="inner-page"><button className="back-link" onClick={() => openSection("home")}>← Back to home</button><span className="section-kicker">RESERVATION ENQUIRY</span><h1>PNR & <em>seats.</em></h1><p className="page-intro">A simple place to check your reservation details when authorised data access is available.</p><form className="pnr-form" onSubmit={submitPnr}><label className="field-label">10-digit PNR number<input inputMode="numeric" maxLength={10} value={pnr} onChange={e => setPnr(e.target.value.replace(/\D/g,""))} placeholder="Enter your PNR"/></label><button className="primary-button">Check PNR <ArrowRight size={17}/></button></form>{notice && <div className="notice">{notice}</div>}<div className="privacy-note"><ShieldCheck size={18}/><span>We won't invent reservation results. Booking and payment remain with official railway services.</span></div></section>}
 
