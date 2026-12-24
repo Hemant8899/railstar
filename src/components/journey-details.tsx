@@ -71,12 +71,14 @@ function stationState(train: Train, station: Station, index: number) {
     if (index === train.current) return "Running";
     return station.isHalt === false ? "Upcoming · No halt" : "Upcoming";
   }
-  const name = station.name.trim().toLowerCase();
-  const code = station.code.trim().toUpperCase();
-  if (name && name === train.live?.currentStation?.trim().toLowerCase()) return "Running";
-  if (name && name === train.live?.previousStation?.trim().toLowerCase()) return "Crossed";
-  if (name && name === train.live?.nextStation?.trim().toLowerCase()) return "Upcoming";
-  if (code && code === train.live?.nextStationCode?.trim().toUpperCase()) return "Upcoming";
+  if (train.live?.isLive) {
+    const name = station.name.trim().toLowerCase();
+    const code = station.code.trim().toUpperCase();
+    if (name && name === train.live.currentStation?.trim().toLowerCase()) return "Running";
+    if (name && name === train.live.previousStation?.trim().toLowerCase()) return "Crossed";
+    if (name && name === train.live.nextStation?.trim().toLowerCase()) return "Upcoming";
+    if (code && code === train.live.nextStationCode?.trim().toUpperCase()) return "Upcoming";
+  }
   return station.isHalt === false ? "Passing point · no scheduled halt" : "Scheduled";
 }
 
@@ -94,7 +96,9 @@ export function StationArrivals({ train }: { train: Train }) {
     { name: train.live?.currentStation, state: "Running" },
     { name: train.live?.nextStation, state: "Upcoming" },
   ].filter((item, index, all): item is { name: string; state: string } =>
-    Boolean(item.name) && all.findIndex((other) => other.name?.toLowerCase() === item.name?.toLowerCase()) === index
+    train.live?.isLive === true &&
+    Boolean(item.name) &&
+    all.findIndex((other) => other.name?.toLowerCase() === item.name?.toLowerCase()) === index
   );
 
   if (train.stations.length === 0) {
