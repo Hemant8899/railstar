@@ -30,15 +30,15 @@ export async function fetchNtesTrain(number: string, date: string) {
       const main = record(raw);
       const mainName = text(main.SN, text(main.SC));
       if (mainName) stations.push({
-        name: mainName, code: text(main.SC), arrival: time(main.ETA), departure: time(main.ETD),
+        name: mainName, code: text(main.SC), isHalt: true, arrival: time(main.ETA), departure: time(main.ETD),
         distance: num(main.DIST), platform: text(main.PF, "—"), provenance: "scheduled",
       });
       if (Array.isArray(main.WTTSTNS)) for (const rawMiddle of main.WTTSTNS) {
         const middle = record(rawMiddle);
         const name = text(middle.SN, text(middle.SC));
         if (name) stations.push({
-          name, code: text(middle.SC), arrival: time(middle.STA), departure: time(middle.STD),
-          distance: num(middle.DIST), platform: "—", provenance: "scheduled",
+          name, code: text(middle.SC), isHalt: false, arrival: time(middle.STA), departure: time(middle.STD),
+          distance: num(middle.DIST), platform: "—", provenance: "route",
         });
       }
     }
@@ -63,7 +63,7 @@ export async function fetchNtesTrain(number: string, date: string) {
         isLive: fresh && current >= 0, updatedAt: lastUpdate, startDate: date,
         status: text(root.CPOS, "unknown"), statusText: fresh && current >= 0 ? "Running" : "Live status unavailable",
         trackingMode: "NTES", locationStatus: fresh && current >= 0 ? "position-reported" : "not-reported",
-        freshness: fresh ? "FRESH" : "UNKNOWN", delayAvailable: false, distanceCovered: num(record(rawStations[current] ?? {}).DIST, 0),
+        freshness: fresh ? "FRESH" : "UNKNOWN", delayAvailable: false, distanceCovered: num(stations[current]?.distance, 0),
         currentStation: fresh ? (lastName || lastCode) : "", nextStation: fresh ? text(root.NSTNN, text(root.NPSTNN)) : "",
         nextStationCode: fresh ? text(root.NSTN, text(root.NPSTN)) : "", exceptions: [],
       },
