@@ -27,6 +27,19 @@ describe("Station tracking", () => {
     expect(result.crossing?.code).toBe("BBB");
     expect(result.arriving?.code).toBe("CCC");
   });
+  it("does not depend on CPOS being the literal word running", () => {
+    const ntesStyleTrain = {
+      ...train,
+      live: { ...train.live!, status: "Yet to start", isLive: true },
+    };
+    const result = trackingStations(ntesStyleTrain);
+    expect(result.crossing?.code).toBe("BBB");
+  });
+  it("rejects invalid station indexes even when a live flag is present", () => {
+    const invalid = { ...train, current: 99 };
+    const result = trackingStations(invalid);
+    expect(result.crossing).toBeUndefined();
+  });
   it("never simulates station movements for schedule-only data", () => {
     if (!train.live) throw new Error("Missing live fixture");
     expect(
