@@ -8,7 +8,7 @@ export const Route = createFileRoute("/api/ntes/trains/$trainNumber/live")({
     handlers: {
       GET: async ({ request, params }) => {
         const number = params.trainNumber;
-        if (!/^\\d{5}$/.test(number)) {
+        if (!/^\d{5}$/.test(number)) {
           return Response.json({ error: "Train number must contain exactly five digits." }, { status: 422 });
         }
         const token = process.env.RAILSTAR_NTES_DEV_TOKEN;
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/ntes/trains/$trainNumber/live")({
           return Response.json({ error: "NTES service is not configured." }, { status: 503 });
         }
         const requestedDate = new URL(request.url).searchParams.get("date") ?? "";
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(requestedDate)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) {
           return Response.json({ error: "A valid ISO journey date is required." }, { status: 422 });
         }
         const [year, month, day] = requestedDate.split("-").map(Number);
