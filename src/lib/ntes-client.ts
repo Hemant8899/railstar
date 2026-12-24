@@ -45,7 +45,9 @@ export async function fetchNtesTrain(number: string, date: string) {
     stations.sort((a, b) => (Number.isFinite(a.distance) ? a.distance : 0) - (Number.isFinite(b.distance) ? b.distance : 0));
     const lastCode = text(root.LSTN).toUpperCase();
     const lastName = text(root.LSTNN);
-    const updateDate = text(root.LUPDT);\n    const updateClock = text(root.LTIME);\n    const lastUpdate = updateDate && updateClock && !/T|\d{1,2}:\d{2}/.test(updateDate) ? `${updateDate} ${updateClock}` : updateDate;
+    const updateDate = text(root.LUPDT);
+    const updateClock = text(root.LTIME);
+    const lastUpdate = updateDate && updateClock && !/T|\d{1,2}:\d{2}/.test(updateDate) ? `${updateDate} ${updateClock}` : updateDate;
     const observation = freshTimestamp(lastUpdate);
     const age = observation === null ? null : Date.now() - observation;
     const fresh = age !== null && age >= -60_000 && age <= 3 * 60_000;
