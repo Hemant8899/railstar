@@ -34,6 +34,8 @@ export default tseslint.config(
       ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+      // Formatting is handled by Prettier; do not fail semantic lint on legacy formatting drift.
+      "prettier/prettier": "off",
     },
   },
   eslintPluginPrettier,
