@@ -15,7 +15,7 @@ type StationChoice = { name: string; code?: string; station?: Station };
 
 export function StationTracking({ train }: { train: Train }) {
   const choices: StationChoice[] = train.stations.length > 0
-    ? train.stations.map((station) => ({ name: station.name, code: station.code, station }))
+    ? train.stations.filter((station) => station.isHalt !== false).map((station) => ({ name: station.name, code: station.code, station }))
     : [
         train.from,
         train.live?.previousStation,
