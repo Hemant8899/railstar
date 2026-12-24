@@ -55,7 +55,7 @@ export async function fetchNtesTrain(number: string, date: string) {
     const train: Train = {
       number, name: text(root.TNM, text(root.TNAME, text(root.TRAIN_NAME, number))), category: "Indian Railways",
       from: firstStation?.name ?? "Mumbai Central", to: lastStation?.name ?? "New Delhi",
-      duration: "—", distance: num(lastStation?.distance), stations, current,
+      duration: "—", distance: num(lastStation?.distance), stations, current, travelClasses: [], runningDays: [],
       delay: 0, scheduledDeparture: firstStation?.departure, scheduledArrival: lastStation?.arrival,
       live: {
         isLive: fresh && current >= 0, updatedAt: lastUpdate, startDate: date,
