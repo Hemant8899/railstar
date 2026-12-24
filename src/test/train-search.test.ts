@@ -36,7 +36,14 @@ describe("Station tracking", () => {
   it("converts a day-two station departure date into the journey start date", () => {
     expect(journeyStartDate("2026-12-11", 2)).toBe("2026-12-10");
   });
-  it("accepts provider special-service local identifiers", () => {
-    expect(trainNumberSchema.safeParse("7-SPL 1").success).toBe(true);
+  it("rejects special-service identifiers until the backend supports them", () => {
+    expect(trainNumberSchema.safeParse("7-SPL 1").success).toBe(false);
+  });
+  it("does not gate confirmed tracking on provider-specific status wording", () => {
+    const descriptiveStatus = {
+      ...train,
+      live: { ...train.live!, status: "Running late by 15 minutes" },
+    };
+    expect(trackingStations(descriptiveStatus).crossing?.code).toBe("BBB");
   });
 });
