@@ -26,7 +26,10 @@ export async function fetchNtesTrain(number: string, date: string) {
       headers: { Accept: "application/json" }, cache: "no-store",
     });
     const payload: unknown = await response.json();
-    if (!response.ok) throw new Error(text(record(payload).error, `NTES request failed (HTTP ${response.status}).`));
+    if (!response.ok) {
+      const body = record(payload);
+      throw new Error(text(body.error, text(body.detail, `NTES request failed (HTTP ${response.status}).`)));
+    }
     const root = record(payload);
     const rawStations = Array.isArray(root.STNS) ? root.STNS : [];
     const stations: Station[] = [];
