@@ -180,22 +180,6 @@ function Index() {
     }
   }
 
-  // Keep the latest loader available to the polling effect without restarting its timer on every render.
-  const loadTrainRef = useRef(loadTrain);
-  loadTrainRef.current = loadTrain;
-
-  useEffect(() => {
-    if (!selected?.number || !selected.live?.isLive) return;
-
-    const refreshLiveStatus = () => {
-      if (document.visibilityState !== "visible") return;
-      void loadTrain(selected.number, date, true);
-    };
-
-    const interval = window.setInterval(refreshLiveStatus, 65000);
-    return () => window.clearInterval(interval);
-  }, [selected?.number, selected?.live?.isLive, date]);
-
 
   function choose(train: JourneyReference, exactJourney = false) {
     setQuery(train.number);
@@ -233,18 +217,6 @@ function Index() {
       ? new Date(`${resultDate}T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })
       : "Selected journey"
     : "Selected journey";
-
-  useEffect(() => {
-    if (!selected?.number || !resultDate) return;
-    const trainNumber = selected.number;
-    const journeyDate = resultDate;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        void loadTrainRef.current(trainNumber, journeyDate, true);
-      }
-    }, 65_000);
-    return () => window.clearInterval(timer);
-  }, [selected?.number, resultDate]);
 
   return (
     <>
@@ -799,8 +771,7 @@ function Index() {
           </DialogHeader>
           <p className="text-xs text-muted-foreground">
             Enter a five-digit train number and journey start date to check live status,
-            station timings, and schedule details. Running trains refresh automatically every
-            minute while the tab is visible.
+            station timings, and schedule details. Search again to check for updates.
           </p>
         </DialogContent>
       </Dialog>
