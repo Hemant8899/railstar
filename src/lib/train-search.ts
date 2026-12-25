@@ -4,7 +4,7 @@ import type { Train } from "./train-data";
 export const trainNumberSchema = z
   .string()
   .trim()
-  .regex(/^(?:\d{5}|\d{1,5}-SPL ?\d{1,3})$/i);
+  .regex(/^\d{5}$/);
 export const catalogInputSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("name"), query: z.string().trim().min(1).max(100) }),
   z.object({
@@ -39,7 +39,7 @@ export function journeyStartDate(date: string, stationDay: number) {
   return value.toISOString().slice(0, 10);
 }
 export function trackingStations(train: Train) {
-  if (!train.live?.isLive || train.live.status !== "running" || train.current < 0)
+  if (!train.live?.isLive || train.current < 0 || train.current >= train.stations.length)
     return { departed: undefined, crossing: undefined, arriving: undefined };
   const current = train.stations[train.current];
   const atStation = train.live.locationStatus === "at-station";

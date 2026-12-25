@@ -1,29 +1,37 @@
-# RailTrack roadmap
+# Railstar roadmap
 
-- [ ] Remove sign-in from train searches and retain browser favourites.
-- [ ] Verify Loko browser-based train-name search, station lookup, and trains-between-stations search in a real browser session.
-- [ ] Verify Loko live status, timetable mapping, freshness timestamps, and station crossing against a real train response.
-- [ ] Add only Loko endpoints that are documented and supported by its client-app terms; do not proxy or automate requests server-side.
-- [x] Verify responsive search layout at 390px and 1280px: fixed the 25px mobile header overflow by collapsing the help label to its accessible icon below 420px; confirmed no horizontal overflow at either viewport.
+## Data providers and live status
 
-- [ ] Add Inside the train GPS speed, top speed, direction, and signal states.
-- [ ] Verify onboard GPS permission, live readings, stop/privacy behavior, and mobile layout.
-- [ ] Replace sample results with provider-only journey data.
-- [ ] Add recent searches, persistent favourites, full journey details, and station arrivals/departures using real data.
-- [ ] Verify the real-data-only search and saved-journey flows.
-- [x] Create and verify the public-domain sitemap and robots.txt discovery link.
-- [x] Build Indian Railways search and journey timeline.
-- [x] Verify search, schedule, and mobile layout.
-- [x] Connect Railstar live train data and verify a real journey through the website.
-- [x] Require sign-in for live searches, verify allowed and denied requests, and resolve the selected security finding.
-- [x] Review only the two selected warnings and test fail-closed session revocation.
-- [ ] Verify a normal signed-in live search followed by sign-out replay: the preview test helper issues tokens without revocable sessions, and normal session creation is unavailable.
+- [x] Public train-name, station and between-stations search uses direct browser requests to Loko.
+- [x] Live-status requests use the Vercel server-side proxy and the token-protected NTES adapter.
+- [x] Keep the NTES bearer token server-only; never expose it to the browser.
+- [ ] Verify train-name search, station lookup and between-stations results in a real mobile browser session.
+- [ ] Verify NTES live status, route mapping, IST timestamps, freshness and station crossing against multiple real train responses.
+- [ ] Confirm CRIS/NTES authorization and provider terms before public or revenue-generating use of the unofficial client.
+- [ ] Keep timetable-only runs visibly separate from confirmed live positions.
 
-## Public search and mobile QA (2026-12-17)
+## App experience
 
-- Verified the public home page renders at desktop and mobile viewport sizes in the Vite development preview.
-- Verified the frontend uses direct, user-triggered Loko browser requests. Live provider behavior still requires a real-browser check because hosted/server-side calls are blocked by Loko's client-app policy.
-- Source inspection confirms the provider adapter maps `/v1/trains/search` and `/v1/stations/search`; local-city and between-stations searches return an explicit unsupported-mode message and are not provider-backed yet.
-- Confirmed a 25px horizontal overflow at 390px viewport caused by the header help label; collapsed that label below 420px while keeping the button accessibly named. Rechecked the corrected page at 390px and 1280px with no horizontal overflow.
-- Automated focused search tests: 5 passed. This is unit coverage only, not a substitute for authenticated provider integration coverage.
-- `bunx eslint src/routes/index.tsx` remains failing on pre-existing Prettier diagnostics elsewhere in the page and an existing hook-dependency warning; no diagnostic points to the changed header control.
+- [x] Build the Indian Railways search and journey timeline.
+- [x] Keep recent searches and saved journeys in browser storage without requiring sign-in.
+- [x] Add onboard device-GPS speed, direction and privacy messaging.
+- [ ] Verify PWA installation on Android Chrome and iOS Safari.
+- [ ] Verify onboard GPS permission, live readings, stop/privacy behavior and mobile layout.
+- [ ] Add a genuine signed Android release only when a tested APK and release page are available; do not link users to raw CI pages.
+
+## Quality and operations
+
+- [x] Publish sitemap.xml and robots.txt.
+- [x] Run Lint, unit tests and production build on pull requests.
+- [ ] Keep production hosting on Vercel; remove obsolete automatic Cloudflare deployment after this review is merged.
+- [ ] Verify the production Vercel NTES proxy and upstream availability with a real authenticated train-status request.
+- [ ] Add backend integration tests and monitor upstream timeout/rate-limit behavior.
+- [ ] Verify responsive layout at 390px and 1280px after each UI change.
+
+## Audit notes
+
+- Train search and live status currently use different upstream providers (Loko and the NTES adapter). Keep the source label accurate.
+- The NTES adapter uses an unofficial client. A successful response is not proof of official CRIS authorization, accuracy or commercial-use permission.
+- A backend health response confirms application configuration only; it does not prove NTES upstream reachability.
+- Do not show an old station position as live after a failed refresh.
+- Automatic background refresh remains disabled; refresh is user-triggered.

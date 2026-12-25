@@ -21,10 +21,19 @@ export function useJourneyLibrary(userId: string | undefined) {
       return;
     }
     try {
+      const readStored = (kind: "saved" | "recent") => {
+        const currentKey = `railstar:${userId}:${kind}`;
+        const current = localStorage.getItem(currentKey);
+        if (current !== null) return readJourneys(current);
+        // Migrate the previous app namespace without deleting the old value.
+        const legacy = localStorage.getItem(`railtrack:${userId}:${kind}`);
+        if (legacy !== null) localStorage.setItem(currentKey, legacy);
+        return readJourneys(legacy);
+      };
       setLibrary({
         owner: userId,
-        saved: readJourneys(localStorage.getItem(`railtrack:${userId}:saved`)),
-        recent: readJourneys(localStorage.getItem(`railtrack:${userId}:recent`)),
+        saved: readStored("saved"),
+        recent: readStored("recent"),
       });
     } catch {
       setLibrary({ owner: userId, saved: [], recent: [] });
@@ -39,7 +48,7 @@ export function useJourneyLibrary(userId: string | undefined) {
     if (!userId) return;
     setLibrary({ ...visible, [kind]: values });
     try {
-      localStorage.setItem(`railtrack:${userId}:${kind}`, JSON.stringify(values));
+      localStorage.setItem(`railstar:${userId}:${kind}`, JSON.stringify(values));
       setStorageError("");
     } catch {
       setStorageError(

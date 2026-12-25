@@ -46,7 +46,7 @@ export function TrainSignIn({ open, onOpenChange }: { open: boolean; onOpenChang
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="max-w-sm">
       <DialogHeader>
-        <DialogTitle>Sign in to RailTrack</DialogTitle>
+        <DialogTitle>Sign in to Railstar</DialogTitle>
         <DialogDescription>Sign in to check live train status.</DialogDescription>
       </DialogHeader>
       <div className="grid gap-3">
