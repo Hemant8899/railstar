@@ -31,8 +31,8 @@ describe("NTES response mapping", () => {
     vi.setSystemTime(new Date("2026-12-24T18:36:00.000Z"));
     mockNtes({
       CPOS: "Yet to start...",
-      LUPDT: "25-Dec-2026",
-      LTIME: "00:05",
+      LUPDT: "00:05 25-Dec",
+      LTIME: "25-Dec-2026 00:05",
       LSTN: "MMCT",
       LSTNN: "Mumbai Central",
       STNS: [{ SC: "MMCT", SN: "Mumbai Central", DIST: 0, ETD: "17:00" }],
