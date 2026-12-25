@@ -28,17 +28,17 @@ const istTimestamp = (year: number, month: number, day: number, hour: number, mi
 };
 
 export const parseNtesTimestamp = (value: unknown, journeyDate?: string) => {
-  const raw = text(value).trim().replace(/\\s+IST$/i, "");
+  const raw = text(value).trim().replace(/\s+IST$/i, "");
   if (!raw) return null;
 
-  const full = raw.match(/^(\\d{1,2})-([A-Za-z]{3})-(\\d{4})[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/);
+  const full = raw.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   if (full) {
     const month = MONTH_INDEX[full[2].toLowerCase()];
     if (month === undefined) return null;
     return istTimestamp(Number(full[3]), month, Number(full[1]), Number(full[4]), Number(full[5]), Number(full[6] ?? 0));
   }
 
-  const short = raw.match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s+(\\d{1,2})-([A-Za-z]{3})(?:-(\\d{4}))?$/);
+  const short = raw.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(\d{1,2})-([A-Za-z]{3})(?:-(\d{4}))?$/);
   if (short) {
     const month = MONTH_INDEX[short[5].toLowerCase()];
     if (month === undefined) return null;
@@ -47,12 +47,12 @@ export const parseNtesTimestamp = (value: unknown, journeyDate?: string) => {
     return istTimestamp(year, month, Number(short[4]), Number(short[1]), Number(short[2]), Number(short[3] ?? 0));
   }
 
-  const iso = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2})(?::(\\d{2}))?$/);
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
   if (iso) {
     return istTimestamp(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), Number(iso[4]), Number(iso[5]), Number(iso[6] ?? 0));
   }
 
-  const hasExplicitZone = /(?:Z|GMT|UTC|[+-]\\d{2}:?\\d{2})$/i.test(raw);
+  const hasExplicitZone = /(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})$/i.test(raw);
   const parsed = Date.parse(hasExplicitZone ? raw : `${raw} GMT+0530`);
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -60,8 +60,8 @@ export const parseNtesTimestamp = (value: unknown, journeyDate?: string) => {
 const time = (value: unknown, unavailable = false) => {
   if (unavailable) return "—";
   const raw = text(value).trim();
-  if (!raw || /^(?:source|destination|\\*\\*ua\\*\\*|ua|n\\/a|not available|—|-)$/i.test(raw)) return "—";
-  const match = raw.match(/^(\\d{1,2}):(\\d{2})/);
+  if (!raw || /^(?:source|destination|\*\*ua\*\*|ua|n\/a|not available|—|-)$/i.test(raw)) return "—";
+  const match = raw.match(/^(\d{1,2}):(\d{2})/);
   if (!match) return "—";
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
@@ -118,7 +118,7 @@ export async function fetchNtesTrain(number: string, date: string) {
     const cpos = text(root.CPOS, "unknown").trim();
     const normalizedCpos = cpos.toLowerCase();
     const providerNotStarted = /yet to start|not started|has not started/.test(normalizedCpos);
-    const providerCompleted = /completed|reached destination|train reached|terminated|arrived at .*\\(/.test(normalizedCpos);
+    const providerCompleted = /completed|reached destination|train reached|terminated|arrived at .*\(/.test(normalizedCpos);
     const providerCancelled = /cancelled|canceled/.test(normalizedCpos);
     const timetableOnly = root.ISPTT === true || text(root.SchType).toUpperCase() === "WTT";
     // A recent timestamp alone is not proof of a live position. NTES WTT/PTT
@@ -144,7 +144,7 @@ export async function fetchNtesTrain(number: string, date: string) {
           : providerCompleted ? "Journey completed"
           : providerNotStarted ? "Yet to start"
           : timetableOnly ? "Timetable only"
-          : positionReported ? ( /\\brunning\\b|on the way/i.test(cpos) ? "Running" : "Position reported")
+          : positionReported ? ( /\brunning\b|on the way/i.test(cpos) ? "Running" : "Position reported")
           : "Live status unavailable",
         trackingMode: "NTES", locationStatus: positionReported ? "position-reported" : "not-reported",
         freshness: positionReported ? "FRESH" : fresh ? "RECENT · NOT LIVE" : "STALE / UNKNOWN",
