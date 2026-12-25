@@ -107,6 +107,7 @@ export async function fetchNtesTrain(number: string, date: string) {
     }
     stations.sort((a, b) => (Number.isFinite(a.distance) ? a.distance : 0) - (Number.isFinite(b.distance) ? b.distance : 0));
 
+    const cpos = text(root.CPOS, "unknown").trim();
     const cposStation = cpos.match(/(?:arrived at|departed from|at|near)\s+(.+?)\s*\(([A-Z0-9]{2,6})\)/i);
     const lastCode = (text(root.LSTN) || cposStation?.[2] || "").toUpperCase();
     const lastName = text(root.LSTNN) || cposStation?.[1]?.trim() || "";
@@ -128,7 +129,7 @@ export async function fetchNtesTrain(number: string, date: string) {
     const providerCancelled = /cancelled|canceled/.test(normalizedCpos);
     // ISPTT can coexist with a dated CPOS/LASTUPD event report.
     const timetableOnly = text(root.SchType).toUpperCase() === "WTT";
-    // A recent timestamp alone is not proof of a live position. NTES WTT/PTT
+    // A recent timestamp alone is not proof of a live position. Explicit WTT
     // responses are timetable-derived and must never be promoted to live tracking.
     const positionReported = !timetableOnly && fresh && current >= 0 &&
       !providerNotStarted && !providerCompleted && !providerCancelled;
