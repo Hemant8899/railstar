@@ -31,6 +31,10 @@ export const parseNtesTimestamp = (value: unknown, journeyDate?: string) => {
   const raw = text(value).trim().replace(/\s+IST$/i, "");
   if (!raw) return null;
 
+  // LASTUPD may wrap the timestamp in a human-readable event sentence.
+  const embedded = raw.match(/(\d{1,2}-[A-Za-z]{3}-\d{4})[ T](\d{1,2}:\d{2}(?::\d{2})?)/);
+  if (embedded) return parseNtesTimestamp(embedded[1] + " " + embedded[2], journeyDate);
+
   const full = raw.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   if (full) {
     const month = MONTH_INDEX[full[2].toLowerCase()];
@@ -103,10 +107,11 @@ export async function fetchNtesTrain(number: string, date: string) {
     }
     stations.sort((a, b) => (Number.isFinite(a.distance) ? a.distance : 0) - (Number.isFinite(b.distance) ? b.distance : 0));
 
-    const lastCode = text(root.LSTN).toUpperCase();
-    const lastName = text(root.LSTNN);
-    // LUPDT is the provider's update time; LTIME is the underlying event time.
-    const updateValue = text(root.LUPDT) || text(root.LTIME);
+    const cposStation = cpos.match(/(?:arrived at|departed from|at|near)\s+(.+?)\s*\(([A-Z0-9]{2,6})\)/i);
+    const lastCode = (text(root.LSTN) || cposStation?.[2] || "").toUpperCase();
+    const lastName = text(root.LSTNN) || cposStation?.[1]?.trim() || "";
+    // LASTUPD is the human-readable provider update; LTIME is the event timestamp.
+    const updateValue = text(root.LASTUPD) || text(root.LUPDT) || text(root.LTIME);
     const observation = parseNtesTimestamp(updateValue, date) ?? parseNtesTimestamp(root.LTIME, date);
     const age = observation === null ? null : Date.now() - observation;
     const fresh = age !== null && age >= -60_000 && age <= 3 * 60_000;
@@ -118,9 +123,11 @@ export async function fetchNtesTrain(number: string, date: string) {
     const cpos = text(root.CPOS, "unknown").trim();
     const normalizedCpos = cpos.toLowerCase();
     const providerNotStarted = /yet to start|not started|has not started/.test(normalizedCpos);
-    const providerCompleted = /completed|reached destination|train reached|terminated|arrived at .*\(/.test(normalizedCpos);
+    // An intermediate-station arrival is not journey completion.
+    const providerCompleted = /completed|reached (?:its )?destination|journey complete|terminated at destination/.test(normalizedCpos);
     const providerCancelled = /cancelled|canceled/.test(normalizedCpos);
-    const timetableOnly = root.ISPTT === true || text(root.ISPTT).toLowerCase() === "true" || text(root.SchType).toUpperCase() === "WTT";
+    // ISPTT can coexist with a dated CPOS/LASTUPD event report.
+    const timetableOnly = text(root.SchType).toUpperCase() === "WTT";
     // A recent timestamp alone is not proof of a live position. NTES WTT/PTT
     // responses are timetable-derived and must never be promoted to live tracking.
     const positionReported = !timetableOnly && fresh && current >= 0 &&
