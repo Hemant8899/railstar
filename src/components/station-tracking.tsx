@@ -48,7 +48,7 @@ export function StationTracking({ train }: { train: Train }) {
   const departure = choices[safeFrom];
   const arrival = choices[safeTo];
   const rows = [
-    { label: "Departed station", station: tracking.departed, fallback: train.live?.isLive ? train.live.previousStation : undefined },
+    { label: "Last reported station", station: tracking.departed, fallback: train.live?.isLive ? train.live.previousStation : undefined },
     {
       label: !train.live?.isLive
         ? "Live position · not confirmed"

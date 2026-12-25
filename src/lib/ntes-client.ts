@@ -87,8 +87,8 @@ export async function fetchNtesTrain(number: string, date: string) {
       const mainName = text(main.SN, text(main.SC));
       if (mainName) stations.push({
         name: mainName, code: text(main.SC), isHalt: true,
-        arrival: time(text(main.STA) || main.ETA),
-        departure: time(text(main.STD) || main.ETD),
+        arrival: time(main.STA),
+        departure: time(main.STD),
         distance: num(main.DIST), platform: text(main.PF, "—"), provenance: "scheduled",
       });
       if (Array.isArray(main.WTTSTNS)) for (const rawMiddle of main.WTTSTNS) {
@@ -101,7 +101,7 @@ export async function fetchNtesTrain(number: string, date: string) {
         });
       }
     }
-    stations.sort((a, b) => (Number.isFinite(a.distance) ? a.distance : 0) - (Number.isFinite(b.distance) ? b.distance : 0));
+    // Preserve the provider route order. Missing distances must not move stations to the origin.
 
     const lastCode = text(root.LSTN).toUpperCase();
     const lastName = text(root.LSTNN);
