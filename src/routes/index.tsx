@@ -570,7 +570,7 @@ function Index() {
                         <p className="mt-1 text-[10px] font-medium text-muted-foreground">
                           {selected.live
                             ? selected.live.updatedAt && Number.isFinite(Date.parse(selected.live.updatedAt))
-                              ? `${selected.live.statusText === "Timetable only" ? "NTES timestamp" : selected.live.freshness?.startsWith("STALE") ? "Last provider update" : "Updated"} ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.statusText === "Timetable only" ? "Timetable data · not live" : selected.live.freshness?.startsWith("STALE") ? "stale observation" : selected.live.isLive ? "NTES tracking" : "Live status unavailable"}
+                              ? `${selected.live.statusText === "Timetable only" ? "NTES timestamp" : selected.live.freshness?.startsWith("STALE") ? "Last provider update" : "Updated"} ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.statusText === "Timetable only" ? "Timetable data · not live" : selected.live.freshness?.startsWith("STALE") ? "stale observation" : selected.live.isLive ? "NTES tracking" : "Live status unavailable"}`
                               : "NTES · Update time unavailable"
                             : "Update unavailable"}
                         </p>
