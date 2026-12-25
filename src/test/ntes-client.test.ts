@@ -58,7 +58,7 @@ describe("NTES response mapping", () => {
 
     const result = await fetchNtesTrain("12345", "2026-12-25");
 
-    expect(result.train?.stations.map((station) => station.code)).toEqual(["AAA", "BBC", "BBB", "CCC", "DDD"]);
+    expect(result.train?.stations.map((station) => station.code)).toEqual(["AAA", "BBB", "BBC", "CCC", "DDD"]);
   });
 
   it("does not report a live movement when NTES says yet to start", async () => {
