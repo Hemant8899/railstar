@@ -87,8 +87,8 @@ export async function fetchNtesTrain(number: string, date: string) {
       const mainName = text(main.SN, text(main.SC));
       if (mainName) stations.push({
         name: mainName, code: text(main.SC), isHalt: true,
-        arrival: time(main.ETA, Number(main.ETA_UA_FLAG) === 1),
-        departure: time(main.ETD, Number(main.ETD_UA_FLAG) === 1),
+        arrival: time(text(main.STA) || main.ETA),
+        departure: time(text(main.STD) || main.ETD),
         distance: num(main.DIST), platform: text(main.PF, "—"), provenance: "scheduled",
       });
       if (Array.isArray(main.WTTSTNS)) for (const rawMiddle of main.WTTSTNS) {
@@ -120,7 +120,7 @@ export async function fetchNtesTrain(number: string, date: string) {
     const providerNotStarted = /yet to start|not started|has not started/.test(normalizedCpos);
     const providerCompleted = /completed|reached destination|train reached|terminated|arrived at .*\(/.test(normalizedCpos);
     const providerCancelled = /cancelled|canceled/.test(normalizedCpos);
-    const timetableOnly = root.ISPTT === true || text(root.SchType).toUpperCase() === "WTT";
+    const timetableOnly = root.ISPTT === true || text(root.ISPTT).toLowerCase() === "true" || text(root.SchType).toUpperCase() === "WTT";
     // A recent timestamp alone is not proof of a live position. NTES WTT/PTT
     // responses are timetable-derived and must never be promoted to live tracking.
     const positionReported = !timetableOnly && fresh && current >= 0 &&
