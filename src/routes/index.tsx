@@ -565,12 +565,12 @@ function Index() {
                       <span className="status-dot mt-1" />
                       <div>
                         <span className="font-bold">
-                          {selected.live ? selected.live.isLive ? selected.live.statusText : `Last known status: ${selected.live.statusText}` : "Status unavailable"}
+                          {selected.live ? selected.live.isLive ? selected.live.statusText : selected.live.statusText === "Timetable only" ? "Live running status unavailable" : `Last reported status: ${selected.live.statusText}` : "Status unavailable"}
                         </span>
                         <p className="mt-1 text-[10px] font-medium text-muted-foreground">
                           {selected.live
                             ? selected.live.updatedAt && Number.isFinite(Date.parse(selected.live.updatedAt))
-                              ? `Updated ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.freshness === "STALE" ? "stale observation" : selected.live.isLive ? "NTES tracking" : "Timetable only"}`
+                              ? `${selected.live.statusText === "Timetable only" ? "NTES timestamp" : selected.live.freshness?.startsWith("STALE") ? "Last provider update" : "Updated"} ${new Date(selected.live.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })} IST · ${selected.live.statusText === "Timetable only" ? "Timetable data · not live" : selected.live.freshness?.startsWith("STALE") ? "stale observation" : selected.live.isLive ? "NTES tracking" : "Live status unavailable"}
                               : "NTES · Update time unavailable"
                             : "Update unavailable"}
                         </p>
@@ -594,9 +594,9 @@ function Index() {
                     </p>
                   )}
 
-                  {selected.live && (!selected.live.isLive || selected.live.freshness === "STALE") && (
+                  {selected.live && (!selected.live.isLive || selected.live.freshness?.startsWith("STALE")) && (
                     <p className="bg-warning-soft px-6 py-3 text-[11px] text-warning">
-                      {selected.live.freshness === "STALE"
+                      {selected.live.freshness?.startsWith("STALE")
                         ? "The latest NTES observation is stale. Treat the last reported position and times as old data until a fresh update arrives."
                         : "Live tracking is unavailable for this run. Times below are timetable information, not confirmed train movements."}
                     </p>
