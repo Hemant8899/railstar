@@ -140,10 +140,10 @@ export async function fetchNtesTrain(number: string, date: string) {
       live: {
         isLive: positionReported, updatedAt, startDate: date,
         status: cpos || "unknown",
-        statusText: providerCancelled ? "Cancelled"
+        statusText: timetableOnly ? "Timetable only"
+          : providerCancelled ? "Cancelled"
           : providerCompleted ? "Journey completed"
           : providerNotStarted ? "Yet to start"
-          : timetableOnly ? "Timetable only"
           : positionReported ? ( /\brunning\b|on the way/i.test(cpos) ? "Running" : "Position reported")
           : "Live status unavailable",
         trackingMode: "NTES", locationStatus: positionReported ? "position-reported" : "not-reported",
