@@ -121,7 +121,6 @@ export async function fetchNtesTrain(number: string, date: string) {
       (lastName && s.name.toLowerCase() === lastName.toLowerCase())
     ) : -1;
 
-    const cpos = text(root.CPOS, "unknown").trim();
     const normalizedCpos = cpos.toLowerCase();
     const providerNotStarted = /yet to start|not started|has not started/.test(normalizedCpos);
     // An intermediate-station arrival is not journey completion.
