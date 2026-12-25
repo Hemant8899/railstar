@@ -31,14 +31,19 @@ export const parseNtesTimestamp = (value: unknown, journeyDate?: string) => {
   const raw = text(value).trim().replace(/\s+IST$/i, "");
   if (!raw) return null;
 
-  const full = raw.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  // LASTUPD may wrap the timestamp in a human-readable event sentence.
+  // Extract once and parse locally; recursive parsing loops on the extracted timestamp.
+  const embedded = raw.match(/(\d{1,2}-[A-Za-z]{3}-\d{4})[ T](\d{1,2}:\d{2}(?::\d{2})?)/);
+  const timestampText = embedded ? embedded[1] + " " + embedded[2] : raw;
+
+  const full = timestampText.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   if (full) {
     const month = MONTH_INDEX[full[2].toLowerCase()];
     if (month === undefined) return null;
     return istTimestamp(Number(full[3]), month, Number(full[1]), Number(full[4]), Number(full[5]), Number(full[6] ?? 0));
   }
 
-  const short = raw.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(\d{1,2})-([A-Za-z]{3})(?:-(\d{4}))?$/);
+  const short = timestampText.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(\d{1,2})-([A-Za-z]{3})(?:-(\d{4}))?$/);
   if (short) {
     const month = MONTH_INDEX[short[5].toLowerCase()];
     if (month === undefined) return null;
@@ -47,13 +52,13 @@ export const parseNtesTimestamp = (value: unknown, journeyDate?: string) => {
     return istTimestamp(year, month, Number(short[4]), Number(short[1]), Number(short[2]), Number(short[3] ?? 0));
   }
 
-  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+  const iso = timestampText.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
   if (iso) {
     return istTimestamp(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), Number(iso[4]), Number(iso[5]), Number(iso[6] ?? 0));
   }
 
-  const hasExplicitZone = /(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})$/i.test(raw);
-  const parsed = Date.parse(hasExplicitZone ? raw : `${raw} GMT+0530`);
+  const hasExplicitZone = /(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})$/i.test(timestampText);
+  const parsed = Date.parse(hasExplicitZone ? timestampText : `${timestampText} GMT+0530`);
   return Number.isFinite(parsed) ? parsed : null;
 };
 
@@ -103,10 +108,12 @@ export async function fetchNtesTrain(number: string, date: string) {
     }
     stations.sort((a, b) => (Number.isFinite(a.distance) ? a.distance : 0) - (Number.isFinite(b.distance) ? b.distance : 0));
 
-    const lastCode = text(root.LSTN).toUpperCase();
-    const lastName = text(root.LSTNN);
-    // LUPDT is the provider's update time; LTIME is the underlying event time.
-    const updateValue = text(root.LUPDT) || text(root.LTIME);
+    const cpos = text(root.CPOS, "unknown").trim();
+    const cposStation = cpos.match(/(?:arrived at|departed from|at|near)\s+(.+?)\s*\(([A-Z0-9]{2,6})\)/i);
+    const lastCode = (text(root.LSTN) || cposStation?.[2] || "").toUpperCase();
+    const lastName = text(root.LSTNN) || cposStation?.[1]?.trim() || "";
+    // LASTUPD is the human-readable provider update; LTIME is the event timestamp.
+    const updateValue = text(root.LASTUPD) || text(root.LUPDT) || text(root.LTIME);
     const observation = parseNtesTimestamp(updateValue, date) ?? parseNtesTimestamp(root.LTIME, date);
     const age = observation === null ? null : Date.now() - observation;
     const fresh = age !== null && age >= -60_000 && age <= 3 * 60_000;
@@ -115,13 +122,14 @@ export async function fetchNtesTrain(number: string, date: string) {
       (lastName && s.name.toLowerCase() === lastName.toLowerCase())
     ) : -1;
 
-    const cpos = text(root.CPOS, "unknown").trim();
     const normalizedCpos = cpos.toLowerCase();
     const providerNotStarted = /yet to start|not started|has not started/.test(normalizedCpos);
-    const providerCompleted = /completed|reached destination|train reached|terminated|arrived at .*\(/.test(normalizedCpos);
+    // An intermediate-station arrival is not journey completion.
+    const providerCompleted = /completed|reached (?:its )?destination|journey complete|terminated at destination/.test(normalizedCpos);
     const providerCancelled = /cancelled|canceled/.test(normalizedCpos);
-    const timetableOnly = root.ISPTT === true || text(root.ISPTT).toLowerCase() === "true" || text(root.SchType).toUpperCase() === "WTT";
-    // A recent timestamp alone is not proof of a live position. NTES WTT/PTT
+    // ISPTT can coexist with a dated CPOS/LASTUPD event report.
+    const timetableOnly = text(root.SchType).toUpperCase() === "WTT";
+    // A recent timestamp alone is not proof of a live position. Explicit WTT
     // responses are timetable-derived and must never be promoted to live tracking.
     const positionReported = !timetableOnly && fresh && current >= 0 &&
       !providerNotStarted && !providerCompleted && !providerCancelled;
