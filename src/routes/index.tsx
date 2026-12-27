@@ -51,13 +51,13 @@ export const Route = createFileRoute("/")({
       { rel: "apple-touch-icon", href: "/railstar-icon.svg" },
     ],
     meta: [
-      { title: "Railstar — Live train status for Indian Railways" },
+      { title: "Railstar — Indian Railway Network & Train Information" },
       {
         name: "description",
         content:
-          "Find your Indian Railways train, explore its station-by-station journey and check arrival and departure times with Railstar. Live journey updates Powered by NTES.",
+          "Explore the Indian railway network, search trains, and view station-by-station journey information with Railstar. Live updates are shown only when verified provider data is available.",
       },
-      { property: "og:title", content: "Railstar — Live train status for Indian Railways" },
+      { property: "og:title", content: "Railstar — Indian Railway Network & Train Information" },
       {
         property: "og:description",
         content:
@@ -276,10 +276,10 @@ function Index() {
               className="flex h-full items-center gap-2 border-b-2 border-primary font-bold text-primary"
             >
               <Radio size={15} />
-              Running status
+              Train status
             </a>
             <a href="#pnr-tools" className="flex h-full items-center gap-2 text-xs text-muted-foreground hover:text-primary">
-              <Ticket size={15} /> PNR Status
+              <Ticket size={15} /> PNR & Seat Availability
             </a>
             <Button
               variant="ghost"
@@ -321,27 +321,49 @@ function Index() {
       )}
 
       <main>
-        <section className="hero">
-          <img
-            src="/images/rail-journey.jpg"
-            alt="An Indian passenger train travelling through green countryside"
-            className="hero-image"
-          />
-          <div className="page-width hero-content">
-            <div className="eyebrow flex items-center gap-2 text-primary">
-              <span className="status-dot" />A little clarity. Every journey.
+        <section className="hero railstar-hero" aria-label="Railstar Indian railway network">
+          <div className="page-width railstar-hero-grid">
+            <div className="railstar-hero-copy">
+              <div className="eyebrow flex items-center gap-2">
+                <span className="status-dot" />INDEPENDENT RAILWAY INFORMATION
+              </div>
+              <h1>Every railway journey, <span>connected.</span></h1>
+              <p>Explore India’s railway network, find trains and follow the station-by-station journey — all in one place.</p>
+              <div className="railstar-hero-trust">
+                <ShieldCheck size={16} />
+                <span>Free passenger information · No ticket booking or payments</span>
+              </div>
+              <a href="#train-search" className="railstar-hero-cta">Find your train <ArrowRight size={16} /></a>
             </div>
-            <h1>
-              Live train status<span className="text-primary">.</span>
-            </h1>
-            <p>
-              Your train. Its journey. All in one place.
-              <br />
-              Stay a step ahead, from departure to arrival.
-            </p>
-            <div className="mt-5 flex items-center gap-2 text-[10px] font-semibold">
-              <ShieldCheck size={14} className="text-primary" />
-              Made for Indian Railways journeys
+            <div className="railstar-map-card" aria-label="Illustrative Indian railway network map">
+              <div className="railstar-map-heading">
+                <div><span className="railstar-map-kicker">RAILSTAR NETWORK</span><strong>Indian Railways</strong></div>
+                <span className="railstar-map-tag"><MapPin size={12} /> Network overview</span>
+              </div>
+              <svg className="railstar-india-map" viewBox="0 0 520 410" role="img" aria-label="Illustrative map of India with connected railway corridors">
+                <defs>
+                  <linearGradient id="india-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#dff3ff"/><stop offset="1" stopColor="#a8d7ef"/></linearGradient>
+                  <pattern id="map-dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#7fb6d4" opacity=".32"/></pattern>
+                </defs>
+                <path d="M125 48 L166 36 194 51 229 42 260 58 292 50 317 72 345 74 362 99 390 110 405 135 430 143 420 164 441 181 424 198 402 207 391 230 374 247 359 273 345 299 327 326 311 354 291 381 278 360 264 334 247 312 229 287 211 267 194 247 180 225 165 202 146 182 133 161 116 144 97 126 85 104 99 82 109 63 Z" fill="url(#india-fill)" stroke="#75afd0" strokeWidth="2.5" strokeLinejoin="round"/>
+                <path d="M125 48 L166 36 194 51 229 42 260 58 292 50 317 72 345 74 362 99 390 110 405 135 430 143 420 164 441 181 424 198 402 207 391 230 374 247 359 273 345 299 327 326 311 354 291 381 278 360 264 334 247 312 229 287 211 267 194 247 180 225 165 202 146 182 133 161 116 144 97 126 85 104 99 82 109 63 Z" fill="url(#map-dots)" opacity=".9"/>
+                <g fill="none" stroke="#1676a8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity=".9">
+                  <path d="M132 112 Q180 132 226 158 T330 191 T389 152"/>
+                  <path d="M226 158 Q235 211 251 253 T291 345"/>
+                  <path d="M132 112 Q154 176 193 224 T251 253"/>
+                  <path d="M226 158 Q284 133 330 191 T359 273"/>
+                  <path d="M193 224 Q240 203 288 220 T359 273"/>
+                  <path d="M251 253 Q300 248 345 299"/>
+                </g>
+                <g fill="#fff" stroke="#0876ad" strokeWidth="3">
+                  <circle cx="132" cy="112" r="7"/><circle cx="226" cy="158" r="8"/><circle cx="330" cy="191" r="7"/><circle cx="389" cy="152" r="7"/><circle cx="193" cy="224" r="7"/><circle cx="251" cy="253" r="8"/><circle cx="359" cy="273" r="7"/><circle cx="291" cy="345" r="7"/>
+                </g>
+                <g fill="#164a6a" fontSize="12" fontWeight="700">
+                  <text x="93" y="99">Delhi</text><text x="235" y="147">Lucknow</text><text x="337" y="183">Patna</text><text x="395" y="143">Kolkata</text><text x="145" y="240">Mumbai</text><text x="258" y="270">Nagpur</text><text x="365" y="292">Visakhapatnam</text><text x="300" y="366">Chennai</text>
+                </g>
+                <g fill="#1676a8" opacity=".45"><circle cx="72" cy="52" r="2"/><circle cx="450" cy="80" r="2"/><circle cx="455" cy="255" r="2"/><circle cx="90" cy="300" r="2"/><circle cx="170" cy="360" r="2"/></g>
+              </svg>
+              <div className="railstar-map-footer"><span><span className="railstar-map-dot" /> Illustrative railway corridors</span><span>Not a live train-position map</span></div>
             </div>
           </div>
         </section>
@@ -430,6 +452,39 @@ function Index() {
                 {storageError}
               </p>
             )}
+          </div>
+        </section>
+
+        <section className="page-width railstar-quick-tools" aria-label="Railstar passenger tools">
+          <div className="railstar-section-heading">
+            <div><span className="eyebrow">PASSENGER TOOLS</span><h2>Everything for your journey</h2></div>
+            <span>Simple · Free · Independent</span>
+          </div>
+          <div className="railstar-tool-grid">
+            <a href="#train-search" className="railstar-tool-card">
+              <span className="railstar-tool-icon"><Radio size={21}/></span>
+              <strong>Train running status</strong>
+              <span>Search a train and view verified journey updates when available.</span>
+              <span className="railstar-tool-link">Check train <ArrowRight size={14}/></span>
+            </a>
+            <a href="#pnr-tools" className="railstar-tool-card">
+              <span className="railstar-tool-icon"><Ticket size={21}/></span>
+              <strong>PNR & seat availability</strong>
+              <span>In-app results will be enabled after an authorized railway data connection.</span>
+              <span className="railstar-tool-link">PNR information <ArrowRight size={14}/></span>
+            </a>
+            <button type="button" onClick={() => setDialog("saved")} className="railstar-tool-card text-left">
+              <span className="railstar-tool-icon"><Bookmark size={21}/></span>
+              <strong>Saved trains</strong>
+              <span>Keep your frequently checked journeys together on this device.</span>
+              <span className="railstar-tool-link">View saved trains <ArrowRight size={14}/></span>
+            </button>
+            <button type="button" onClick={() => void handleInstall()} className="railstar-tool-card text-left">
+              <span className="railstar-tool-icon"><Download size={21}/></span>
+              <strong>Get Railstar app</strong>
+              <span>Add Railstar to your phone for convenient access to passenger tools.</span>
+              <span className="railstar-tool-link">Install app <ArrowRight size={14}/></span>
+            </button>
           </div>
         </section>
 
