@@ -936,3 +936,21 @@ button:focus-visible, a:focus-visible { outline: 3px solid oklch(0.65 0.13 220);
   .railstar-tool-grid { grid-template-columns: minmax(0,1fr); }
   .railstar-tool-card { min-height: 150px; }
 }
+
+
+.railstar-vande-banner { position: relative; display: flex; min-height: 210px; align-items: center; justify-content: space-between; gap: 22px; margin-top: 30px; margin-bottom: 18px; padding: 28px 34px; overflow: hidden; border-radius: 22px; background: linear-gradient(112deg,#e9f7ff 0%,#d5edf9 54%,#b8dff1 100%); }
+.railstar-vande-copy { position: relative; z-index: 1; max-width: 390px; }
+.railstar-vande-copy .eyebrow { color: #287ca4; font-size: 9px; }
+.railstar-vande-copy h2 { margin-top: 8px; color: #143b59; font-size: clamp(1.45rem,3vw,2rem); font-weight: 850; letter-spacing: -.045em; }
+.railstar-vande-copy p { margin-top: 7px; color: #526f83; font-size: 11px; line-height: 1.7; }
+.railstar-vande-copy a { display: inline-flex; align-items: center; gap: 7px; margin-top: 13px; color: #126e9d; font-size: 11px; font-weight: 850; }
+.railstar-vande-train { position: absolute; right: 3%; bottom: 8px; width: min(54%,560px); filter: drop-shadow(0 13px 10px #16415b25); }
+.railstar-vande-label { position: absolute; right: 24px; top: 20px; color: #5283a0; font-size: 8px; font-weight: 850; letter-spacing: .12em; }
+@media (max-width: 680px) {
+  .railstar-vande-banner { min-height: 280px; align-items: flex-start; margin-top: 20px; padding: 22px 20px; }
+  .railstar-vande-copy { max-width: 100%; }
+  .railstar-vande-copy p { max-width: 320px; }
+  .railstar-vande-train { right: -5%; bottom: 3px; width: 100%; }
+  .railstar-vande-label { right: 15px; top: auto; bottom: 112px; font-size: 7px; }
+  .site-header nav.desktop-nav { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
