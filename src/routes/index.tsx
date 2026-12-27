@@ -323,8 +323,8 @@ function Index() {
       <main>
         <section className="hero">
           <img
-            src="/images/rail-journey.jpg"
-            alt="An Indian passenger train travelling through green countryside"
+            src="https://upload.wikimedia.org/wikipedia/commons/2/28/Indian_Railways_Orange_Vande_Bharat_at_Bengaluru.jpg"
+            alt="Orange and grey Vande Bharat Express at Bengaluru"
             className="hero-image"
           />
           <div className="page-width hero-content">
@@ -345,6 +345,7 @@ function Index() {
             </div>
           </div>
         </section>
+        <p className="page-width px-4 pt-2 text-right text-[10px] text-muted-foreground">Photo: ActStuffOGWiki · <a href="https://commons.wikimedia.org/wiki/File:Indian_Railways_Orange_Vande_Bharat_at_Bengaluru.jpg" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a></p>
 
         <section className="search-section" id="train-search" aria-label="Find your train">
           <div className="page-width">
