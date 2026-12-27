@@ -289,6 +289,14 @@ function Index() {
               <Bookmark />
               Saved trains{saved.length > 0 && ` (${saved.length})`}
             </Button>
+            <Button
+              variant="ghost"
+              className="text-xs text-muted-foreground"
+              onClick={() => void handleInstall()}
+            >
+              <Download />
+              Get app
+            </Button>
           </nav>
 
           <div className="flex items-center gap-3">
@@ -486,6 +494,28 @@ function Index() {
               <span className="railstar-tool-link">Install app <ArrowRight size={14}/></span>
             </button>
           </div>
+        </section>
+
+        <section className="page-width railstar-vande-banner" aria-label="Vande Bharat train feature">
+          <div className="railstar-vande-copy">
+            <span className="eyebrow">MADE FOR INDIA'S RAIL JOURNEYS</span>
+            <h2>Discover the journey ahead.</h2>
+            <p>From everyday express trains to modern Vande Bharat services, find train information and station details with Railstar.</p>
+            <a href="#train-search">Explore trains <ArrowRight size={15}/></a>
+          </div>
+          <svg className="railstar-vande-train" viewBox="0 0 560 180" role="img" aria-label="Illustration of a white and blue modern Indian passenger train">
+            <defs><linearGradient id="train-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff"/><stop offset="1" stopColor="#dceaf3"/></linearGradient></defs>
+            <path d="M20 127 Q37 74 105 62 L440 62 Q493 65 530 116 L548 137 L548 151 L20 151 Z" fill="url(#train-body)" stroke="#a9c8d9" strokeWidth="2"/>
+            <path d="M23 128 Q40 86 104 77 L454 77 Q497 81 527 123 L23 128Z" fill="#0e4b78"/>
+            <path d="M34 126 Q56 91 105 86 L135 86 L135 126Z M148 86 H211 V126 H148Z M224 86 H287 V126 H224Z M300 86 H363 V126 H300Z M376 86 H439 V126 H376Z" fill="#bde8f7" stroke="#4c86a8" strokeWidth="2"/>
+            <path d="M451 87 Q496 92 523 126 L451 126Z" fill="#bde8f7" stroke="#4c86a8" strokeWidth="2"/>
+            <path d="M20 137 H548 V149 H20Z" fill="#1b76a8"/>
+            <path d="M34 151 H535" stroke="#123b5a" strokeWidth="4" strokeLinecap="round"/>
+            <g fill="#173e59"><circle cx="111" cy="151" r="12"/><circle cx="218" cy="151" r="12"/><circle cx="328" cy="151" r="12"/><circle cx="438" cy="151" r="12"/></g>
+            <g fill="#d9f3ff"><circle cx="111" cy="151" r="5"/><circle cx="218" cy="151" r="5"/><circle cx="328" cy="151" r="5"/><circle cx="438" cy="151" r="5"/></g>
+            <path d="M490 132 L542 132" stroke="#f5fbff" strokeWidth="4" strokeLinecap="round"/>
+          </svg>
+          <span className="railstar-vande-label">VANDE BHARAT · ILLUSTRATION</span>
         </section>
 
         <section id="pnr-tools" className="page-width py-7" aria-label="PNR status">
