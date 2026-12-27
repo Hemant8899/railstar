@@ -877,3 +877,62 @@ button:focus-visible, a:focus-visible { outline: 3px solid oklch(0.65 0.13 220);
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+
+/* Railstar 2.0 map-first passenger homepage */
+.railstar-hero { overflow: hidden; background: radial-gradient(circle at 76% 40%, #164e78 0, #102f50 43%, #0b2039 100%); }
+.railstar-hero::after { display: none; }
+.railstar-hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); align-items: center; gap: clamp(24px, 5vw, 70px); min-height: 490px; padding-block: 42px; }
+.railstar-hero-copy { color: #f5fbff; max-width: 520px; }
+.railstar-hero-copy .eyebrow { color: #8fe0ee; }
+.railstar-hero-copy .status-dot { background: #65d8d0; box-shadow: 0 0 0 5px #65d8d022; }
+.railstar-hero-copy h1 { margin: 20px 0 16px; max-width: 540px; font-size: clamp(2.55rem, 4.5vw, 4.25rem); line-height: 1.04; letter-spacing: -.055em; font-weight: 850; }
+.railstar-hero-copy h1 span { color: #78d4e7; }
+.railstar-hero-copy p { max-width: 455px; color: #d0e4f2; font-size: 15px; line-height: 1.8; }
+.railstar-hero-trust { display: flex; align-items: center; gap: 9px; margin-top: 22px; color: #b8d8e8; font-size: 11px; }
+.railstar-hero-trust svg { color: #75d9c8; flex-shrink: 0; }
+.railstar-hero-cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 26px; padding: 13px 19px; border-radius: 12px; background: #f6fbff; color: #10466a; font-size: 13px; font-weight: 800; box-shadow: 0 10px 24px #06172a55; }
+.railstar-map-card { min-width: 0; padding: 20px 22px 15px; border: 1px solid #ffffff26; border-radius: 23px; background: linear-gradient(145deg,#f6fbffed,#dceefaee); box-shadow: 0 24px 70px #04172d55; }
+.railstar-map-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #173f5d; }
+.railstar-map-heading > div { display: grid; gap: 4px; }
+.railstar-map-kicker { color: #2781a8; font-size: 9px; letter-spacing: .14em; font-weight: 850; }
+.railstar-map-heading strong { font-size: 17px; letter-spacing: -.025em; }
+.railstar-map-tag { display: inline-flex; align-items: center; gap: 5px; padding: 7px 9px; border-radius: 999px; background: #e4f3fb; color: #28749a; font-size: 9px; font-weight: 750; white-space: nowrap; }
+.railstar-india-map { display: block; width: 100%; max-height: 335px; margin: 2px auto 0; }
+.railstar-map-footer { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #b7d3e3; padding-top: 11px; color: #58758a; font-size: 9px; }
+.railstar-map-footer > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.railstar-map-dot { width: 7px; height: 7px; border-radius: 50%; background: #1685b4; }
+.railstar-quick-tools { padding-block: 38px 16px; }
+.railstar-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.railstar-section-heading .eyebrow { color: #26799f; }
+.railstar-section-heading h2 { margin-top: 6px; color: #183b57; font-size: clamp(1.35rem, 3vw, 1.8rem); font-weight: 850; letter-spacing: -.04em; }
+.railstar-section-heading > span { padding-bottom: 5px; color: #70879a; font-size: 10px; }
+.railstar-tool-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 13px; }
+.railstar-tool-card { display: flex; min-width: 0; min-height: 190px; flex-direction: column; align-items: flex-start; padding: 18px; border: 1px solid #dce7ef; border-radius: 17px; background: #fff; color: #193e59; text-align: left; box-shadow: 0 8px 25px #173c5710; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.railstar-tool-card:hover { transform: translateY(-3px); border-color: #9bc8df; box-shadow: 0 15px 30px #173c5718; }
+.railstar-tool-icon { display: grid; width: 42px; height: 42px; place-items: center; margin-bottom: 14px; border-radius: 13px; background: #e9f5fb; color: #1475a4; }
+.railstar-tool-card strong { font-size: 13px; font-weight: 850; }
+.railstar-tool-card > span:nth-of-type(2) { margin-top: 7px; color: #6b8192; font-size: 10px; line-height: 1.65; }
+.railstar-tool-link { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 15px; color: #1475a4; font-size: 10px; font-weight: 800; }
+@media (max-width: 900px) {
+  .railstar-hero-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 22px; min-height: 430px; }
+  .railstar-tool-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 680px) {
+  .railstar-hero-grid { grid-template-columns: minmax(0,1fr); gap: 26px; padding-block: 34px 28px; }
+  .railstar-hero-copy h1 { max-width: 360px; font-size: clamp(2.4rem, 10vw, 3.25rem); }
+  .railstar-hero-copy p { max-width: 340px; font-size: 13px; }
+  .railstar-map-card { padding: 15px 13px 12px; border-radius: 17px; }
+  .railstar-india-map { max-height: 265px; }
+  .railstar-map-heading strong { font-size: 15px; }
+  .railstar-map-footer { font-size: 8px; }
+  .railstar-quick-tools { padding-block: 28px 8px; }
+  .railstar-section-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .railstar-tool-grid { gap: 9px; }
+  .railstar-tool-card { min-height: 174px; padding: 14px; border-radius: 14px; }
+  .railstar-tool-icon { width: 38px; height: 38px; margin-bottom: 11px; }
+}
+@media (max-width: 360px) {
+  .railstar-tool-grid { grid-template-columns: minmax(0,1fr); }
+  .railstar-tool-card { min-height: 150px; }
+}
