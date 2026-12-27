@@ -47,6 +47,8 @@ class MainActivity : ComponentActivity() {
                 allowContentAccess = false
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 safeBrowsingEnabled = true
+                // Always fetch the currently deployed Railstar UI instead of showing stale WebView cache.
+                cacheMode = WebSettings.LOAD_NO_CACHE
             }
         }
 
@@ -95,12 +97,10 @@ class MainActivity : ComponentActivity() {
         }
         webView.webChromeClient = WebChromeClient()
 
+        // Clear cached page resources on launch; do not restore an older saved page.
+        webView.clearCache(true)
         setContentView(webView)
-        if (savedInstanceState == null) {
-            webView.loadUrl("https://railstar.vercel.app/")
-        } else {
-            webView.restoreState(savedInstanceState)
-        }
+        webView.loadUrl("https://railstar.vercel.app/")
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -111,11 +111,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        if (::webView.isInitialized) webView.saveState(outState)
-        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
